@@ -25,17 +25,17 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Inspect the complete tracked repository tree on `dev`, including source, solution/project files, tests, scripts, workflows, resources and documentation.
-- [ ] Inventory every occurrence of inherited product naming.
-- [ ] Classify each occurrence as repository-owned identifier, upstream attribution/license/provenance, external API/protocol, compatibility contract, downloaded dependency or runtime/user data.
-- [ ] Map the existing generation UI entry points, CSS/theme loading, layout composition and extension hooks.
-- [ ] Trace generation requests through orchestration, backend adapters, job lifecycle, output handling and persistence.
-- [ ] Identify existing persistence mechanisms and their migration constraints.
-- [ ] Inspect existing GitHub Actions workflows and document their actual build/test coverage.
-- [ ] Define the first-pass domain vocabulary: Project, Scene, Shot, Asset and Generation History.
-- [ ] Document module ownership and the boundary between the retained generation experience and the new production layer.
-- [ ] Update architecture documentation with verified findings and explicit non-goals.
-- [ ] Record lightweight validation commands that do not require model downloads or GPU access.
+- [x] Inspect the complete tracked repository tree on `dev`, including source, solution/project files, tests, scripts, workflows, resources and documentation (561 tracked entries; see [Repository Baseline](docs/REPOSITORY_BASELINE.md)).
+- [ ] Inventory every occurrence of inherited product naming. The tracked-path inventory is complete; a content-wide namespace/string/reference scan remains outstanding because GitHub code search returned an incomplete index.
+- [ ] Classify each occurrence as repository-owned identifier, upstream attribution/license/provenance, external API/protocol, compatibility contract, downloaded dependency or runtime/user data. Initial path dispositions are recorded; content-level classification remains outstanding.
+- [x] Map the existing generation UI entry points, CSS/theme loading, layout composition and extension hooks.
+- [x] Trace generation requests through orchestration, backend adapters, job lifecycle, output handling and persistence.
+- [x] Identify existing persistence mechanisms and their migration constraints.
+- [x] Inspect existing GitHub Actions workflows and document their actual build/test coverage.
+- [x] Define the first-pass domain vocabulary: Project, Scene, Shot, Asset and Generation History.
+- [x] Document module ownership and the boundary between the retained generation experience and the new production layer.
+- [x] Update architecture documentation with verified findings and explicit non-goals.
+- [x] Record lightweight validation commands that do not require model downloads or GPU access.
 
 **Exit criteria:** The tracked-tree inventory is complete; inherited-name occurrences have a disposition; UI, backend and persistence boundaries are documented; architecture and CI constraints are verified.
 
