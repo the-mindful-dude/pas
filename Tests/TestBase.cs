@@ -2,10 +2,10 @@ using System;
 using FreneticUtilities.FreneticToolkit;
 using NUnit.Framework;
 
-namespace SwarmUITests;
+namespace Studio.Tests;
 
 /// <summary>Represents any test in SwarmUI. Should be derived from.</summary>
-public abstract class SwarmUITest
+public abstract class TestBase
 {
     /// <summary>ALWAYS call this in a test's static OneTimeSetUp!</summary>
     public static void Setup()

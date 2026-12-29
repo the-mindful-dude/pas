@@ -8,8 +8,8 @@ if exist SwarmUI (
     exit /b
 )
 
-if exist SwarmUI.sln (
-    echo SwarmUI is already installed in this folder. If this is incorrect, delete 'SwarmUI.sln' and try again.
+if exist Studio.sln (
+    echo SwarmUI is already installed in this folder. If this is incorrect, delete 'Studio.sln' and try again.
     pause
     exit /b
 )

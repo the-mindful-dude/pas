@@ -11,7 +11,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - Add a separate production workspace supporting multiple independent projects.
 - Each project must support scenes, shots, assets and generation history.
 - Keep the existing modular-monolith architecture; do not introduce microservices without an explicit decision.
-- Migrate repository-owned inherited product naming, including test directory/project names. For example, `SwarmUITests/` becomes `Tests/`.
+- Migrate repository-owned inherited product naming, including test directory/project names. For example, `Tests/` becomes `Tests/`.
 - Do not use the repository codename excessively in namespaces, folders, classes, UI labels or internal identifiers. Prefer neutral, domain-specific names.
 - Preserve upstream copyright, license, attribution, provenance, external APIs/protocols and downloaded dependencies.
 - Keep work on branch `dev`. Never create feature branches or push agent changes to `main`.
@@ -51,7 +51,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 - [ ] Use the Phase 01 inventory as the migration manifest.
 - [ ] Define neutral naming conventions for repository-owned projects, namespaces, folders, assemblies and tests.
-- [ ] Rename `SwarmUITests/` to `Tests/`.
+- [ ] Rename `Tests/` to `Tests/`.
 - [ ] Update solution and project references affected by the test-directory rename.
 - [ ] Rename other repository-owned files/folders only where the new name is unambiguous and has a clear ownership boundary.
 - [ ] Update namespaces, assembly names, resource identifiers and project references for approved renames.

@@ -7,4 +7,4 @@ SCRIPT_DIR=$( pwd )
 
 source ./launchtools/linux-path-fix.sh
 
-dotnet test SwarmUITests/SwarmUITests.csproj --configuration Release
+dotnet test Tests/Tests.csproj --configuration Release

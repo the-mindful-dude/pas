@@ -1,11 +1,11 @@
 using NUnit.Framework;
 using SwarmUI.Utils;
 
-namespace SwarmUITests;
+namespace Studio.Tests;
 
 /// <summary>Tests <see cref="Utilities"/>.</summary>
 [TestFixture]
-public class UtilitiesTests : SwarmUITest
+public class UtilitiesTests : TestBase
 {
     /// <summary>Prepares the basics.</summary>
     [OneTimeSetUp]

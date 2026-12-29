@@ -4,7 +4,7 @@
 **Audited commit:** `e16c1ae850235c07fe969a774991ec6c1a252536`  
 **Method:** Enumerated the complete Git tree, then inspected all 373 tracked text/configuration files below 250 KB by blob SHA. Binary assets were inventoried by path and retained as binary assets. Matches were classified by role and reference behavior rather than globally replaced.
 
-## 1. Repository-owned identifiers to migrate
+## 1. Repository-owned identifiers migrated on `dev`
 
 | Existing identifier | Target | Reason / required follow-through |
 |---|---|---|
@@ -41,12 +41,12 @@ The main application still has inherited product labels in installer/login pages
 
 ## 4. Required migration verification
 
-The Phase 02 implementation must:
+The Phase 02 implementation completed the following path and test-structure changes:
 
-1. Rename only the repository-owned paths listed in section 1.
-2. Update every solution, project, workflow, script, documentation and image reference to those paths.
-3. Keep the server output assembly/executable name `SwarmUI` and all extension-facing contracts listed in section 2.
-4. Keep the test project isolated under `Tests/` and use a neutral test namespace/base class.
-5. Add a deterministic repository audit that fails if a retired repository-owned path is referenced, while allowing documented compatibility identifiers.
-6. Build the renamed solution and run the NUnit test project in GitHub Actions without model downloads or inference.
-7. Verify the final tracked tree, renamed paths, and compatibility allowlist before closing Phase 02.
+1. Renamed `SwarmUI.sln` to `Studio.sln`, `src/SwarmUI.csproj` to `src/Studio.Server.csproj`, and `SwarmUITests/` to `Tests/`.
+2. Updated solution, project, workflow, script and documentation references to the new paths.
+3. Preserved the server output assembly/executable name `SwarmUI` and all extension-facing contracts listed in section 2.
+4. Kept the test project isolated under `Tests/` with the `Studio.Tests` namespace and `TestBase` fixture base class.
+5. A deterministic path-reference audit remains to be added alongside CI validation.
+6. GitHub Actions build, formatting and NUnit validation remain pending.
+7. Final tracked-tree verification and CI validation remain pending.

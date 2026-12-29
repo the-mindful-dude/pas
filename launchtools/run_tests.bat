@@ -9,6 +9,6 @@ set PATH=C:\Program Files\dotnet;%PATH%
 set DOTNET_CLI_TELEMETRY_OPTOUT=1
 set DOTNET_CLI_UI_LANGUAGE=en
 
-dotnet test SwarmUITests/SwarmUITests.csproj --configuration Release
+dotnet test Tests/Tests.csproj --configuration Release
 
 IF %ERRORLEVEL% NEQ 0 ( pause )

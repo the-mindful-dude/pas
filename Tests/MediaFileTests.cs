@@ -3,11 +3,11 @@ using System.IO;
 using NUnit.Framework;
 using SwarmUI.Media;
 
-namespace SwarmUITests;
+namespace Studio.Tests;
 
 /// <summary>Tests media file parsing and metadata.</summary>
 [TestFixture]
-public class MediaFileTests : SwarmUITest
+public class MediaFileTests : TestBase
 {
     /// <summary>Prepares the basics.</summary>
     [OneTimeSetUp]

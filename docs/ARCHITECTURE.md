@@ -52,14 +52,14 @@ The diagram is a responsibility map, not a claim that every internal component i
 | Web presentation | Razor Pages, HTML, CSS, JavaScript |
 | Generation integration | Built-in extensions and backend abstractions |
 | ComfyUI execution | Separate Python-based backend and its dependencies |
-| Tests | NUnit in `SwarmUITests/` |
+| Tests | NUnit in `Tests/` |
 | Desktop shell | Avalonia UI and `Avalonia.Controls.WebView` |
 | Automation | GitHub Actions |
 
-The solution file, `SwarmUI.sln`, includes:
+The solution file, `Studio.sln`, includes:
 
-- `src/SwarmUI.csproj`: the main server/application.
-- `SwarmUITests/SwarmUITests.csproj`: isolated C# unit tests.
+- `src/Studio.Server.csproj`: the main server/application.
+- `Tests/Tests.csproj`: isolated C# unit tests.
 - `Desktop/Desktop.csproj`: optional native desktop shell.
 
 The current target frameworks and package versions are defined by the project files. Confirm them before changing the toolchain.
@@ -82,7 +82,7 @@ Important areas documented by the repository:
 
 The source has legacy areas and evolving conventions. Do not infer that every directory is a clean domain module or that every internal class is a stable public contract.
 
-### Tests: `SwarmUITests/`
+### Tests: `Tests/`
 
 The NUnit project is intended for isolated C# logic. The existing CI invokes it through `launchtools/run_tests.sh`.
 

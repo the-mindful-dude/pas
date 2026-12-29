@@ -7,9 +7,9 @@ using NUnit.Framework;
 using SwarmUI.Text2Image;
 using SwarmUI.Utils;
 
-namespace SwarmUITests;
+namespace Studio.Tests;
 
-public class PromptHandlerTests : SwarmUITest
+public class PromptHandlerTests : TestBase
 {
     /// <summary>Prepares the basics.</summary>
     [OneTimeSetUp]

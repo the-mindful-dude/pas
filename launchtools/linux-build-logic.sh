@@ -43,7 +43,7 @@ fi
 
 # Build the program if it isn't already built
 if [ ! -f src/bin/live_release/SwarmUI.dll ]; then
-    dotnet build src/SwarmUI.csproj --configuration Release -o ./src/bin/live_release
+    dotnet build src/Studio.Server.csproj --configuration Release -o ./src/bin/live_release
     cur_head=`git rev-parse HEAD`
     echo $cur_head > src/bin/last_build
 fi

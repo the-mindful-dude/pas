@@ -90,7 +90,7 @@ Local installation and inference testing are intentionally deferred during the c
 | `src/wwwroot/` | Browser JavaScript, CSS, images, and static files |
 | `src/BuiltinExtensions/` | Extensions shipped with the application |
 | `src/Extensions/` | Externally installed extensions |
-| `SwarmUITests/` | NUnit tests |
+| `Tests/` | NUnit tests |
 | `Desktop/` | Optional Avalonia/WebView desktop shell |
 | `launchtools/` | Build, launch, and test support scripts |
 | `.github/workflows/` | GitHub Actions automation |

@@ -18,7 +18,7 @@ The recursive Git tree contains **561 tracked entries** and was not truncated.
 | `launchtools/` | 28 | Cross-platform build, install, launch and test helpers |
 | `.github/` | 12 | GitHub workflows, templates and repository images |
 | `Desktop/` | 9 | Optional Avalonia/WebView desktop client |
-| `SwarmUITests/` | 6 | NUnit test project and five C# test/support files |
+| `Tests/` | 6 | NUnit test project and five C# test/support files |
 | Other root files/directories | 33 | Solution, license, root documentation, launch scripts, language files and repository configuration |
 
 ### Main source areas
@@ -40,16 +40,16 @@ The `src/` tree has these top-level modules:
 - `wwwroot/`: CSS, themes, JavaScript, fonts and static media assets.
 - `srcdata/`: application-owned static/runtime support data.
 
-The repository root also contains `SwarmUI.sln`, the main application project under `src/`, the NUnit test project, the desktop project, platform launch scripts, and two GitHub Actions workflows.
+The repository root also contains `Studio.sln`, the main application project under `src/`, the NUnit test project, the desktop project, platform launch scripts, and two GitHub Actions workflows.
 
 ## 2. Current projects and toolchain
 
 | Project | Current configuration | Notes |
 |---|---|---|
-| Main server | `src/SwarmUI.csproj`, `net8.0` | ASP.NET Core web SDK; assembly/title/product are currently inherited SwarmUI identifiers |
-| Tests | `SwarmUITests/SwarmUITests.csproj`, `net8.0` | NUnit 4.6.1, Microsoft.NET.Test.Sdk 18.9.0 and NUnit3TestAdapter 6.3.0 |
+| Main server | `src/Studio.Server.csproj`, `net8.0` | ASP.NET Core web SDK; assembly/title/product are currently inherited SwarmUI identifiers |
+| Tests | `Tests/Tests.csproj`, `net8.0` | NUnit 4.6.1, Microsoft.NET.Test.Sdk 18.9.0 and NUnit3TestAdapter 6.3.0 |
 | Desktop | `Desktop/Desktop.csproj`, `net8.0` | Avalonia 12.1.1 and Avalonia.Controls.WebView 12.1.0 |
-| Solution | `SwarmUI.sln` | Includes the main server, tests and desktop projects |
+| Solution | `Studio.sln` | Includes the main server, tests and desktop projects |
 
 The main application imports `src/SwarmUI.deps.props`. Its current package references include FreneticUtilities, Hardware.Info, LiteDB, LLamaSharp CPU/CUDA backends, Newtonsoft.Json, Magick.NET and ATL.
 
@@ -105,12 +105,12 @@ These stores are independent of one another and have different lifecycle/backup 
 
 ### NUnit tests
 
-The test project currently contains four C# files: a shared `SwarmUITest` base and test files for media, prompt handling and utilities. The visible fixtures cover deterministic logic such as media metadata/data-string handling, prompt splitting/joining, legacy prompt conversion, prompt-region tag removal and filename cleaning. This is not a comprehensive integration suite for real backend generation or media export.
+The test project currently contains four C# files: a shared `TestBase` base and test files for media, prompt handling and utilities. The visible fixtures cover deterministic logic such as media metadata/data-string handling, prompt splitting/joining, legacy prompt conversion, prompt-region tag removal and filename cleaning. This is not a comprehensive integration suite for real backend generation or media export.
 
 The test script is `launchtools/run_tests.sh`; it changes to the repository root, sources the Linux path helper and runs:
 
 ```bash
-dotnet test SwarmUITests/SwarmUITests.csproj --configuration Release
+dotnet test Tests/Tests.csproj --configuration Release
 ```
 
 ### GitHub Actions
@@ -118,7 +118,7 @@ dotnet test SwarmUITests/SwarmUITests.csproj --configuration Release
 Two workflows exist:
 
 - `.github/workflows/build-and-check.yml`
-  - Builds `SwarmUI.sln` in Release.
+  - Builds `Studio.sln` in Release.
   - Runs `dotnet format --verify-no-changes`.
   - Runs `dotnet format style --verify-no-changes`.
   - Starts the application in CI-test mode.
@@ -133,10 +133,10 @@ Both workflows currently use Ubuntu and `actions/setup-dotnet` with .NET 8.x. Th
 These commands are suitable for source-level validation without running inference:
 
 ```bash
-dotnet build SwarmUI.sln --configuration Release --no-restore
-dotnet test SwarmUITests/SwarmUITests.csproj --configuration Release --no-build --no-restore
-dotnet format SwarmUI.sln --verify-no-changes --no-restore
-dotnet format style SwarmUI.sln --verify-no-changes --no-restore
+dotnet build Studio.sln --configuration Release --no-restore
+dotnet test Tests/Tests.csproj --configuration Release --no-build --no-restore
+dotnet format Studio.sln --verify-no-changes --no-restore
+dotnet format style Studio.sln --verify-no-changes --no-restore
 ```
 
 The `--no-restore` variants require the relevant NuGet packages to already be cached. On a clean machine, restore/build may download ordinary .NET packages; none of these commands should download model weights or start GPU inference. The CI-equivalent commands remain authoritative for the current workflow configuration.
@@ -163,14 +163,14 @@ The case-insensitive tracked-path scan found these 11 paths. This is a path inve
 
 | Tracked path | Initial disposition |
 |---|---|
-| `SwarmUI.sln` | Repository-owned solution identifier; candidate for neutral rename in Phase 02 |
-| `SwarmUITests/` | Repository-owned test directory; rename to `Tests/` in Phase 02 |
-| `SwarmUITests/SwarmUITests.csproj` | Repository-owned project/assembly identifier; migrate with test directory |
-| `SwarmUITests/SwarmUITest.cs` | Repository-owned test base and namespace; migrate with test project |
-| `SwarmUITests/MediaFileTests.cs` | Repository-owned test file; inspect namespace and references during migration |
-| `SwarmUITests/PromptHandlerTests.cs` | Repository-owned test file; inspect namespace and references during migration |
-| `SwarmUITests/UtilitiesTests.cs` | Repository-owned test file; inspect namespace and references during migration |
-| `src/SwarmUI.csproj` | Repository-owned project filename and assembly/product metadata; candidate for coordinated rename after reference inventory |
+| `Studio.sln` | Repository-owned solution identifier; candidate for neutral rename in Phase 02 |
+| `Tests/` | Repository-owned test directory; rename to `Tests/` in Phase 02 |
+| `Tests/Tests.csproj` | Repository-owned project/assembly identifier; migrate with test directory |
+| `Tests/TestBase.cs` | Repository-owned test base and namespace; migrate with test project |
+| `Tests/MediaFileTests.cs` | Repository-owned test file; inspect namespace and references during migration |
+| `Tests/PromptHandlerTests.cs` | Repository-owned test file; inspect namespace and references during migration |
+| `Tests/UtilitiesTests.cs` | Repository-owned test file; inspect namespace and references during migration |
+| `src/Studio.Server.csproj` | Repository-owned project filename and assembly/product metadata; candidate for coordinated rename after reference inventory |
 | `src/SwarmUI.deps.props` | Repository-owned dependency property sheet; candidate for coordinated rename |
 | `src/SwarmUI.extension.props` | Repository-owned extension property sheet; candidate for coordinated rename |
 | `src/BuiltinExtensions/GridGenerator/Assets/swarmui_gridgen_local.js` | Built-in extension asset filename; inspect all references and extension expectations before deciding whether to rename |

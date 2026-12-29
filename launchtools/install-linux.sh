@@ -9,7 +9,7 @@ if [ -d "SwarmUI" ]; then
     echo "SwarmUI already exists in this directory. Please remove it before installing."
     exit 1
 fi
-if [ -f "SwarmUI.sln" ]; then
+if [ -f "Studio.sln" ]; then
     echo "SwarmUI already exists in this directory. Please remove it before installing."
     exit 1
 fi

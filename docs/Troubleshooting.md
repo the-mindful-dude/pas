@@ -17,7 +17,7 @@ That is the build dependency service, connections to it are required for the fir
 - **D:** You can also try emptying your NuGet cache, see below
 
 If you see errors like:
-- `The type or namespace name 'Hardware' could not be found (are you missing a using directive or an assembly reference?) [src/SwarmUI.csproj]`, noting the mention of `Hardware` specifically (this is a NuGet package)
+- `The type or namespace name 'Hardware' could not be found (are you missing a using directive or an assembly reference?) [src/Studio.Server.csproj]`, noting the mention of `Hardware` specifically (this is a NuGet package)
 - `The type or namespace name 'MagickImage' does not exist in the namespace 'ImageMagick'`
 
 that might mean your NuGet cache is corrupt. This is rare, but can happen. In that case, you must reset your NuGet cache.
