@@ -2,7 +2,7 @@
 
 This roadmap is the ordered implementation plan for the repository's next stages. Work must follow the phase dependencies below. A later phase must not be started while its prerequisites are incomplete unless the project owner explicitly approves the exception.
 
-> **GitHub Issues are currently disabled for this repository.** The phase issue links below are intentionally marked pending rather than fabricated. Enable Issues in the repository settings, then create one detailed GitHub issue per phase in numerical order and replace each pending entry with its canonical issue URL. Do not begin phase implementation until its issue exists and is being tracked.
+> **GitHub Issues are enabled.** Each phase below links to its detailed GitHub issue. Execute phases in numerical order and respect their dependencies.
 
 ## Product direction and non-negotiable constraints
 
@@ -19,7 +19,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 01 — Repository baseline and migration inventory
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 01 issue](https://github.com/the-mindful-dude/pas/issues/1).
 
 **Goal:** Establish a verified technical baseline and implementation map before changing identifiers or adding production features.
 
@@ -43,7 +43,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 02 — Repository naming and test-structure migration
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 02 issue](https://github.com/the-mindful-dude/pas/issues/2).
 
 **Goal:** Remove inherited product-specific naming from repository-owned code and project structure without breaking behavior or erasing provenance.
 
@@ -69,7 +69,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 03 — Shared visual theme and layout system
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 03 issue](https://github.com/the-mindful-dude/pas/issues/3).
 
 **Goal:** Restyle the existing generation interface without replacing its information architecture or removing functionality.
 
@@ -94,7 +94,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 04 — Production domain contracts and application boundaries
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 04 issue](https://github.com/the-mindful-dude/pas/issues/4).
 
 **Goal:** Define the production model and application boundaries before implementing persistence or UI.
 
@@ -120,7 +120,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 05 — Durable persistence and schema migrations
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 05 issue](https://github.com/the-mindful-dude/pas/issues/5).
 
 **Goal:** Persist projects and production records safely with explicit migrations and integrity constraints.
 
@@ -146,7 +146,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 06 — Project workspaces and project management
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 06 issue](https://github.com/the-mindful-dude/pas/issues/6).
 
 **Goal:** Deliver the first production-facing workflow: users can create and manage multiple independent projects.
 
@@ -172,7 +172,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 07 — Scene and shot organization
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 07 issue](https://github.com/the-mindful-dude/pas/issues/7).
 
 **Goal:** Implement the project hierarchy: each project contains scenes, and each scene contains ordered shots.
 
@@ -196,7 +196,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 08 — Project asset library and media references
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 08 issue](https://github.com/the-mindful-dude/pas/issues/8).
 
 **Goal:** Provide a project-aware asset library for generated and imported media, with safe file handling and durable metadata.
 
@@ -221,7 +221,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 09 — Generation jobs, shot associations and production history
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 09 issue](https://github.com/the-mindful-dude/pas/issues/9).
 
 **Goal:** Connect existing generation capabilities to production records so generation can be initiated from or associated with a project/scene/shot and outputs remain traceable.
 
@@ -247,7 +247,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Phase 10 — End-to-end production workflow and release readiness
 
-**Issue:** Pending — GitHub Issues must be enabled.
+**Issue:** [Phase 10 issue](https://github.com/the-mindful-dude/pas/issues/10).
 
 **Goal:** Harden the integrated workflow and prepare an independently maintained release without discarding inherited history or legal obligations.
 
@@ -278,7 +278,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ## Execution and issue-tracking rules
 
-- Create one GitHub issue per phase, in numerical order, once Issues is enabled.
+- One GitHub issue exists per phase, created in numerical order; keep the issue URL synchronized with the phase entry above.
 - Each issue must contain the phase objective, detailed scope, task checklist, acceptance criteria, dependencies, explicit non-goals and validation expectations.
 - Add the issue's canonical URL to the matching phase above.
 - Work on only the current eligible phase unless the project owner explicitly approves parallel work.
