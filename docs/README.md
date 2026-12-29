@@ -6,7 +6,8 @@ This repository combines PAS-specific project documentation with inherited Swarm
 
 - [PAS README](/README.md) introduces the project, current status, and development entry points.
 - [Architecture](/docs/ARCHITECTURE.md) explains the inherited application structure, Desktop shell, module ownership, and intended PAS architecture.
-- [Repository Baseline](/docs/REPOSITORY_BASELINE.md) records the verified tracked tree, generation flow, persistence, CI coverage and naming migration inventory.
+- [Repository Baseline](/docs/REPOSITORY_BASELINE.md) records the verified tracked tree, generation flow, persistence and CI coverage.
+- [Identifier Migration Manifest](/docs/IDENTIFIER_MIGRATION.md) classifies inherited names and defines the safe rename scope and compatibility allowlist.
 - [Development Policy](/docs/DEVELOPMENT_POLICY.md) defines mandatory engineering, modularity, testing, security, and branch rules.
 - [Development Roadmap](/TODO.md) defines the ordered implementation phases, dependencies, checklists and issue-tracking requirements.
 - [Agent Instructions](/AGENTS.md) provides the operational rules for contributors and automated agents.
