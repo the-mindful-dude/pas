@@ -1,200 +1,121 @@
-# SwarmUI
+# Personal AI Studio (PAS)
 
-**SwarmUI v0.9.8 Beta**.
+**Personal AI Studio (PAS)** is an independently maintained, local-first AI media studio built on the SwarmUI codebase.
 
-*Formerly known as StableSwarmUI.*
+The long-term goal is to bring image, video, and audio creation into a coherent production workflow: plan work, generate assets, organize scenes and shots, iterate on results, and assemble finished media. PAS is being developed incrementally; planned capabilities are not presented as implemented features.
 
-A Modular AI Image Generation Web-User-Interface, with an emphasis on making powertools easily accessible, high performance, and extensibility. Supports AI image models (*Krea 2, Stable Diffusion, Flux, etc.*), and AI video models (*MiniMax H3, Wan, LTX-2, etc.*), some AI audio models (ACE-Step, etc.) and will continue adding new ones in the future when they are released to the public.
+> **Current foundation:** PAS currently inherits the SwarmUI v0.9.8 Beta codebase. The existing SwarmUI generation interface and backend integrations are the starting point while PAS establishes its own product identity, engineering policy, and roadmap.
 
-![ui-screenshot](.github/images/swarmui.jpg)
+![Current inherited interface](.github/images/swarmui.jpg)
 
-- **Discord Community**: Join the [Discord](https://discord.gg/q2y38cqjNw) to discuss the project, get support, see announcements, etc.
-- **Announcements**: Follow the [Feature Announcements Thread](https://github.com/mcmonkeyprojects/SwarmUI/discussions/1) for updates on new features.
-- **General documentation**: [/docs folder](https://github.com/mcmonkeyprojects/SwarmUI/blob/master/docs/README.md)
-- **Website**: [SwarmUI.net](https://swarmui.net/)
+## Project principles
 
-----
+- **Free and local-first:** Prefer software and workflows that can run locally without mandatory paid APIs, subscriptions, hosted inference, or cloud GPU rentals.
+- **User-controlled resources:** Do not download model weights or large AI runtimes as part of ordinary development or CI. Runtime dependencies and model downloads should be explicit and user-controlled.
+- **Production-oriented:** Move beyond isolated generations toward repeatable, organized media-production workflows.
+- **Modular engineering:** Keep responsibilities isolated, define module boundaries, use abstractions at real integration boundaries, and avoid tightly coupled or monolithic feature implementations.
+- **Preserve working foundations:** Retain useful SwarmUI capabilities and change inherited core behavior only when there is a clear PAS requirement.
+- **Transparent validation:** Report exactly which builds and tests ran. A successful static check is not proof of working GPU inference.
 
-# Status
+## Current status
 
-This project is in **Almost-Release** status. This means for most tasks, Swarm has excellent tooling available to you, but there are a few areas I still want to perfect. Swarm is recommended as an ideal UI for most users, beginners and pros alike.
+PAS is in its foundation and planning phase.
 
-Beginner users will love Swarm's primary Generate tab interface, making it easy to generate anything with a variety of powerful features. Advanced users may favor the Comfy Workflow tab to get the unrestricted raw graph, but will still have reason to come back to the Generate tab for convenience features (image editor, auto-workflow-generation, etc) and powertools (eg Grid Generator).
+| Area | Current position |
+|---|---|
+| Application foundation | SwarmUI modular monolith (.NET 8 / C# 12) |
+| Web interface | Existing Razor Pages, JavaScript, and CSS |
+| Generation integration | Existing backend and extension architecture, including ComfyUI |
+| Desktop | Optional Avalonia native shell that embeds the web UI |
+| Automated checks | Existing GitHub Actions build/check and NUnit workflows |
+| PAS production workflows | Roadmap; not yet implemented as a complete production system |
+| Local installation | Deferred until the project owner is ready to download runtime dependencies |
 
-Those interested in helping push Swarm to a Full ready-for-anything perfected Release status are welcome to submit PRs (read the [Contributing](/CONTRIBUTING.md) document first), and you can contact us here on GitHub or on [Discord](https://discord.gg/q2y38cqjNw). I highly recommend reaching out to ask about plans for a feature before PRing it. There may already be specific plans or even a work in progress.
+The repository does not include model weights. Running the AI generation stack may require substantial downloads for Python packages, PyTorch, backend code, and models. Those downloads are separate from source-code development and GitHub Actions validation.
 
-Key feature targets not yet implemented:
-- LLM-assisted prompting (there's an extension for it, but LLM control should be natively supported)
+## Architecture at a glance
 
-# Donate
+PAS currently uses a **modular monolithic architecture**, not microservices:
 
-SwarmUI is 100% free and open source forever. If you want to help make sure it keeps pace with the best despite my refusal to paywall access or shove ads down your throat, [donate to SwarmUI](https://patreon.com/swarmui)!
+1. **Presentation:** Browser UI implemented with Razor Pages, JavaScript, CSS, and static assets.
+2. **Application/server:** C# and ASP.NET Core coordinate application behavior, APIs, configuration, queues, and integrations.
+3. **Extension and backend integration:** Built-in extensions connect the application to generation engines and related capabilities.
+4. **Execution:** External or managed backends such as ComfyUI perform model execution using Python and their own dependencies.
+5. **Desktop shell:** The optional Avalonia application embeds the web interface in a native window. It is a client shell, not a separate generation engine.
 
-# Try It On Google Colab
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure, module boundaries, and intended evolution.
 
-### Google Colab
+## Development
 
-**WARNING**: Google Colab does not necessarily allow remote WebUIs, particularly for free accounts, use at your own risk.
+### Branch policy
 
-Colab link if you want to try Swarm: https://colab.research.google.com/github/mcmonkeyprojects/SwarmUI/blob/master/colab/colab-notebook.ipynb
+- **All PAS development work targets the single branch `dev`.**
+- Do not create `dev/*`, feature, fix, or other agent work branches.
+- Do not commit agent changes to `main`.
+- The project owner controls any promotion from `dev` to `main`.
 
-# Run it on a Cloud GPU Provider
+### Development requirements
 
-### Runpod
+- Read [AGENTS.md](AGENTS.md) before making changes.
+- Follow the mandatory engineering and review rules in [docs/DEVELOPMENT_POLICY.md](docs/DEVELOPMENT_POLICY.md).
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow.
+- Keep changes cohesive and scoped to one responsibility.
+- Add tests and update documentation when behavior or contracts change.
+- Use GitHub Actions for automated build and test validation where possible.
 
-Runpod template (note: maintained by third party contributor [nerdylive123](https://github.com/nerdylive123)): https://get.runpod.io/swarmui
+### Current toolchain
 
-### Vast.ai
+The inherited solution currently targets .NET 8 and C# 12. The web application is built with ASP.NET Core. The browser UI uses JavaScript, HTML/Razor, and CSS. The ComfyUI integration uses Python for repository-owned custom nodes.
 
-Vast.ai template ([readme](https://cloud.vast.ai/template/readme/8e5e6ab1fceb9db3f813e815907b3390)): https://cloud.vast.ai/?ref_id=62897&creator_id=62897&name=SwarmUI
+Check the project files and workflows for authoritative versions before changing the toolchain. Do not upgrade frameworks or dependencies as incidental cleanup.
 
-Note it may take several minutes to start up the first time. Check the container logs to see setup progress. Check the template `?` info for hints on how to use.
+### Running checks
 
-# Installing on Windows
+The repository already contains GitHub Actions workflows for:
 
-Note: if you're on Windows 10, you may need to manually install [git](https://git-scm.com/download/win) and [DotNET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) first. (Windows 11 this is automated).
+- Building and formatting the .NET solution.
+- Running application CI checks, including extension checks.
+- Running NUnit unit tests through `launchtools/run_tests.sh`.
 
-- Download [The Install-Windows.bat file](https://github.com/mcmonkeyprojects/SwarmUI/releases/download/0.9.8-Beta/install-windows.bat), store it somewhere you want to install at (not `Program Files`), and run it.
-    - It should open a command prompt and install itself.
-    - If it closes without going further, try running it again, it sometimes needs to run twice. (TODO: Fix that)
-    - It will place an icon on your desktop that you can use to re-launch the server at any time.
-    - When the installer completes, it will automatically launch the SwarmUI server, and then after a moment show you the install UI.
-    - Follow the install instructions on the page.
-    - After you submit, be patient, some of the install processing take a few minutes (downloading models and etc).
-    - See the [Basic Usage Guide](/docs/Basic%20Usage.md) to go from there.
+These workflows validate code paths that can run in a hosted CI environment. They do not prove that a local GPU, model, or complete generation workflow works.
 
-(TODO): Even easier self-contained pre-installer, a `.msi` or `.exe` that provides a general install screen and lets you pick folder and all.
+Local installation and inference testing are intentionally deferred during the current development phase. Do not install Python environments, PyTorch, ComfyUI, or model weights merely to contribute documentation or ordinary application code.
 
-# Alternate Manual Windows Install
+## Repository map
 
-- Install git from https://git-scm.com/download/win
-- Current version targets .NET 8, but a future version will target .NET 10, so install both:
-- Install DotNET 8 SDK from https://dotnet.microsoft.com/en-us/download/dotnet/8.0 (Make sure to get the SDK x64 for Windows)
-- Install DotNET 10 SDK from https://dotnet.microsoft.com/en-us/download/dotnet/10.0 (Make sure to get the SDK x64 for Windows)
-- open a terminal to the folder you want swarm in and run `git clone https://github.com/mcmonkeyprojects/SwarmUI`
-- open the folder and run `launch-windows.bat`
+| Path | Responsibility |
+|---|---|
+| `src/` | Main C# application and web assets |
+| `src/Pages/` | Razor Pages |
+| `src/wwwroot/` | Browser JavaScript, CSS, images, and static files |
+| `src/BuiltinExtensions/` | Extensions shipped with the application |
+| `src/Extensions/` | Externally installed extensions |
+| `SwarmUITests/` | NUnit tests |
+| `Desktop/` | Optional Avalonia/WebView desktop shell |
+| `launchtools/` | Build, launch, and test support scripts |
+| `.github/workflows/` | GitHub Actions automation |
+| `docs/` | Product, architecture, and usage documentation |
+| `Data/`, `Models/`, `Output/` | Runtime and user data; do not commit their contents |
+| `dlbackend/` | Downloaded backend dependencies; do not modify upstream contents |
 
-# Installing on Linux
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for more detail.
 
-### Prereqs
+## Upstream foundation and attribution
 
-- Install `git` and `python3` via your OS package manager if they are not already installed (make sure to include `pip` and `venv` on distros that do not include them in python directly)
-    - For example, on some Ubuntu (desktop) versions, `sudo apt install git python3-pip python3-venv`, or you may need <https://launchpad.net/~deadsnakes/+archive/ubuntu/ppa>
-    - For Debian or Ubuntu Server, `sudo apt install git python3-full`
-    - You'll want Python 3.11 or 3.12. Things should also work fine with 3.10. 3.13 might work. Do not use 3.14 or later.
-    - Make sure `python3.11 -m pip --version` returns a valid package
+PAS is based on [SwarmUI](https://github.com/mcmonkeyprojects/SwarmUI), originally created and maintained by its upstream contributors. PAS retains inherited code and its applicable notices and licenses. See [LICENSE.txt](LICENSE.txt) and the notices in individual files and dependencies.
 
-### Linux Easy Install
+PAS-specific changes are maintained in this repository. Do not remove upstream attribution or assume that every optional backend, model, extension, or dependency has the same license as PAS. Review the applicable license before distributing bundled or generated components.
 
-- Download [the install-linux.sh file](https://github.com/mcmonkeyprojects/SwarmUI/releases/download/0.6.5-Beta/install-linux.sh), store it somewhere you want to install at, and run it
-    - If you like terminals, you can open a terminal to the folder and run the following commands: (Yes this link is still current):
-        - `wget https://github.com/mcmonkeyprojects/SwarmUI/releases/download/0.6.5-Beta/install-linux.sh -O install-linux.sh`
-        - `chmod +x install-linux.sh`
-- Run the `./install-linux.sh` script, it will install everything for you and eventually open the webpage in your browser.
-- Follow the install instructions on-page.
-- See the [Basic Usage Guide](/docs/Basic%20Usage.md) to go from there.
-- If you want to use Desktop app mode, it is not tested for Linux, but you probably need to install WPE Webkit: <https://wpewebkit.org/about/get-wpe.html#install-it-from-your-linux-distribution>
+## Project links
 
-### Linux Manual Install
+- [PAS source repository](https://github.com/the-mindful-dude/pas)
+- [Development policy](docs/DEVELOPMENT_POLICY.md)
+- [Architecture guide](docs/ARCHITECTURE.md)
+- [Contribution guide](CONTRIBUTING.md)
+- [Agent instructions](AGENTS.md)
+- [SwarmUI upstream](https://github.com/mcmonkeyprojects/SwarmUI)
+- [SwarmUI documentation](https://github.com/mcmonkeyprojects/SwarmUI/tree/master/docs)
 
-- Run shell commands:
-    - `git clone https://github.com/mcmonkeyprojects/SwarmUI`
-    - cd `SwarmUI`
-- Current version targets .NET 8, but a future version will target .NET 10, so install both:
-    - You can run shell command `./launchtools/linux-dotnet-install.sh`, or separately follow the instructions at:
-        - <https://dotnet.microsoft.com/en-us/download/dotnet/8.0> and also <https://dotnet.microsoft.com/en-us/download/dotnet/10.0> (you need `dotnet-sdk-8.0`/`dotnet-sdk-10.0`, as that includes all relevant sub-packages)
-- Open a shell terminal and `cd` to a directory you want to install into
-- To launch, in the shell run:
-    - `./launch-linux.sh`
-    - or if running on a headless server, `./launch-linux.sh --launch_mode none --host 0.0.0.0` and/or swap host for [cloudflared](/docs/Advanced%20Usage.md)
-- open `http://localhost:7801/Install` (if it doesn't launch itself)
-- Follow the install instructions on-page.
+---
 
-### Linux Install Notes
-
-- You can at any time in the future run the `launch-linux.sh` script to re-launch Swarm.
-- If the page doesn't open itself, you can manually open `http://localhost:7801`
-
-(TODO): Maybe outlink a dedicated document with per-distro details and whatever. Maybe also make a one-click installer for Linux? Can we remove the global python install prereq?
-
-# Installing on Mac
-
-> **Note**: You can only run SwarmUI on Mac computers with M-Series Apple silicon processors (eg M1, M2, ...).
-
-- Open Terminal.
-- Ensure your `brew` packages are updated with `brew update`.
-- Verify your `brew` installation with `brew doctor`. You should not see any error in the command output.
-- Install .NET for macOS: `brew install dotnet`.
-- If you don't have Python, install it: `brew install python@3.11` and `brew install virtualenv`
-    - Python 3.11, 3.12, 3.10 are all fine. 3.13 might work. Do not use 3.14 or later.
-- Change the directory (`cd`) to the folder where you want to install SwarmUI.
-- Clone the SwarmUI GitHub repository: `git clone https://github.com/mcmonkeyprojects/SwarmUI`.
-- `cd SwarmUI` and run the installation script: `./launch-macos.sh`.
-- Wait for the web browser to open, and follow the install instructions on-page.
-- See the [Basic Usage Guide](/docs/Basic%20Usage.md) to go from there.
-
-# Installing With Docker
-
-See [Docs/Docker.md](/docs/Docker.md) for detailed instructions on using SwarmUI in Docker.
-
-# Documentation
-
-See [the documentation folder](/docs/README.md).
-
-# Motivations
-
-The "Swarm" name is in reference to the original key function of the UI: enabling a 'swarm' of GPUs to all generate images for the same user at once (especially for large grid generations). This is just the feature that inspired the name and not the end all of what Swarm is.
-
-The overall goal of SwarmUI is to a be full-featured one-stop-shop for all things Stable Diffusion.
-
-See [the motivations document](/docs/Motivations.md) for motivations on technical choices.
-
-# Legal
-
-This project:
-- embeds a copy of [7-zip](https://7-zip.org/download.html) (LGPL).
-- has the ability to auto-install [ComfyUI](https://github.com/comfyanonymous/ComfyUI) (GPL).
-- has the option to use as a backend [AUTOMATIC1111/stable-diffusion-webui](https://github.com/AUTOMATIC1111/stable-diffusion-webui) (AGPL).
-- can automatically install [christophschuhmann/improved-aesthetic-predictor](https://github.com/christophschuhmann/improved-aesthetic-predictor) (Apache2) and [yuvalkirstain/PickScore](https://github.com/yuvalkirstain/PickScore) (MIT).
-- can automatically install [git-for-windows](https://git-scm.com/download/win) (GPLv2).
-- can automatically install MIT/BSD/Apache2/PythonSoftwareFoundation pip packages: [spandrel](https://pypi.org/project/spandrel/), [dill](https://pypi.org/project/dill/), [imageio-ffmpeg](https://pypi.org/project/imageio-ffmpeg/), [opencv-python-headless](https://pypi.org/project/opencv-python-headless/), [matplotlib](https://pypi.org/project/matplotlib/), [rembg](https://pypi.org/project/rembg/), [kornia](https://pypi.org/project/kornia/), [Cython](https://pypi.org/project/Cython/)
-- can automatically install [ultralytics](https://github.com/ultralytics/ultralytics) (AGPL) for `YOLOv8` face detection (ie `SwarmYoloDetection` node or `<segment:yolo-...>` syntax usage may become subject to AGPL terms),
-- can automatically install [insightface](https://github.com/deepinsight/insightface) (MIT) for `IP Adapter - Face` support
-- uses [JSON.NET](https://github.com/JamesNK/Newtonsoft.Json) (MIT), [FreneticUtilities](https://github.com/FreneticLLC/FreneticUtilities) (MIT), [LiteDB](https://github.com/mbdavid/LiteDB) (MIT), [Magick.NET](https://github.com/dlemstra/Magick.NET) (Apache2), [ATL.NET](https://github.com/Zeugma440/atldotnet) (MIT)
-- embeds copies of web assets from [BootStrap](https://getbootstrap.com/) (MIT), [Select2](https://select2.org/) (MIT), [JQuery](https://jquery.com/) (MIT), [exif-reader](https://github.com/mattiasw/ExifReader) (MPL-2.0), [music-metadata](https://github.com/Borewit/music-metadata) (MIT).
-- contains some icons from [Cristian Munoz](https://www.figma.com/community/file/1311159026125960259/7000-free-ui-icons) (CC-BY-4.0), the font [inter by rsms](https://github.com/rsms/inter) (OFL), [Unifont by GNU](https://unifoundry.com/unifont/) (OFL), [Material Symbols Outlined by Google](https://fonts.google.com/icons) (Apache2).
-- can be used to install some custom node packs, which have individual license notices for any non-pure-FOSS licenses before install.
-- supports user-built extensions which may have their own licenses or legal conditions.
-
-SwarmUI itself is under the MIT license, however some usages may be affected by the GPL variant licenses of connected projects list above, and note that any models used have their own licenses.
-
-### Previous License
-
-(For updates prior to June 2024)
-
-The MIT License (MIT)
-Copyright (c) 2024 Stability AI
-
-### License
-
-The MIT License (MIT)
-
-Copyright (c) 2024-2026 Alex "mcmonkey" Goodwin
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+PAS is developed as a personal, community-visible project. Product scope, architecture changes, and releases remain under the project owner's direction.
