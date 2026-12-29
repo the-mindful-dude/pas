@@ -214,4 +214,4 @@ Key verified boundaries:
 - The two existing Actions workflows build/format/check application startup and run NUnit tests. Their YAML has no explicit model-weight download step; no successful run was available for the inspected `dev` head, so CI success is not asserted.
 - The new production domain remains separate from generation orchestration: Projects own Scenes and Shots; Assets represent imported/generated media; Generation Jobs/History associate operations and outputs with production entities.
 
-The inherited-name inventory currently covers tracked paths. A complete content-wide search is still required before Phase 02 renames namespaces, literals or compatibility-facing identifiers.
+The complete content/configuration audit and migration allowlist are recorded in [Inherited Identifier Audit and Migration Manifest](IDENTIFIER_MIGRATION.md). The audit explicitly preserves namespaces, assembly names, extension property sheets, ComfyUI categories, API/metadata identifiers, User-Agent and Docker data paths that act as compatibility contracts.
