@@ -1,0 +1,201 @@
+# PAS Architecture
+
+This document describes the architecture currently present in the repository and the constraints for evolving it. It distinguishes verified existing structure from proposed PAS architecture; a planned component must not be described as implemented.
+
+## 1. Architectural summary
+
+PAS currently inherits SwarmUI's **modular monolithic** architecture.
+
+The main application is a .NET 8 / C# 12 application. It serves a browser-based interface and coordinates generation backends through its application and extension infrastructure. A backend such as ComfyUI performs model execution in its own Python environment and process.
+
+The repository also contains an optional Avalonia desktop project. It embeds the web application in a native WebView; it is a desktop client shell, not a second implementation of the generation engine.
+
+This is not currently a microservices architecture. Keep the deployment and development model simple unless a concrete requirement justifies a separate process or service.
+
+## 2. Current conceptual architecture
+
+```text
+User
+ |
+ +--> Browser
+ |      |
+ |      v
+ |   Razor Pages / HTML / CSS / JavaScript
+ |      |
+ |      v
+ +--> ASP.NET Core / C# application
+        |
+        +--> HTTP API and application services
+        |
+        +--> Generation orchestration and shared domain/application logic
+        |
+        +--> Extension and backend integration boundaries
+                 |
+                 +--> ComfyUI integration
+                 |      |
+                 |      v
+                 |   ComfyUI process (Python / PyTorch / custom nodes)
+                 |
+                 +--> Other supported backend integrations
+
+Optional desktop client:
+Avalonia native window --> WebView --> existing web application URL
+```
+
+The diagram is a responsibility map, not a claim that every internal component is already isolated behind a formal interface. Inspect the implementation before depending on a specific class or API.
+
+## 3. Main technologies and projects
+
+| Area | Current technology or project |
+|---|---|
+| Main server | .NET 8, C# 12, ASP.NET Core |
+| Web presentation | Razor Pages, HTML, CSS, JavaScript |
+| Generation integration | Built-in extensions and backend abstractions |
+| ComfyUI execution | Separate Python-based backend and its dependencies |
+| Tests | NUnit in `SwarmUITests/` |
+| Desktop shell | Avalonia UI and `Avalonia.Controls.WebView` |
+| Automation | GitHub Actions |
+
+The solution file, `SwarmUI.sln`, includes:
+
+- `src/SwarmUI.csproj`: the main server/application.
+- `SwarmUITests/SwarmUITests.csproj`: isolated C# unit tests.
+- `Desktop/Desktop.csproj`: optional native desktop shell.
+
+The current target frameworks and package versions are defined by the project files. Confirm them before changing the toolchain.
+
+## 4. Repository areas and ownership
+
+### Main application: `src/`
+
+The main application contains the server, application behavior, web presentation, backend integrations, and built-in extensions.
+
+Important areas documented by the repository:
+
+- `src/Pages/`: Razor Pages and server-rendered page markup.
+- `src/wwwroot/js/`: browser JavaScript.
+- `src/wwwroot/css/`: browser stylesheets and themes.
+- `src/BuiltinExtensions/`: extensions shipped with the application.
+- `src/Extensions/`: externally installed extensions.
+- `src/BuiltinExtensions/ComfyUIBackend/ExtraNodes/`: repository-maintained Python nodes supplied to managed ComfyUI instances.
+- `src/WebAPI/` and other API-related source: inspect the current tree to identify exact API ownership before editing.
+
+The source has legacy areas and evolving conventions. Do not infer that every directory is a clean domain module or that every internal class is a stable public contract.
+
+### Tests: `SwarmUITests/`
+
+The NUnit project is intended for isolated C# logic. The existing CI invokes it through `launchtools/run_tests.sh`.
+
+GPU-backed generation, real model loading, and complete media inference are not proven by these unit tests. Keep ordinary unit tests independent of model weights and GPU hardware.
+
+### Desktop: `Desktop/`
+
+The Desktop project uses Avalonia and an embedded native WebView.
+
+The inspected entry point defaults to `http://localhost:7801`, accepts an optional URL argument, and can accept a browser data directory. Its main window loads that URL, handles browser storage configuration, synchronizes the document title with the native window, and retries navigation after a failed load.
+
+The inspected desktop entry point does **not** start the SwarmUI server or ComfyUI. The web application must already be reachable at the configured URL. Treat Desktop as an optional presentation client until a separately designed lifecycle integration exists.
+
+Linux support needs runtime verification because the inherited README notes that Desktop mode has not been tested there and may require a compatible WebView implementation. Do not make Desktop a prerequisite for the browser application.
+
+### Downloaded dependencies and runtime data
+
+- `dlbackend/` and downloaded upstream node/backend directories are dependency checkouts or reference material. Do not edit them as if they were PAS-owned source.
+- `Data/`, `Models/`, and `Output/` contain runtime or user data. Never modify or commit their contents.
+- `src/bin/` and `src/obj/` are generated output.
+
+## 5. Runtime boundaries
+
+The primary boundary to preserve is between the application and generation engines.
+
+The application should own user-facing workflows, project state, request validation, orchestration, and the contracts that describe generation work. A backend adapter should translate those contracts into the protocol and data format required by a specific engine.
+
+ComfyUI-specific concepts such as node graphs, node identifiers, Python package details, and ComfyUI process management should remain inside the ComfyUI integration unless the user is explicitly working with a ComfyUI-native workflow.
+
+The same principle applies to future engines and media tools: isolate their protocols and process management behind adapters instead of allowing their implementation details to spread through the application.
+
+## 6. Intended PAS evolution
+
+The product direction is a local-first AI media production studio. The following are architectural goals, not claims about existing functionality.
+
+### 6.1 Production domain
+
+As production features are introduced, keep their domain concepts explicit and separate:
+
+- **Projects:** project identity, settings, and lifecycle.
+- **Scenes:** narrative or structural units within a project.
+- **Shots:** individual visual/audio production units, with duration and creative direction.
+- **Assets:** generated or imported source media, metadata, versions, and provenance.
+- **Jobs:** generation and processing operations, their state, progress, cancellation, and errors.
+- **Timelines/exports:** ordered media composition and final output configuration.
+
+Do not implement all these responsibilities in one project manager or one database record. Introduce only the concepts needed by an agreed feature and define ownership before implementation.
+
+### 6.2 Application orchestration
+
+Long-running generation and media processing should be represented as explicit jobs with observable state. The orchestration layer should coordinate work; backend adapters and media processors should perform the specialized operations.
+
+Consider cancellation, retries, process restarts, duplicate submissions, partial output, and recoverability when designing job behavior.
+
+### 6.3 Media pipeline
+
+Keep media assembly and transformation separate from model inference. Define explicit inputs, outputs, metadata, and failure behavior for each processing stage. External tools such as encoders should be invoked through a controlled adapter with validated arguments and managed process lifetimes.
+
+### 6.4 Persistence
+
+Choose persistence based on actual consistency and query requirements. Keep domain/application logic independent of a particular storage implementation. Do not introduce a database migration or storage framework before the project has an agreed data model and migration strategy.
+
+### 6.5 User interface
+
+The UI should present production concepts and application state, not own domain rules. Keep components focused, isolate reusable interactions, and avoid duplicating validation or workflow logic in browser code.
+
+## 7. Dependency and module rules
+
+All new or substantially changed code must follow these constraints:
+
+1. Each module has a clear responsibility and an explicit public surface.
+2. Dependencies point toward stable contracts; infrastructure details do not leak inward.
+3. Modules do not reach into another module's private state or storage.
+4. No circular dependencies.
+5. No god classes, oversized files, or unrelated logic grouped together.
+6. Abstractions exist to protect real boundaries or enable meaningful testing—not merely to add layers.
+7. Backend-specific protocols remain behind adapters.
+8. Cross-module data contracts are explicit and versioned when compatibility requires it.
+9. UI components coordinate presentation and user interaction; application rules live outside the UI.
+10. A feature should be testable without loading a real model wherever its logic permits.
+
+When adding a module, document its responsibility, owned data, public contract, dependencies, and test strategy.
+
+## 8. CI and runtime validation
+
+Existing GitHub Actions workflows already perform .NET build/format checks, application CI modes, and NUnit tests. Extend those workflows where possible rather than creating duplicate validation paths.
+
+Ordinary CI must not:
+
+- Download model weights.
+- Rent or provision GPU hardware.
+- Install a full inference stack just to test application logic.
+- Depend on private credentials or a developer's local filesystem.
+
+Use layered validation:
+
+- Static checks and formatting.
+- Unit tests for deterministic logic.
+- Integration tests with fakes or lightweight test services at external boundaries.
+- Explicit opt-in runtime tests for real ComfyUI, model files, GPU execution, and media export.
+
+A green CI run does not establish that a specific model runs on a user's hardware. Report that limitation accurately.
+
+## 9. Architecture decision rule
+
+Before introducing a new service, project, database, queue, framework, or process boundary, document:
+
+- The concrete problem it solves.
+- Why the existing application or extension boundary is insufficient.
+- Ownership and dependency direction.
+- Runtime and operational cost.
+- Failure and recovery behavior.
+- Testing strategy.
+- Alternatives considered.
+
+Prefer the simplest design that preserves module boundaries and can meet the verified requirement. Avoid premature microservices and speculative platform abstractions.
