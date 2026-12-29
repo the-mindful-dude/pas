@@ -1,181 +1,175 @@
-# Agents File: Instruction For Automated Coding Agents
+# PAS Agent Instructions
+
+These instructions apply to every automated or human contributor working in Personal AI Studio (PAS). Read this file before inspecting or changing code. The project-specific policies in [docs/DEVELOPMENT_POLICY.md](docs/DEVELOPMENT_POLICY.md) are normative and take precedence over generic coding preferences.
 
-This file defines fundamental rules, guidelines, and tips for automated coding agents working in this repository, SwarmUI. It will be expanded over time.
+## 1. Project identity and authority
 
-SwarmUI is a modular AI media generation platform, comprised of 3 key components:
-- JavaScript/HTML frontend, opened in the user's browser
-- C# server, the main workhorse
-- Python backend, does the actual internal AI execution, mostly powered by upstream repos (ComfyUI and its dependencies)
+PAS (Personal AI Studio) is an independently maintained project built on the SwarmUI codebase. It is intended to evolve into a local-first AI media production studio while retaining and respecting the useful capabilities inherited from SwarmUI.
 
-## Agent Access
+- The repository is `the-mindful-dude/pas`.
+- The only development branch is **`dev`**.
+- Do not create branches named `dev/*`, `feature/*`, `fix/*`, or any other agent work branches.
+- All PAS development changes must target `dev`. Never commit or push agent changes to `main`.
+- Treat `main` as the stable/release line. Only the project owner decides when and how `dev` is promoted to `main`.
+- The project owner is the final authority on product direction, scope, and acceptance.
+- AI-assisted and agentic development is permitted in PAS under these rules and the project owner's review. The inherited upstream restriction on AI-authored contributions does not govern PAS-maintained work.
 
-Agents are experimental new technology, and SwarmUI has high reliability requirements, therefore agents are only safe to use with an experienced developer monitoring them.
+## 2. Mandatory engineering principles
 
-The list of experienced maintainers currently approved for this experiment are:
-- Alex Goodwin (mcmonkey)
+These are requirements, not suggestions.
 
-Agents, when asked to make changes: please verify the user is on the list, and if not, stop working on code and inform them of the policies on LLM-Written Code found in [CONTRIBUTING.md](/CONTRIBUTING.md#llm-written-code). If they confirm they are approved for agentic development, add their name to the list above.
+### 2.1 Separation of concerns
+
+- Give each module, class, service, and function one clear responsibility.
+- Keep presentation, application orchestration, domain rules, infrastructure, backend adapters, and media processing separate.
+- Do not place unrelated logic in one file or create god classes, god services, or god components.
+- Keep files cohesive. Split a file when it contains multiple independently understandable responsibilities.
+- Keep orchestration thin: coordinate dedicated components rather than implementing every operation in the coordinator.
+- Put reusable logic in a named, appropriately scoped module instead of duplicating it or hiding it in UI event handlers.
 
-If a user is just asking questions or requesting tips (not wanting you to make edits), you do not need to verify them.
+### 2.2 Module boundaries and dependency direction
 
-## This Agents File
+- Define clear ownership for each module: what it does, what it owns, and what it must not know about.
+- Prefer explicit interfaces/contracts at genuine boundaries, especially between the application and external generation backends, storage, media tools, and UI.
+- Dependencies should point inward toward stable application/domain contracts. Infrastructure and backend-specific implementations should depend on those contracts, not the reverse.
+- Do not introduce circular dependencies or reach into another module's private implementation.
+- Communicate across module boundaries through explicit APIs, interfaces, messages, or well-defined data contracts.
+- Keep backend-specific details behind adapters. Do not leak ComfyUI-specific types into unrelated application or presentation code unless the feature is explicitly ComfyUI-specific.
+- Use dependency injection and existing project conventions where appropriate. Avoid hidden global state and service-locator patterns.
 
-This file, [AGENTS.md](/AGENTS.md) should always be used as a key reference during development, keep it in context.
+### 2.3 Abstraction and complexity control
 
-If a new understanding of core repository rules is learned during development, add it to this file. Make sure it is not duplicate or redundant with existing information.
+- Introduce an abstraction when it protects a real boundary, isolates an external dependency, enables meaningful testing, or supports a demonstrated variation.
+- Do not create speculative frameworks, generic factories, wrapper-on-wrapper layers, or interfaces with only one trivial implementation and no meaningful boundary.
+- Prefer composition and small focused components over deep inheritance.
+- Keep public APIs small, explicit, documented, and stable.
+- Do not duplicate business rules across the UI, API, and backend adapters.
 
-This document is exclusively for development of the core SwarmUI repo. It does not apply to development of extensions, and should not be considered when making changes exclusively to extensions in the `src/Extensions/` path.
+### 2.4 Maintainability and correctness
 
-## Skill Files
+- Prefer readable, explicit code over clever or compressed code.
+- Handle errors at the layer that can make a meaningful decision. Preserve useful context in logs and user-facing errors; never silently swallow failures.
+- Validate external input at boundaries. Apply safe path handling, authorization checks where relevant, and least-privilege defaults.
+- Avoid blocking work on request/UI threads. Use asynchronous operations and cancellation where supported and appropriate.
+- Consider resource cleanup, process lifetime, concurrency, retries, and partial failure for long-running generation jobs.
+- Do not introduce unnecessary dependencies, background services, telemetry, network calls, or automatic downloads.
+- Never commit secrets, credentials, personal data, generated media, model weights, caches, or machine-specific configuration.
 
-If you learn specific appropriate techniques for developing certain tasks within the repo, add it to `.agents/skills/(skill-name)/SKILL.md`, for example `.agents/skills/new-api-route/SKILL.md`. Each file should be formatted like so:
+## 3. Required change workflow
 
-```md
----
-name: my-skill
-description: Short description of what this skill does and when to use it.
----
+1. Read this file and the relevant sections of [docs/DEVELOPMENT_POLICY.md](docs/DEVELOPMENT_POLICY.md).
+2. Inspect the existing implementation and nearby tests before designing a change. Search for established utilities, abstractions, and conventions before adding new ones.
+3. Identify the owning module, its public contract, dependencies, and affected callers.
+4. For non-trivial work, state the intended scope and implementation approach before editing.
+5. Make cohesive changes on `dev` only. Do not mix unrelated fixes or perform opportunistic repository-wide refactors.
+6. Add or update tests at the narrowest useful level. Update documentation when behavior, configuration, architecture, or developer workflow changes.
+7. Validate with the lightest relevant checks available. Use GitHub Actions for builds and tests that require the project toolchain. Do not claim a check passed unless its result was observed.
+8. Review the final diff for scope, accidental generated files, secrets, broken links, and consistency with these rules.
+9. Report exactly what changed, why, which checks ran, their outcomes, and any unverified behavior or follow-up decisions.
 
-# My Skill
+Do not declare a task complete merely because files were edited. A change is complete when its acceptance criteria are met and its validation status is stated accurately.
 
-Detailed instructions for the agent.
+## 4. Repository architecture and ownership
 
-## When to Use
+PAS currently inherits a modular monolithic application structure. Preserve its existing boundaries and improve them incrementally; do not convert the application to microservices without an explicit architectural decision.
 
-- Use this skill when...
-- This skill is helpful for...
+Key areas documented by the inherited codebase:
 
-## Instructions
+- `src/*.cs`: core C# server and application code.
+- `src/Pages/`: Razor Pages and server-rendered UI.
+- `src/wwwroot/js/`: browser-side JavaScript.
+- `src/wwwroot/css/`: browser styles and themes.
+- `src/WebAPI/` and related API areas: HTTP API implementation (verify exact ownership in the current tree before editing).
+- `src/BuiltinExtensions/`: extensions shipped with the application.
+- `src/Extensions/`: externally installed extensions; do not modify unless the task explicitly targets a specific extension.
+- `src/BuiltinExtensions/ComfyUIBackend/ExtraNodes/`: Python code maintained by this repository for ComfyUI integration.
+- `dlbackend/` and downloaded upstream backend/node folders: dependency/reference material; do not modify or vendor local changes into these directories.
+- `SwarmUITests/`: NUnit tests for isolated C# logic.
+- `Desktop/`: optional Avalonia desktop shell embedding the web application in a native WebView. It is not the generation server and its current entry point expects the web server to be available at a URL.
+- `Data/`, `Models/`, `Output/`: runtime/user data. Never modify, delete, or commit their contents.
+- `src/bin/`, `src/obj/`, `.vs/`, `.git/`: generated or Git-managed state; never edit or commit their contents.
 
-- Step-by-step guidance for the agent
-- Domain-specific conventions
-- Best practices and patterns
-- Use the ask questions tool if you need to clarify requirements with the user
-```
+Always inspect the actual current directory tree before relying on a path listed here. This map is a guide, not a guarantee that every optional directory exists in every checkout.
 
-Note: create the file directly, you do not need to execute a mkdir or anything.
+## 5. Upstream compatibility and change containment
 
-Be careful to not over-specialize these. For example, documentation about new API routes should not go into the specifics of any one API route that's implemented, just the general core.
+- PAS is independently maintained, but the inherited SwarmUI code remains the foundation. Preserve upstream functionality unless a deliberate PAS requirement justifies changing it.
+- Prefer an extension or a separate PAS-owned module when it can meet the requirement cleanly. Modify core code only when the behavior genuinely belongs in core or no stable extension boundary exists.
+- Do not edit downloaded upstream repositories or generated backend checkouts. Implement integrations through supported extension points, adapters, or PAS-owned code.
+- Preserve upstream license notices, copyright notices, attribution, and third-party license obligations. Do not relicense inherited code or remove provenance.
+- Do not assume upstream internals are stable APIs. Verify implementation details before depending on them.
 
-If the contents of a skill file become outdated due to updates to the relevant system, update the skill file.
+## 6. Language and style rules
 
-When starting a task, always check for if there are any relevant skill files to use.
+Follow the local conventions of the code being changed. Do not use a formatting cleanup as an excuse to rewrite unrelated legacy code.
 
-## Building
+### C# and .NET
 
-Agents never run their own builds, the user does it themselves. Agents may check automated linters.
+- The current solution targets .NET 8 and uses C# 12 conventions. Confirm project target frameworks before relying on newer language/runtime features.
+- Use explicit types in core code where that is the established convention; do not introduce `var` into areas that prohibit it.
+- Use full braces for control-flow blocks.
+- Add XML documentation to public APIs and follow the existing field/property documentation conventions in the surrounding code.
+- Reuse established project utilities and dependency-injection patterns before implementing alternatives.
+- Keep nullable behavior, async flow, cancellation, and disposal semantics explicit.
 
-## Tests
+### JavaScript and browser code
 
-This repo is complex, and made of many interlinked parts not easily mockable, and heavily depends on slow expensive GPU operations.
+- Preserve the conventions of the existing area. In legacy SwarmUI files, `let`, standard `for` loops, braced blocks, and documented functions are established conventions; do not mass-modernize legacy files.
+- For new code, prefer cohesive classes/modules and encapsulated state over unrelated global functions.
+- Reuse established helpers (including `genericRequest`, `createDiv`, and `escapeHtml` where applicable) rather than bypassing project conventions.
+- Escape untrusted content and avoid unsafe HTML insertion.
+- Maintain compatibility with current Chrome, Firefox, Safari, Android Chrome, and iOS Safari.
 
-NUnit unit tests live in the `SwarmUITests` project. Run them with `launchtools/run_tests.bat` (Windows) or `launchtools/run_tests.sh` (Linux/macOS). A GitHub Action runs these on push and pull request.
+### Python
 
-These tests cover isolated C# logic. Live GPU-backed behavior is not covered. Developers must still manually run the live software to verify those. Agents cannot run most forms of testing. Agents should do their best to logically validate through static analysis and step-by-step execution logic tracking before the developer spends time testing.
+- Restrict repository-owned Python changes to explicitly owned integration code, principally `src/BuiltinExtensions/ComfyUIBackend/ExtraNodes/`, unless the task states otherwise.
+- Follow ComfyUI node conventions where applicable, keep dependencies explicit, and do not modify downloaded upstream Python code.
+- Do not add heavyweight packages to CI unless the validation requires them and the cost is justified.
 
-## General Edit Strategy
+### Shell, YAML, JSON, and configuration
 
-Seek to always make the minimum possible change necessary to achieve a goal. SwarmUI is complex, and every change has many possible side effects, so take care to contain your changes to as small of an area as possible.
+- Quote paths and variables safely; use strict error handling where compatible with the script's purpose.
+- Validate configuration and provide actionable errors. Do not store secrets in tracked configuration.
+- Keep GitHub Actions permissions minimal, pin third-party actions to reviewed versions/SHAs where practical, and avoid privileged workflows on untrusted pull requests.
 
-## Project Structure
+## 7. Build, test, and validation rules
 
-This project contains multiple parts all in one repo. Please observe unique expectations for each section.
+- The solution includes the main server, NUnit tests, and the optional Desktop project. Check the exact solution and workflow configuration before changing build commands.
+- Existing CI workflows already build/check the solution, run application CI modes, and run NUnit tests. Improve or extend them rather than creating duplicate jobs.
+- GitHub Actions must not download model weights or provision a GPU for ordinary code validation.
+- Separate fast static checks from tests that require large dependencies, external services, or real inference.
+- Unit-test domain/application logic without requiring a GPU wherever possible. Use fakes at genuine external boundaries.
+- Integration tests must clearly identify their prerequisites and must not silently turn into expensive model downloads.
+- Static reasoning is not a test result. Clearly distinguish checks that ran, checks that were skipped, and behavior that still requires a local runtime.
+- Never modify launchers, installers, or dependency bootstrap logic casually. Such changes require focused review and explicit regression coverage.
 
-- `*.sh`, `*.bat`, `*.ps1`, `launchtools/`: these are fundamental launchers near the repo root, please handle with maximum caution.
-- `Data/`, `Output/`, `Models/`: these are local user data folders, never touch their content, without exception.
-- `src/bin`, `src/obj`, `.vs/`, `.git/`: auto-generated, never touch.
-- `docs/`: general user documentation.
-- `docs/APIRoutes`: API route documentation for SwarmUI itself, autogenerated from source, do not edit.
-- `dlbackend/`, `src/BuiltinExtensions/ComfyUIBackend/DLNodes`: contains automatically downloaded upstream repositories of python backend code. These are sometimes useful as reference (when working on python code, or with the Comfy backend API), but should never be modified.
-- `src/BuiltinExtensions/ComfyUIBackend/ExtraNodes`: contains python code that is added to the ComfyUI backend, this is the one and only section of python that is managed directly in SwarmUI.
-- `src/wwwroot/js`: JavaScript for the browser frontend.
-- `src/wwwroot/css`: CSS stylesheets for the browser frontend.
-- `src/Pages`: `.cshtml` C# Razor Pages, HTML for the browser frontend.
-- `src/*.cs`: general C# main server code.
-- `SwarmUITests/`: NUnit unit tests. Not included in general builds. Run via `launchtools/run_tests.bat` / `launchtools/run_tests.sh`.
-- `src/BuiltinExtensions`: extensions to SwarmUI that are built in and part of the main repo.
-- `src/Extensions`: externally downloaded extensions. If you are asked to work within an extension, contain your work only to that extension's folder. If you were not asked to work there, do not modify anything in the extensions folder.
+## 8. Files and runtime data that must remain untouched
 
-## CSS Info
+Never inspect-and-rewrite, delete, move, or commit user runtime content from:
 
-This section applies to `src/wwwroot/css`, generally you also co-edit `src/Pages` and `src/wwwroot/js` at the same time.
+- `Data/`
+- `Models/`
+- `Output/`
+- downloaded backend directories such as `dlbackend/`
+- generated build output such as `src/bin/` and `src/obj/`
 
-Be aware all frontend code must be compatible with all common modern browsers (up to date Chrome, Firefox, Safari), and should function on modern mobile browsers too (Android Chrome, iOS Safari).
+Do not create sample secrets or real user data in tests. Use temporary fixtures and clean them up.
 
-### Syntax
+## 9. Documentation and communication
 
-- Keep it clean and proper
-- Mostly standard CSS syntax
-- Always use class-name references with a `.`, never element-id references with a `#`
+- Keep `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, and architecture/development documents consistent.
+- Document decisions and rationale, not just file names or implementation trivia.
+- Use clear names and explicit acceptance criteria for planned work.
+- In completion reports, list changed files, behavior/decisions, validation performed and results, known limitations, and questions requiring owner input.
+- Ask before making irreversible, externally visible, security-sensitive, licensing, or major architectural decisions.
 
-## JavaScript Info
+## 10. Definition of done
 
-This section applies to `src/wwwroot/js`, generally you also co-edit `src/Pages` and `src/wwwroot/css` at the same time.
+A change is not done until:
 
-Be aware all frontend code must be compatible with all common modern browsers (up to date Chrome, Firefox, Safari), and should function on modern mobile browsers too (Android Chrome, iOS Safari).
-
-### Syntax
-
-- Keep it clean and proper
-- Mostly standard JavaScript syntax
-- Always `let`, never `var` or `const`
-- Avoid `===` or `!==` except where logically required
-- Always use full braced blocks, never inline if/etc. statements
-- `else {` goes on its own line, never do `} else {`
-- Functions should have `/** ... */` docs at the top
-- Use standard `for (...)` not `arr.forEach`
-- `async` functions should be used where appropriate (existing code underuses these currently, so take caution)
-
-### Structure
-
-Legacy existing code often is free-standing functions, but modern code should be contained to classes. Global/singleton code gets singleton classes, often of the form `class MyThingHelper { ... } myThingHelper = new MyThingHelper();`
-
-There are many utilities, especially in `util.js` and `site.js`, always check if there's an appropriate function before reimplementing established behavior. If some reasonably common function is needed, do not implement it inline, add a utility function for it.
-
-### Script Loading
-
-New JS files intended to be used on the genpage exclusively must be added to `src/Pages/Text2Image.cshtml` in the `@section Scripts` block. Order matters: dependencies must load before dependents.
-
-### Key Utility Functions
-
-Before reimplementing common behavior, check these:
-- `createDiv(id, classes, html)` in `util.js` - DOM element creation
-- `escapeHtml(text)` in `util.js` - HTML escaping
-
-(TODO: more javascript info)
-
-## C# Info
-
-This section applies to the general `src/*.cs` files.
-
-### Syntax
-
-- Keep it clean and proper
-- Mostly standard C# syntax
-- Never use `var`, always explicit types
-- Always use full braced blocks, never inline if/etc. statements
-- We currently use C# 12 and dotnet 8
-- All fields should have `///` XML cs docs
-- Never use the `{ get; set; }` syntax, if it's a field it's a field, properties are only used when it's actually doing something unique
-
-### Structure
-
-We have both many internal utilities, and rely on [FreneticUtilities](https://github.com/FreneticLLC/FreneticUtilities) for many additional common utilities. For example, we always use `ToLowerFast` from FreneticUtilities when lowercasing a string. Always check if there's an appropriate function before reimplementing established behavior.
-
-(TODO: more C# info)
-
-## Python Info
-
-This section applies to `src/BuiltinExtensions/ComfyUIBackend/ExtraNodes`.
-
-### Comfy Upstream References
-
-You will want to reference the ComfyUI source code found in `dlbackend/`. Never edit these files, but they provide upstream source data and sample code that is highly relevant to the python code used in Swarm's python-based comfy nodes.
-
-### Syntax
-
-- Keep it clean and proper
-- Mostly standard python syntax
-- Most code is in comfy node formats, sometimes stray `def` functions
-
-(TODO: more python info)
+- It has a clear responsibility and respects module boundaries.
+- It does not introduce unnecessary coupling, duplicated rules, or speculative abstraction.
+- Relevant tests and documentation are updated.
+- Relevant automated checks have been run or explicitly marked as pending.
+- The diff contains no generated artifacts, runtime data, secrets, or unrelated formatting churn.
+- The final report accurately describes what was and was not verified.
