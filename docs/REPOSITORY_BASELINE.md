@@ -105,7 +105,7 @@ These stores are independent of one another and have different lifecycle/backup 
 
 ### NUnit tests
 
-The test project currently contains five C# files: a shared `SwarmUITest` base and test files for media, prompt handling and utilities. The visible fixtures cover deterministic logic such as media metadata/data-string handling, prompt splitting/joining, legacy prompt conversion, prompt-region tag removal and filename cleaning. This is not a comprehensive integration suite for real backend generation or media export.
+The test project currently contains four C# files: a shared `SwarmUITest` base and test files for media, prompt handling and utilities. The visible fixtures cover deterministic logic such as media metadata/data-string handling, prompt splitting/joining, legacy prompt conversion, prompt-region tag removal and filename cleaning. This is not a comprehensive integration suite for real backend generation or media export.
 
 The test script is `launchtools/run_tests.sh`; it changes to the repository root, sources the Linux path helper and runs:
 
