@@ -66,7 +66,7 @@ Before we begin, let's plan how we're going to set things up.
 - I recommend at this stage you also configure any models/etc. you desire, and test Swarm on the machine - generate locally at will.
     - If you have multiple GPUs in the machine, set them up per [the instructions above](#more-gpus-in-your-machine).
 
-![img](/.github/images/swarmui.jpg)
+![img](/.github/images/studio-preview.jpg)
 
 #### Step 3: Install on Other Machines
 

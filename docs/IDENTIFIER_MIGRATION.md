@@ -15,7 +15,7 @@
 | `SwarmUITests` namespace | `Studio.Tests` | Test-only namespace; not used as an extension contract. |
 | `SwarmUITest` base class | `TestBase` | Neutral test fixture name. |
 | `Desktop` assembly metadata `SwarmUIDesktopView` | `Studio.Desktop` | Repository-owned optional desktop-shell assembly identity; update title/product/description and window title together. |
-| `.github/images/swarmui.jpg` | `.github/images/studio-preview.jpg` | Repository-owned preview asset path; update all Markdown references. |
+| `.github/images/swarmui.jpg` | `.github/images/studio-preview.jpg` | Renamed; Markdown references updated. |
 
 The Grid Generator asset filename `swarmui_gridgen_local.js` is a separate extension-owned asset and remains unchanged until its runtime and extension references are confirmed. Do not infer that every path containing the upstream name is safe to rename.
 

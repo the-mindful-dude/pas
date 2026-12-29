@@ -6,7 +6,7 @@ The long-term goal is to bring image, video, and audio creation into a coherent 
 
 > **Current foundation:** PAS currently inherits the SwarmUI v0.9.8 Beta codebase. The existing SwarmUI generation interface and backend integrations are the starting point while PAS establishes its own product identity, engineering policy, and roadmap.
 
-![Current inherited interface](.github/images/swarmui.jpg)
+![Current inherited interface](.github/images/studio-preview.jpg)
 
 ## Project principles
 
