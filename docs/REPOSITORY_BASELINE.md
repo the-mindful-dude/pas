@@ -167,16 +167,16 @@ The initial case-insensitive tracked-path scan found 11 inherited-name paths. Th
 | `Tests/` | Repository-owned test directory; migrated from the inherited test directory in Phase 02 |
 | `Tests/Tests.csproj` | Repository-owned test project and assembly; migrated in Phase 02 |
 | `Tests/TestBase.cs` | Repository-owned test base and namespace; migrated to `Studio.Tests` / `TestBase` in Phase 02 |
-| `Tests/MediaFileTests.cs` | Repository-owned test file; inspect namespace and references during migration |
-| `Tests/PromptHandlerTests.cs` | Repository-owned test file; inspect namespace and references during migration |
-| `Tests/UtilitiesTests.cs` | Repository-owned test file; inspect namespace and references during migration |
+| `Tests/MediaFileTests.cs` | Repository-owned test file; namespace migrated to `Studio.Tests` in Phase 02 |
+| `Tests/PromptHandlerTests.cs` | Repository-owned test file; namespace migrated to `Studio.Tests` in Phase 02 |
+| `Tests/UtilitiesTests.cs` | Repository-owned test file; namespace migrated to `Studio.Tests` in Phase 02 |
 | `src/Studio.Server.csproj` | Repository-owned server project filename; renamed in Phase 02 while preserving output assembly `SwarmUI` |
 | `src/SwarmUI.deps.props` | Preserved because it is imported by both the server project and the externally consumed extension property sheet |
 | `src/SwarmUI.extension.props` | Preserved as an external extension build contract; third-party extension projects import this exact path |
 | `src/BuiltinExtensions/GridGenerator/Assets/swarmui_gridgen_local.js` | Built-in extension asset filename; inspect all references and extension expectations before deciding whether to rename |
 | `.github/images/studio-preview.jpg` | Renamed in Phase 02; README and inherited GPU guide references updated |
 
-Additional inherited identity is present in C# namespaces (for example `SwarmUI.Core`, `SwarmUI.Media`, `SwarmUI.Text2Image`), assembly/product metadata, UI text and extension-facing concepts. These require a complete content/reference search before a safe migration manifest can be finalized.
+Additional inherited identity is present in C# namespaces (for example `SwarmUI.Core`, `SwarmUI.Media`, `SwarmUI.Text2Image`), assembly/product metadata, UI text and extension-facing concepts. The complete text/configuration audit and the ownership classification are recorded in [Inherited Identifier Audit and Migration Manifest](IDENTIFIER_MIGRATION.md).
 
 Preserve upstream authorship, copyright/license notices, upstream provenance, external API routes, metadata keys, ComfyUI node/protocol names and compatibility identifiers unless a separate compatibility plan explicitly authorizes a change. Do not rename or edit downloaded dependencies or runtime/user data.
 
@@ -189,6 +189,8 @@ Preserve upstream authorship, copyright/license notices, upstream provenance, ex
 - Do not download model weights, install PyTorch/ComfyUI, run inference or provision GPU infrastructure.
 - Do not claim CI success without a completed GitHub Actions run.
 
-## 10. Phase 02 handoff
+## 10. Phase 02 implementation status and next handoff
 
-Phase 02 should use this document as the initial migration manifest, then complete a full content-wide scan and reference audit. Rename repository-owned project/test identifiers in one coordinated change, update all solution/project/workflow/script references, add a deterministic naming scan with a narrowly scoped allowlist, and validate on Linux through GitHub Actions. Keep upstream/protocol/compatibility references intact.
+The initial repository-owned solution, server-project filename, test directory/project/namespace/base-class and desktop assembly/display identifiers have been migrated. Launch, install, build, test, workflow and documentation references were updated. The server assembly/executable name `SwarmUI` and external extension/ComfyUI compatibility contracts remain unchanged. A deterministic stale-reference audit is wired into the build workflow and Linux test launcher; its positive and negative behavior was validated in a temporary Git repository. The GitHub Actions API has not returned a run for the pushed commits, so solution build, formatting and NUnit results remain unverified.
+
+The remaining Phase 02 work is to execute the audit against a complete checkout, review any residual hits, and obtain CI build/test results. Phase 03 can then focus on the shared visual theme and layout system without carrying unresolved repository path changes.
