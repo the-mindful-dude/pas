@@ -1,0 +1,194 @@
+# Repository Baseline — Phase 01
+
+**Branch inspected:** `dev`  
+**Commit inspected:** `299b583084ea068a500d343fc657edaa4ba071e4`  
+**Purpose:** Record the verified implementation surface before repository renaming or production-domain changes.
+
+This is an inventory of the current code, not a claim that the proposed production features already exist. The tracked-tree inventory was read from the Git tree API; source files and workflow definitions were inspected directly. A complete content-wide search for every inherited-name occurrence remains pending because GitHub's code-search endpoint returned an incomplete index. Do not treat the path inventory below as a complete text-match report.
+
+## 1. Tracked repository inventory
+
+The recursive Git tree contains **561 tracked entries** and was not truncated.
+
+| Area | Entries | Responsibility |
+|---|---:|---|
+| `src/` | 340 | Main .NET application, browser assets, APIs, backends and built-in extensions |
+| `docs/` | 112 | Product, developer and feature documentation |
+| `.agents/` | 21 | Agent skills and project-specific agent material |
+| `launchtools/` | 28 | Cross-platform build, install, launch and test helpers |
+| `.github/` | 12 | GitHub workflows, templates and repository images |
+| `Desktop/` | 9 | Optional Avalonia/WebView desktop client |
+| `SwarmUITests/` | 6 | NUnit test project and five C# test/support files |
+| Other root files/directories | 33 | Solution, license, root documentation, launch scripts, language files and repository configuration |
+
+### Main source areas
+
+The `src/` tree has these top-level modules:
+
+- `Accounts/`: users, roles, sessions, authentication and user image-history behavior.
+- `Backends/`: backend abstractions, registration, scheduling, resource claims and backend lifecycle.
+- `BuiltinExtensions/`: shipped integrations, including ComfyUI and other backend/UI extensions.
+- `Core/`: process startup, settings, web host, extension lifecycle and application-wide coordination.
+- `DataHolders/`: shared data structures.
+- `Extensions/`: externally installed extension location.
+- `LLMs/`: language-model related logic.
+- `Media/`: media file abstractions and image/audio/video types.
+- `Pages/`: Razor Pages and shared layouts.
+- `Text2Image/`: generation parameters, models, prompt handling and generation engine.
+- `Utils/`: cross-cutting utilities, output metadata, page models and helper services.
+- `WebAPI/`: API registration and endpoint implementations.
+- `wwwroot/`: CSS, themes, JavaScript, fonts and static media assets.
+- `srcdata/`: application-owned static/runtime support data.
+
+The repository root also contains `SwarmUI.sln`, the main application project under `src/`, the NUnit test project, the desktop project, platform launch scripts, and two GitHub Actions workflows.
+
+## 2. Current projects and toolchain
+
+| Project | Current configuration | Notes |
+|---|---|---|
+| Main server | `src/SwarmUI.csproj`, `net8.0` | ASP.NET Core web SDK; assembly/title/product are currently inherited SwarmUI identifiers |
+| Tests | `SwarmUITests/SwarmUITests.csproj`, `net8.0` | NUnit 4.6.1, Microsoft.NET.Test.Sdk 18.9.0 and NUnit3TestAdapter 6.3.0 |
+| Desktop | `Desktop/Desktop.csproj`, `net8.0` | Avalonia 12.1.1 and Avalonia.Controls.WebView 12.1.0 |
+| Solution | `SwarmUI.sln` | Includes the main server, tests and desktop projects |
+
+The main application imports `src/SwarmUI.deps.props`. Its current package references include FreneticUtilities, Hardware.Info, LiteDB, LLamaSharp CPU/CUDA backends, Newtonsoft.Json, Magick.NET and ATL.
+
+The main application currently targets .NET 8. Its startup calls `CheckDotNet("10")`, but inspection of that helper shows this is a non-fatal warning that .NET 10 will be required by a future version; it does not prevent the current .NET 8 application from starting. The Linux launcher may install .NET 10 only when `DOTNET_ROOT` points to its own/user-local installation and the SDK is absent. CI currently provisions the .NET 8 SDK.
+
+## 3. Generation UI and theme composition
+
+The existing generation interface is a Razor Pages application and must remain the primary generation experience.
+
+- `src/Pages/Text2Image.cshtml` is the main generation page. It composes the Generate, Simple, Utilities, User and Server tabs and renders extension-provided tab headers/bodies.
+- `src/Pages/_Generate/GenerateTab.cshtml` contains the existing generation controls and the input / image / history layout. It wires generation actions to existing JavaScript handlers such as `mainGenHandler.doGenerate()`.
+- `src/Pages/Shared/_Layout.cshtml` is the shared document shell. It loads Bootstrap, Select2, `site.css`, common JavaScript and the selected theme stylesheets.
+- `src/wwwroot/css/site.css` owns global application styles and shared CSS variables.
+- `src/wwwroot/css/genpage.css` owns generation-page layout and presentation.
+- `src/wwwroot/css/themes/` contains the existing themes. `modern.css` provides shared modern-theme rules; specific files provide theme variants.
+- `src/wwwroot/js/genpage/` contains generation-page JavaScript, with separate areas for generation tabs, controls, helpers and server interaction.
+
+Theme registration is currently in `WebServer.PreInit()`. Themes are represented by `WebServer.ThemeData` and registered with CSS paths and a dark/light flag. The shared layout loads the selected theme. The current theme selection can be overridden by page data or the `sui_theme_id` cookie.
+
+The extension boundary is material: `WebServer` exposes extension-provided page header/footer content, generation tab header/body content, shared JavaScript/CSS assets and registered themes. New production UI must coexist with these hooks and must not remove or bypass existing generation controls.
+
+## 4. Generation request and output path
+
+The inspected request path is:
+
+1. `WebAPI/T2IAPI.Register()` registers synchronous and WebSocket generation endpoints, history operations and media editing endpoints.
+2. `GenerateText2ImageWS()` receives the WebSocket request and dispatches `GenT2I_Internal()`; the direct HTTP generation route uses the same internal handler.
+3. `GenT2I_Internal()` parses request parameters, creates generation claims and schedules per-image work through `T2IEngine.CreateImageTask()`.
+4. `T2IEngine` fires pre-generation hooks, asks `Program.Backends.GetNextT2IBackend()` for a compatible available backend, and calls the backend's `GenerateLive()` method.
+5. The engine handles generated media, previews, backend release, post-generation hooks and batch events.
+6. The API's save callback calls `Session.SaveImage()` unless the request explicitly disables saving or excludes an intermediate output.
+7. History listing reads files from the user's output directory and resolves metadata/preview information through `OutputMetadataTracker`.
+
+Backend scheduling and lifecycle live in `Backends/BackendHandler.cs`; backend-specific protocols live behind `AbstractBackend` derivatives and built-in extension adapters. The ComfyUI integration is in `BuiltinExtensions/ComfyUIBackend/`. Keep its protocol, node IDs and workflow details inside that integration.
+
+Generation history is currently file-oriented, not a first-class project/shot record. Existing metadata can associate with output files, but the inspected API does not establish a Project → Scene → Shot ownership model. The future production layer should link to existing generated media without replacing or mutating the generation engine's current behavior.
+
+## 5. Existing persistence
+
+There is no verified application-wide migration framework in the inspected implementation.
+
+Current persistence is split by responsibility:
+
+- **Users, sessions and presets:** LiteDB file `Data/Users.ldb`, opened by `Accounts/SessionHandler`. Collections include users, sessions, T2I presets, generic data, login sessions and OAuth lookup records.
+- **Roles and tracked permissions:** `Data/Roles.fds`, using the Frenetic Data Syntax configuration format.
+- **User settings:** serialized settings stored in user records and loaded through the existing configuration/settings machinery.
+- **Generated media:** media files saved to each user's configured output directory; history listing scans those directories.
+- **Output metadata and previews:** LiteDB `swarm_metadata.ldb`, stored per output folder when configured or centrally under the application data directory otherwise. Collections hold metadata and preview data keyed by filename.
+
+These stores are independent of one another and have different lifecycle/backup behavior. In particular, output media are filesystem objects and should not be assumed to be transactionally coupled to LiteDB metadata. New project persistence must define migration, referential integrity, file ownership, backup/restore and orphan cleanup explicitly. Do not repurpose the existing user database as a catch-all production database.
+
+## 6. Existing tests and CI coverage
+
+### NUnit tests
+
+The test project currently contains five C# files: a shared `SwarmUITest` base and test files for media, prompt handling and utilities. The visible fixtures cover deterministic logic such as media metadata/data-string handling, prompt splitting/joining, legacy prompt conversion, prompt-region tag removal and filename cleaning. This is not a comprehensive integration suite for real backend generation or media export.
+
+The test script is `launchtools/run_tests.sh`; it changes to the repository root, sources the Linux path helper and runs:
+
+```bash
+dotnet test SwarmUITests/SwarmUITests.csproj --configuration Release
+```
+
+### GitHub Actions
+
+Two workflows exist:
+
+- `.github/workflows/build-and-check.yml`
+  - Builds `SwarmUI.sln` in Release.
+  - Runs `dotnet format --verify-no-changes`.
+  - Runs `dotnet format style --verify-no-changes`.
+  - Starts the application in CI-test mode.
+  - Starts the application in CI-test-extension mode.
+- `.github/workflows/unit-tests.yml`
+  - Runs `bash ./launchtools/run_tests.sh`.
+
+Both workflows currently use Ubuntu and `actions/setup-dotnet` with .NET 8.x. The YAML contains no explicit model-weight download step. CI boot-mode behavior should still be verified through actual workflow runs before claiming that every runtime path is independent of model downloads. The Actions runs endpoint returned no runs for the inspected current `dev` head; therefore no green CI result is claimed here.
+
+### Lightweight validation
+
+These commands are suitable for source-level validation without running inference:
+
+```bash
+dotnet build SwarmUI.sln --configuration Release --no-restore
+dotnet test SwarmUITests/SwarmUITests.csproj --configuration Release --no-build --no-restore
+dotnet format SwarmUI.sln --verify-no-changes --no-restore
+dotnet format style SwarmUI.sln --verify-no-changes --no-restore
+```
+
+The `--no-restore` variants require the relevant NuGet packages to already be cached. On a clean machine, restore/build may download ordinary .NET packages; none of these commands should download model weights or start GPU inference. The CI-equivalent commands remain authoritative for the current workflow configuration.
+
+## 7. First-pass production vocabulary and module ownership
+
+The following terms are the agreed domain vocabulary for the new production layer. They are design concepts, not currently implemented domain entities.
+
+| Concept | Responsibility | Ownership boundary |
+|---|---|---|
+| **Project** | Independent production workspace, identity, settings and lifecycle | Production application/domain |
+| **Scene** | Narrative or structural grouping inside one project | Project production domain |
+| **Shot** | Individual planned visual/audio unit, creative direction, duration and status | Project production domain |
+| **Asset** | Imported or generated media reference, metadata, versions and provenance | Asset/media library; stores references to files, not backend protocol state |
+| **Generation job/history** | Request state, progress, cancellation, errors, timestamps and produced asset links | Production orchestration; delegates actual inference to the existing generation engine |
+
+The production layer owns project organization and associations. The existing generation UI, `T2IAPI`, `T2IEngine`, backend scheduler and backend adapters continue to own generation capabilities and protocols. The production layer should request generation through an explicit application boundary and associate resulting media with a shot after completion.
+
+Keep this as a modular monolith. Avoid introducing a separate process, service or database server without a documented requirement.
+
+## 8. Inherited-name path inventory and disposition
+
+The case-insensitive tracked-path scan found these 11 paths. This is a path inventory only; namespaces, string literals, comments, UI labels and references inside file contents still require a complete content scan.
+
+| Tracked path | Initial disposition |
+|---|---|
+| `SwarmUI.sln` | Repository-owned solution identifier; candidate for neutral rename in Phase 02 |
+| `SwarmUITests/` | Repository-owned test directory; rename to `Tests/` in Phase 02 |
+| `SwarmUITests/SwarmUITests.csproj` | Repository-owned project/assembly identifier; migrate with test directory |
+| `SwarmUITests/SwarmUITest.cs` | Repository-owned test base and namespace; migrate with test project |
+| `SwarmUITests/MediaFileTests.cs` | Repository-owned test file; inspect namespace and references during migration |
+| `SwarmUITests/PromptHandlerTests.cs` | Repository-owned test file; inspect namespace and references during migration |
+| `SwarmUITests/UtilitiesTests.cs` | Repository-owned test file; inspect namespace and references during migration |
+| `src/SwarmUI.csproj` | Repository-owned project filename and assembly/product metadata; candidate for coordinated rename after reference inventory |
+| `src/SwarmUI.deps.props` | Repository-owned dependency property sheet; candidate for coordinated rename |
+| `src/SwarmUI.extension.props` | Repository-owned extension property sheet; candidate for coordinated rename |
+| `src/BuiltinExtensions/GridGenerator/Assets/swarmui_gridgen_local.js` | Built-in extension asset filename; inspect all references and extension expectations before deciding whether to rename |
+| `.github/images/swarmui.jpg` | Repository-owned image path; inspect references before renaming |
+
+Additional inherited identity is present in C# namespaces (for example `SwarmUI.Core`, `SwarmUI.Media`, `SwarmUI.Text2Image`), assembly/product metadata, UI text and extension-facing concepts. These require a complete content/reference search before a safe migration manifest can be finalized.
+
+Preserve upstream authorship, copyright/license notices, upstream provenance, external API routes, metadata keys, ComfyUI node/protocol names and compatibility identifiers unless a separate compatibility plan explicitly authorizes a change. Do not rename or edit downloaded dependencies or runtime/user data.
+
+## 9. Explicit non-goals for this phase
+
+- Do not replace or remove the inherited generation interface.
+- Do not change backend protocols, ComfyUI nodes, generation parameters or output formats.
+- Do not implement project/scene/shot persistence before defining its data model and migration strategy.
+- Do not rename files until the content/reference scan and ownership classification are complete.
+- Do not download model weights, install PyTorch/ComfyUI, run inference or provision GPU infrastructure.
+- Do not claim CI success without a completed GitHub Actions run.
+
+## 10. Phase 02 handoff
+
+Phase 02 should use this document as the initial migration manifest, then complete a full content-wide scan and reference audit. Rename repository-owned project/test identifiers in one coordinated change, update all solution/project/workflow/script references, add a deterministic naming scan with a narrowly scoped allowlist, and validate on Linux through GitHub Actions. Keep upstream/protocol/compatibility references intact.
