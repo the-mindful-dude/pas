@@ -26,8 +26,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 ### Tasks
 
 - [x] Inspect the complete tracked repository tree on `dev`, including source, solution/project files, tests, scripts, workflows, resources and documentation (561 tracked entries; see [Repository Baseline](docs/REPOSITORY_BASELINE.md)).
-- [ ] Inventory every occurrence of inherited product naming. The tracked-path inventory is complete; a content-wide namespace/string/reference scan remains outstanding because GitHub code search returned an incomplete index.
-- [ ] Classify each occurrence as repository-owned identifier, upstream attribution/license/provenance, external API/protocol, compatibility contract, downloaded dependency or runtime/user data. Initial path dispositions are recorded; content-level classification remains outstanding.
+- [x] Inventory inherited product naming across all 373 tracked text/configuration files (see [Inherited Identifier Audit](docs/IDENTIFIER_MIGRATION.md)).
+- [x] Classify repository-owned identifiers separately from extension/runtime contracts, ComfyUI protocol identifiers, upstream documentation, translations and inherited presentation text; document safe targets and preservation rules.
 - [x] Map the existing generation UI entry points, CSS/theme loading, layout composition and extension hooks.
 - [x] Trace generation requests through orchestration, backend adapters, job lifecycle, output handling and persistence.
 - [x] Identify existing persistence mechanisms and their migration constraints.
