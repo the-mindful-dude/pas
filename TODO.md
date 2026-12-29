@@ -51,7 +51,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 - [x] Use the Phase 01 inventory as the migration manifest.
 - [x] Define neutral naming conventions for repository-owned projects, namespaces, folders, assemblies and tests.
-- [x] Rename `SwarmUITests/` to `Tests/`.
+- [x] Rename the inherited test directory to `Tests/`.
 - [x] Update solution and project references affected by the test-directory rename.
 - [x] Rename the solution to `Studio.sln` and the server project file to `src/Studio.Server.csproj`, preserving the `SwarmUI` output assembly contract.
 - [x] Update test namespace/base class and assembly identity, and neutralize the optional desktop assembly/title/product metadata.

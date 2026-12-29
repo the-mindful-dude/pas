@@ -18,7 +18,7 @@ The recursive Git tree contains **561 tracked entries** and was not truncated.
 | `launchtools/` | 28 | Cross-platform build, install, launch and test helpers |
 | `.github/` | 12 | GitHub workflows, templates and repository images |
 | `Desktop/` | 9 | Optional Avalonia/WebView desktop client |
-| `Tests/` | 6 | NUnit test project and five C# test/support files |
+| `Tests/` | 6 | NUnit test project and four C# test/support files |
 | Other root files/directories | 33 | Solution, license, root documentation, launch scripts, language files and repository configuration |
 
 ### Main source areas
@@ -159,22 +159,22 @@ Keep this as a modular monolith. Avoid introducing a separate process, service o
 
 ## 8. Inherited-name path inventory and disposition
 
-The case-insensitive tracked-path scan found these 11 paths. This is a path inventory only; namespaces, string literals, comments, UI labels and references inside file contents still require a complete content scan.
+The initial case-insensitive tracked-path scan found 11 inherited-name paths. The subsequent complete text/configuration audit and the disposition of these paths are recorded in [the migration manifest](IDENTIFIER_MIGRATION.md).
 
 | Tracked path | Initial disposition |
 |---|---|
-| `Studio.sln` | Repository-owned solution identifier; candidate for neutral rename in Phase 02 |
-| `Tests/` | Repository-owned test directory; rename to `Tests/` in Phase 02 |
-| `Tests/Tests.csproj` | Repository-owned project/assembly identifier; migrate with test directory |
-| `Tests/TestBase.cs` | Repository-owned test base and namespace; migrate with test project |
+| `Studio.sln` | Repository-owned solution identifier; renamed from the inherited solution filename in Phase 02 |
+| `Tests/` | Repository-owned test directory; migrated from the inherited test directory in Phase 02 |
+| `Tests/Tests.csproj` | Repository-owned test project and assembly; migrated in Phase 02 |
+| `Tests/TestBase.cs` | Repository-owned test base and namespace; migrated to `Studio.Tests` / `TestBase` in Phase 02 |
 | `Tests/MediaFileTests.cs` | Repository-owned test file; inspect namespace and references during migration |
 | `Tests/PromptHandlerTests.cs` | Repository-owned test file; inspect namespace and references during migration |
 | `Tests/UtilitiesTests.cs` | Repository-owned test file; inspect namespace and references during migration |
-| `src/Studio.Server.csproj` | Repository-owned project filename and assembly/product metadata; candidate for coordinated rename after reference inventory |
-| `src/SwarmUI.deps.props` | Repository-owned dependency property sheet; candidate for coordinated rename |
-| `src/SwarmUI.extension.props` | Repository-owned extension property sheet; candidate for coordinated rename |
+| `src/Studio.Server.csproj` | Repository-owned server project filename; renamed in Phase 02 while preserving output assembly `SwarmUI` |
+| `src/SwarmUI.deps.props` | Preserved because it is imported by both the server project and the externally consumed extension property sheet |
+| `src/SwarmUI.extension.props` | Preserved as an external extension build contract; third-party extension projects import this exact path |
 | `src/BuiltinExtensions/GridGenerator/Assets/swarmui_gridgen_local.js` | Built-in extension asset filename; inspect all references and extension expectations before deciding whether to rename |
-| `.github/images/swarmui.jpg` | Repository-owned image path; inspect references before renaming |
+| `.github/images/studio-preview.jpg` | Renamed in Phase 02; README and inherited GPU guide references updated |
 
 Additional inherited identity is present in C# namespaces (for example `SwarmUI.Core`, `SwarmUI.Media`, `SwarmUI.Text2Image`), assembly/product metadata, UI text and extension-facing concepts. These require a complete content/reference search before a safe migration manifest can be finalized.
 
