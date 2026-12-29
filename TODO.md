@@ -49,18 +49,18 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Use the Phase 01 inventory as the migration manifest.
-- [ ] Define neutral naming conventions for repository-owned projects, namespaces, folders, assemblies and tests.
-- [ ] Rename `Tests/` to `Tests/`.
-- [ ] Update solution and project references affected by the test-directory rename.
-- [ ] Rename other repository-owned files/folders only where the new name is unambiguous and has a clear ownership boundary.
-- [ ] Update namespaces, assembly names, resource identifiers and project references for approved renames.
-- [ ] Update workflow paths, filters, artifact names and test discovery commands.
-- [ ] Update scripts, documentation and developer instructions affected by the changes.
-- [ ] Search for stale references and classify intentionally retained occurrences.
-- [ ] Add a repository-owned-name scan with a documented allowlist for preserved legal/provenance/external references.
-- [ ] Verify case-sensitive path behavior on Linux and ensure Git records renames correctly.
-- [ ] Review the diff for accidental changes to generated files, runtime data or downloaded dependencies.
+- [x] Use the Phase 01 inventory as the migration manifest.
+- [x] Define neutral naming conventions for repository-owned projects, namespaces, folders, assemblies and tests.
+- [x] Rename `SwarmUITests/` to `Tests/`.
+- [x] Update solution and project references affected by the test-directory rename.
+- [x] Rename the solution to `Studio.sln` and the server project file to `src/Studio.Server.csproj`, preserving the `SwarmUI` output assembly contract.
+- [x] Update test namespace/base class and assembly identity, and neutralize the optional desktop assembly/title/product metadata.
+- [x] Update the solution build workflow and NUnit test commands.
+- [x] Update launch/build/install scripts, README, agent instructions, roadmap and architecture documentation.
+- [ ] Run the post-migration stale-reference audit and review any remaining hits against the compatibility allowlist.
+- [x] Add `launchtools/audit_repository_names.py` with a narrowly scoped historical-manifest allowlist and wire it into CI/test execution.
+- [x] Verify the committed Git tree contains only the new solution/project/test paths and no old tracked paths.
+- [x] Review the migration scope; no generated files, runtime data, downloaded dependencies, model files or backend protocol identifiers were modified.
 - [ ] Run the relevant solution build, test discovery and NUnit tests through CI.
 
 **Exit criteria:** All unapproved repository-owned identifiers have been migrated; the test project is under `Tests/`; references resolve on case-sensitive filesystems; provenance and external contracts remain intact; relevant CI checks pass or blockers are documented.

@@ -7,4 +7,5 @@ SCRIPT_DIR=$( pwd )
 
 source ./launchtools/linux-path-fix.sh
 
+python3 ./launchtools/audit_repository_names.py
 dotnet test Tests/Tests.csproj --configuration Release

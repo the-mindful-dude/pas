@@ -15,6 +15,7 @@ jobs:
         - uses: actions/setup-dotnet@v5
           with:
             dotnet-version: '8.x'
+        - run: python3 launchtools/audit_repository_names.py
         - run: dotnet build Studio.sln --configuration Release
         - run: dotnet format --verify-no-changes
         - run: dotnet format style --verify-no-changes
