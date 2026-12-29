@@ -1,0 +1,289 @@
+# Development Roadmap
+
+This roadmap is the ordered implementation plan for the repository's next stages. Work must follow the phase dependencies below. A later phase must not be started while its prerequisites are incomplete unless the project owner explicitly approves the exception.
+
+> **GitHub Issues are currently disabled for this repository.** The phase issue links below are intentionally marked pending rather than fabricated. Enable Issues in the repository settings, then create one detailed GitHub issue per phase in numerical order and replace each pending entry with its canonical issue URL. Do not begin phase implementation until its issue exists and is being tracked.
+
+## Product direction and non-negotiable constraints
+
+- Retain the existing generation interface and capabilities.
+- Restyle that interface through a cohesive theme/layout system: colors, typography, spacing, borders, corner radii, surfaces and responsive behavior.
+- Add a separate production workspace supporting multiple independent projects.
+- Each project must support scenes, shots, assets and generation history.
+- Keep the existing modular-monolith architecture; do not introduce microservices without an explicit decision.
+- Migrate repository-owned inherited product naming, including test directory/project names. For example, `SwarmUITests/` becomes `Tests/`.
+- Do not use the repository codename excessively in namespaces, folders, classes, UI labels or internal identifiers. Prefer neutral, domain-specific names.
+- Preserve upstream copyright, license, attribution, provenance, external APIs/protocols and downloaded dependencies.
+- Keep work on branch `dev`. Never create feature branches or push agent changes to `main`.
+- Ordinary CI must not download model weights or require GPU inference.
+
+## Phase 01 — Repository baseline and migration inventory
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Establish a verified technical baseline and implementation map before changing identifiers or adding production features.
+
+### Tasks
+
+- [ ] Inspect the complete tracked repository tree on `dev`, including source, solution/project files, tests, scripts, workflows, resources and documentation.
+- [ ] Inventory every occurrence of inherited product naming.
+- [ ] Classify each occurrence as repository-owned identifier, upstream attribution/license/provenance, external API/protocol, compatibility contract, downloaded dependency or runtime/user data.
+- [ ] Map the existing generation UI entry points, CSS/theme loading, layout composition and extension hooks.
+- [ ] Trace generation requests through orchestration, backend adapters, job lifecycle, output handling and persistence.
+- [ ] Identify existing persistence mechanisms and their migration constraints.
+- [ ] Inspect existing GitHub Actions workflows and document their actual build/test coverage.
+- [ ] Define the first-pass domain vocabulary: Project, Scene, Shot, Asset and Generation History.
+- [ ] Document module ownership and the boundary between the retained generation experience and the new production layer.
+- [ ] Update architecture documentation with verified findings and explicit non-goals.
+- [ ] Record lightweight validation commands that do not require model downloads or GPU access.
+
+**Exit criteria:** The tracked-tree inventory is complete; inherited-name occurrences have a disposition; UI, backend and persistence boundaries are documented; architecture and CI constraints are verified.
+
+**Depends on:** None.
+
+## Phase 02 — Repository naming and test-structure migration
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Remove inherited product-specific naming from repository-owned code and project structure without breaking behavior or erasing provenance.
+
+### Tasks
+
+- [ ] Use the Phase 01 inventory as the migration manifest.
+- [ ] Define neutral naming conventions for repository-owned projects, namespaces, folders, assemblies and tests.
+- [ ] Rename `SwarmUITests/` to `Tests/`.
+- [ ] Update solution and project references affected by the test-directory rename.
+- [ ] Rename other repository-owned files/folders only where the new name is unambiguous and has a clear ownership boundary.
+- [ ] Update namespaces, assembly names, resource identifiers and project references for approved renames.
+- [ ] Update workflow paths, filters, artifact names and test discovery commands.
+- [ ] Update scripts, documentation and developer instructions affected by the changes.
+- [ ] Search for stale references and classify intentionally retained occurrences.
+- [ ] Add a repository-owned-name scan with a documented allowlist for preserved legal/provenance/external references.
+- [ ] Verify case-sensitive path behavior on Linux and ensure Git records renames correctly.
+- [ ] Review the diff for accidental changes to generated files, runtime data or downloaded dependencies.
+- [ ] Run the relevant solution build, test discovery and NUnit tests through CI.
+
+**Exit criteria:** All unapproved repository-owned identifiers have been migrated; the test project is under `Tests/`; references resolve on case-sensitive filesystems; provenance and external contracts remain intact; relevant CI checks pass or blockers are documented.
+
+**Depends on:** Phase 01.
+
+## Phase 03 — Shared visual theme and layout system
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Restyle the existing generation interface without replacing its information architecture or removing functionality.
+
+### Tasks
+
+- [ ] Audit current CSS architecture, theme loading, component conventions and extension override points.
+- [ ] Define semantic design tokens for colors, surfaces, text, borders, focus, status, spacing, typography, radius and elevation.
+- [ ] Define reusable layout primitives for page containers, headers, panels, toolbars, forms and responsive grids.
+- [ ] Establish a coherent default theme.
+- [ ] Normalize border radius, border weight, spacing, typography scale and control sizing.
+- [ ] Restyle shared generation UI components before introducing page-specific overrides.
+- [ ] Preserve all existing generation controls and workflows.
+- [ ] Preserve keyboard focus visibility, contrast, semantic states and responsive behavior.
+- [ ] Verify extension-provided UI can inherit the theme and remains usable.
+- [ ] Avoid CSS duplication, uncontrolled specificity and broad selectors that break unrelated pages.
+- [ ] Document how future themes and component styles should be added.
+- [ ] Add visual or smoke checks where existing CI/browser infrastructure supports them.
+
+**Exit criteria:** Existing generation functionality remains available; core surfaces use shared tokens; styling is consistent; keyboard and responsive behavior remain usable; extension compatibility is verified or documented.
+
+**Depends on:** Phases 01 and 02.
+
+## Phase 04 — Production domain contracts and application boundaries
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Define the production model and application boundaries before implementing persistence or UI.
+
+### Tasks
+
+- [ ] Define Project, Scene, Shot, Asset and Generation History domain entities/value objects.
+- [ ] Define stable identifiers and ownership rules.
+- [ ] Define whether/how assets may be reused across scenes and shots while retaining project ownership.
+- [ ] Define lifecycle states and validation rules for projects, scenes, shots and generation records.
+- [ ] Define ordering semantics for scenes and shots.
+- [ ] Define relationships between shots, prompts/settings, generation jobs and output assets without backend-specific types in the domain.
+- [ ] Define application use cases and contracts for creating, reading, updating, archiving and organizing production data.
+- [ ] Define the boundary between domain/application logic and persistence adapters.
+- [ ] Define the boundary between generation orchestration and the existing backend adapter.
+- [ ] Define error/result conventions, cancellation behavior and concurrency expectations for long-running jobs.
+- [ ] Reuse existing framework conventions where appropriate and document deviations.
+- [ ] Add focused unit tests for domain invariants and validation.
+- [ ] Update architecture documentation and dependency diagrams.
+
+**Exit criteria:** Domain types contain no HTTP, UI, database or ComfyUI implementation details; ownership and aggregate boundaries are explicit; application contracts are testable without GPU/model dependencies; multiple independent projects are supported by the model.
+
+**Depends on:** Phases 01 and 02. Phase 03 is independent of this phase.
+
+## Phase 05 — Durable persistence and schema migrations
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Persist projects and production records safely with explicit migrations and integrity constraints.
+
+### Tasks
+
+- [ ] Inspect existing persistence options and select the smallest maintainable fit for the local-first application.
+- [ ] Document the persistence decision, trade-offs, database location, backup expectations and upgrade policy.
+- [ ] Implement persistence mappings for Project, Scene, Shot, Asset metadata and Generation History.
+- [ ] Add deterministic schema versioning and safe startup migrations.
+- [ ] Enforce foreign keys, ownership constraints and uniqueness rules.
+- [ ] Implement focused repository/query components at meaningful persistence boundaries.
+- [ ] Define transaction boundaries for operations that update related records.
+- [ ] Define archive/delete behavior and prevent accidental cascading deletion of referenced media.
+- [ ] Keep media binaries separate from relational metadata and reference them through stable identifiers/validated paths.
+- [ ] Handle interrupted migrations, locked storage, corruption and disk-full errors with actionable diagnostics.
+- [ ] Add migration tests from an empty store and at least one previous schema version.
+- [ ] Add persistence integration tests using isolated temporary storage.
+- [ ] Document backup, restore and data-directory behavior.
+
+**Exit criteria:** Multiple projects and nested records persist across restarts; referential integrity is enforced; migrations are versioned and tested; user/runtime data is not overwritten; storage failures are reported without silently losing records.
+
+**Depends on:** Phase 04.
+
+## Phase 06 — Project workspaces and project management
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Deliver the first production-facing workflow: users can create and manage multiple independent projects.
+
+### Tasks
+
+- [ ] Define project workspace navigation and route structure using existing application conventions.
+- [ ] Implement project creation with validated name and optional descriptive metadata.
+- [ ] Implement project listing with empty, loading, error and populated states.
+- [ ] Implement a project detail/workspace landing page.
+- [ ] Implement rename and metadata editing.
+- [ ] Implement archive and restore behavior.
+- [ ] Define deletion safeguards and confirmation; respect asset/history retention rules.
+- [ ] Enforce project ownership in every project-scoped query and command.
+- [ ] Implement project switching without leaking state between projects.
+- [ ] Show useful project summaries such as scene count, shot count and recent activity when available.
+- [ ] Reuse the shared theme/layout system.
+- [ ] Add service, API/page and UI tests at appropriate boundaries.
+- [ ] Document project lifecycle and data location.
+
+**Exit criteria:** Users can create and maintain multiple projects; switching never leaks or mutates another project's data; lifecycle operations respect retention rules; production workspaces are distinct from but integrated with the retained generation interface.
+
+**Depends on:** Phases 04 and 05; Phase 03 shared styling should be available.
+
+## Phase 07 — Scene and shot organization
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Implement the project hierarchy: each project contains scenes, and each scene contains ordered shots.
+
+### Tasks
+
+- [ ] Implement scene creation, editing, reordering, archiving and deletion.
+- [ ] Implement shot creation, editing, reordering, archiving and deletion within a scene.
+- [ ] Add only production-relevant scene and shot metadata, with documented semantics.
+- [ ] Implement project workspace navigation into scenes and shot lists.
+- [ ] Provide clear empty, validation, loading and error states.
+- [ ] Persist stable ordering when items are inserted, moved or removed.
+- [ ] Prevent shots from being attached to scenes in another project.
+- [ ] Define shot-level prompts, generation parameters and notes without coupling to a specific backend.
+- [ ] Preserve links to generation history and assets when scenes/shots are archived or reorganized.
+- [ ] Add tests for hierarchy invariants, lifecycle transitions, ownership and ordering edge cases.
+- [ ] Update user and architecture documentation.
+
+**Exit criteria:** Projects contain multiple scenes; scenes contain multiple shots; ownership and ordering are enforced and persisted; the Project → Scene → Shot hierarchy is navigable; history and asset references remain valid.
+
+**Depends on:** Phases 05 and 06.
+
+## Phase 08 — Project asset library and media references
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Provide a project-aware asset library for generated and imported media, with safe file handling and durable metadata.
+
+### Tasks
+
+- [ ] Define supported asset categories and metadata fields based on actual production requirements.
+- [ ] Implement safe media ingestion with file type/size validation and path normalization.
+- [ ] Define storage layout, stable asset identifiers and collision-safe filenames.
+- [ ] Implement asset metadata persistence and project ownership rules.
+- [ ] Implement asset listing, filtering, sorting and detail inspection.
+- [ ] Add previews/thumbnails where existing tooling supports them; justify any heavyweight dependency before adding it.
+- [ ] Support associations between assets, projects, scenes and shots.
+- [ ] Define duplicate detection without destructive automatic deduplication.
+- [ ] Implement safe archive/removal behavior and check references from shots and generation history.
+- [ ] Handle missing files, unreadable media, interrupted imports and disk-full conditions.
+- [ ] Add tests for path traversal, unsupported formats, ownership, duplicate names and reference integrity.
+- [ ] Document media storage, backup and cleanup behavior.
+
+**Exit criteria:** Assets are discoverable within the correct project; binaries and metadata are separated; paths cannot escape managed storage; references remain valid; multiple projects remain isolated; CI does not require large media or model files.
+
+**Depends on:** Phases 05, 06 and 07.
+
+## Phase 09 — Generation jobs, shot associations and production history
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Connect existing generation capabilities to production records so generation can be initiated from or associated with a project/scene/shot and outputs remain traceable.
+
+### Tasks
+
+- [ ] Map the existing generation request and job lifecycle to a backend-neutral application contract.
+- [ ] Implement production-aware orchestration associating jobs with selected projects, scenes and shots.
+- [ ] Keep backend-specific request translation inside the existing adapter boundary.
+- [ ] Preserve the existing generation interface and workflows.
+- [ ] Capture reproducibility metadata where available: prompt, settings, backend/model identifiers and timestamps.
+- [ ] Track job lifecycle, progress, cancellation, failure details and completion.
+- [ ] Associate generated outputs with asset records and their originating job.
+- [ ] Support history views at project, scene and shot levels.
+- [ ] Handle jobs completing after the user navigates away or closes a workspace.
+- [ ] Define behavior for jobs without project/shot context and for legacy generation records.
+- [ ] Make retries idempotent so duplicate asset/history records are not created unintentionally.
+- [ ] Add fake-backed tests for lifecycle, association, cancellation and idempotency without real inference.
+- [ ] Document the generation-to-production lifecycle and backend limitations.
+
+**Exit criteria:** Generation can be initiated from or explicitly associated with a production shot; jobs have clear ownership and lifecycle state; outputs are discoverable assets linked to their source job; existing generation remains usable; CI tests require no GPU or model downloads.
+
+**Depends on:** Phases 04–08 and the Phase 01 backend lifecycle inventory.
+
+## Phase 10 — End-to-end production workflow and release readiness
+
+**Issue:** Pending — GitHub Issues must be enabled.
+
+**Goal:** Harden the integrated workflow and prepare an independently maintained release without discarding inherited history or legal obligations.
+
+### Tasks
+
+- [ ] Review the complete Project → Scene → Shot → Generation Job → Asset workflow end to end.
+- [ ] Add contextual navigation between projects, scenes, shots, assets and generation history.
+- [ ] Add search/filtering where justified and enforce project-scoped results.
+- [ ] Audit project isolation across queries, commands, routes and media access.
+- [ ] Review concurrency for simultaneous edits, reordering and long-running generation jobs.
+- [ ] Add recovery behavior for interrupted operations and missing media references.
+- [ ] Review accessibility, responsive behavior, loading/error/empty states and visual consistency.
+- [ ] Add end-to-end smoke tests using fakes or deterministic fixtures.
+- [ ] Review path validation, untrusted metadata, file ingestion and output access.
+- [ ] Review performance for large project lists, scene/shot collections and asset libraries.
+- [ ] Update user, architecture, development and troubleshooting documentation.
+- [ ] Define versioning and release-note conventions for independently maintained releases.
+- [ ] Audit inherited releases/tags and document which are historical versus independently maintained.
+- [ ] Do not delete inherited releases or tags without explicit owner approval.
+- [ ] Produce a release checklist covering artifacts, licenses, dependency notices, known limitations and rollback/recovery.
+- [ ] Run the available CI suite and record checks that still require local hardware/runtime.
+
+**Exit criteria:** The complete production workflow works with multiple independent projects; cross-project access is prevented and tested; generation history and assets are traceable; generation UI remains available; CI and documentation are coherent; release history distinguishes inherited releases from independent releases.
+
+**Depends on:** Phases 01–09.
+
+---
+
+## Execution and issue-tracking rules
+
+- Create one GitHub issue per phase, in numerical order, once Issues is enabled.
+- Each issue must contain the phase objective, detailed scope, task checklist, acceptance criteria, dependencies, explicit non-goals and validation expectations.
+- Add the issue's canonical URL to the matching phase above.
+- Work on only the current eligible phase unless the project owner explicitly approves parallel work.
+- Before implementation, update the issue to in progress using the configured GitHub Projects status; if no project board is configured, use the `status: in-progress` label when available and post a progress comment.
+- Update the issue as milestones are completed and whenever scope, blockers or risks change.
+- Mark blocked work clearly and explain the blocker.
+- On completion, record exact changed areas, validation commands/results and remaining limitations. Close only when acceptance criteria are met.
+- Keep all repository changes on `dev`; `main` promotion is exclusively the project owner's decision.
