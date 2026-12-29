@@ -1,0 +1,52 @@
+# Inherited Identifier Audit and Migration Manifest
+
+**Audited branch:** `dev`  
+**Audited commit:** `e16c1ae850235c07fe969a774991ec6c1a252536`  
+**Method:** Enumerated the complete Git tree, then inspected all 373 tracked text/configuration files below 250 KB by blob SHA. Binary assets were inventoried by path and retained as binary assets. Matches were classified by role and reference behavior rather than globally replaced.
+
+## 1. Repository-owned identifiers to migrate
+
+| Existing identifier | Target | Reason / required follow-through |
+|---|---|---|
+| `SwarmUI.sln` | `Studio.sln` | Repository solution filename; update workflows, docs, scripts and project references. |
+| `src/SwarmUI.csproj` | `src/Studio.Server.csproj` | Repository project filename; keep its output assembly name `SwarmUI` to preserve runtime and extension compatibility. |
+| `SwarmUITests/` | `Tests/` | Repository-owned test directory. |
+| `SwarmUITests/SwarmUITests.csproj` | `Tests/Tests.csproj` | Test project filename; update solution and project reference. |
+| `SwarmUITests` namespace | `Studio.Tests` | Test-only namespace; not used as an extension contract. |
+| `SwarmUITest` base class | `TestBase` | Neutral test fixture name. |
+| `Desktop` assembly metadata `SwarmUIDesktopView` | `Studio.Desktop` | Repository-owned optional desktop-shell assembly identity; update title/product/description and window title together. |
+| `.github/images/swarmui.jpg` | `.github/images/studio-preview.jpg` | Repository-owned preview asset path; update all Markdown references. |
+
+The Grid Generator asset filename `swarmui_gridgen_local.js` is a separate extension-owned asset and remains unchanged until its runtime and extension references are confirmed. Do not infer that every path containing the upstream name is safe to rename.
+
+## 2. Compatibility identifiers that must remain unchanged
+
+| Identifier / behavior | Evidence and reason |
+|---|---|
+| Main assembly `SwarmUI.dll` and executable `SwarmUI` | Launch scripts, output-directory checks and `SwarmUI.extension.props` reference these names. Renaming them would break startup and external extension builds. |
+| C# namespaces beginning `SwarmUI.*` | Used across core, built-in extensions, Razor imports and extension APIs. `ExtensionsManager` also classifies core extensions using the `SwarmUI.` namespace prefix. |
+| `SwarmUI.extension.props` | External extension projects import this path. It is an extension build contract. |
+| `SwarmUI.deps.props` | Imported by both the main project and the public extension property sheet. Preserve its path. |
+| ComfyUI node categories `SwarmUI/*`, custom node names and metadata conventions | Serialized into ComfyUI workflows and exposed through the backend integration. Treat as protocol/UI compatibility identifiers. |
+| Network User-Agent `SwarmUI/{version}` | Existing network identity; do not change as part of repository file renames. |
+| Existing HTTP/WebSocket API routes, parameter IDs, metadata keys, output formats and extension hooks | External integrations and saved workflows may depend on these. |
+| Docker container paths and volume names under `/SwarmUI` | Existing deployment and persistent-volume layout; changing these requires a separate migration/compatibility plan. |
+| Upstream license, attribution, links, historical release references and inherited user documentation | These describe the upstream foundation and must not be rewritten as if they were PAS-originated features. |
+
+## 3. Inherited documentation and UI text
+
+The audit found many mentions in upstream user guides, feature documentation, model-support notes, translations, release announcements, and extension examples. Those are not automatically repository-owned identifiers. Keep them where they accurately describe inherited SwarmUI behavior, especially when the text points to upstream documentation, support channels, APIs, or release history.
+
+The main application still has inherited product labels in installer/login pages, shared layout, server UI, welcome messages and translation strings. These are presentation/branding work, not mechanical path renames. Update them in the shared theme/layout phase, with a deliberate product vocabulary and translation strategy.
+
+## 4. Required migration verification
+
+The Phase 02 implementation must:
+
+1. Rename only the repository-owned paths listed in section 1.
+2. Update every solution, project, workflow, script, documentation and image reference to those paths.
+3. Keep the server output assembly/executable name `SwarmUI` and all extension-facing contracts listed in section 2.
+4. Keep the test project isolated under `Tests/` and use a neutral test namespace/base class.
+5. Add a deterministic repository audit that fails if a retired repository-owned path is referenced, while allowing documented compatibility identifiers.
+6. Build the renamed solution and run the NUnit test project in GitHub Actions without model downloads or inference.
+7. Verify the final tracked tree, renamed paths, and compatibility allowlist before closing Phase 02.
