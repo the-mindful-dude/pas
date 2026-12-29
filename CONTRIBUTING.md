@@ -1,110 +1,107 @@
-# Contributing to SwarmUI
+# Contributing to Personal AI Studio
 
-Please open an Issue or Discussion, or ask on [Discord](https://discord.gg/q2y38cqjNw) before opening a pull request, to make sure your work doesn't overlap with others, and to ensure you don't spend time working on an idea that doesn't make sense or can't be pulled.
+Thank you for helping improve PAS. PAS is independently maintained on top of the SwarmUI codebase. Contributions must preserve the reliability of the inherited application while moving the project toward a modular, local-first AI media production studio.
 
-## Extensions
+Before contributing, read:
 
-Want to make something out of scope for Swarm's core systems? Make an extension! See the [Making Extensions Doc](/docs/Making%20Extensions.md)
+- [Agent instructions](AGENTS.md)
+- [Development policy](docs/DEVELOPMENT_POLICY.md)
+- [Architecture guide](docs/ARCHITECTURE.md)
 
-If your extension is ready to go, post it in the `#extensions` channel on Discord, and open a pull request adding it to the file `launchtools/extension_list.fds`
+## 1. Scope and coordination
 
-## Pull Requests
+- Work should address a clearly defined issue, defect, or agreed project objective.
+- Discuss substantial product, security, licensing, data-model, or architecture changes with the project owner before implementation.
+- Keep each change focused on one responsibility. Split unrelated work.
+- Do not silently expand scope or perform broad refactors as part of a feature.
+- Do not claim a capability is implemented when it is only planned or partially wired.
 
-Pull Requests (PRs) on GitHub are how you submit changes to the core codebase.
+## 2. Branch and repository workflow
 
-When writing a pull request, you are expected:
-- To follow language-specific format guidelines (see below sections)
-- To fit the style and design of the project
-- To have discussed your PR in advance (GitHub issue, or Discord) before making it
-- To explain your PR when submitting it in the OP (doesn't have to be long, just has to be reasonably clear enough to figure out what's going on)
-- To be able and willing to answer questions regarding your code, or make changes if/when needed.
-    - ie, you must actually understand your own work. If an LLM wrote it for you and you don't understand it, do not try to PR it.
-- To have tested your own work prior to submitting.
+PAS has one long-lived development branch:
 
-Pull Requests from newer contributors that are not directly addressing an issue with the `Easy PR` label may be closed without warning or reason. Frequent contributors may take issues that do not have that label. Only trusted maintainers should make code changes not related to a listed issue.
+- **Target branch: `dev`**
+- Do not create `dev/*`, `feature/*`, `fix/*`, or other agent branches in the PAS repository.
+- Repository-maintained changes are committed to `dev`.
+- Never push automated or agent-authored changes to `main`.
+- The project owner alone decides when changes are ready to promote from `dev` to `main`.
 
-Pull Requests should seek to solve exactly one problem at a time. Do not combine several different things into one PR, please submit those separately.
+External contributors may work in their own fork and submit a pull request targeting PAS's `dev` branch. Do not submit a contribution directly to `main`.
 
-## Git
+Review the diff before submitting. A pull request should explain the problem, approach, relevant module boundaries, tests performed, and any known limitations.
 
-If you're new to git, here's some tips:
-- Look up some general guides on how git works to get familiarity with the basic ideas.
-    - It's not hard to use at all, but it has a lot of new words to learn, yknow?
-- Use [GitHub Desktop](<https://github.com/apps/desktop>), a friendly and clear UI for git management
-    - Some wackjobs will tell you to use command line. Absolutely do not. Even if you're pro, CLI is a bad idea for general git management.
-- Always look over the pending changes before committing
-- Always work from a branch, never from master.
-- On the GitHub PR submission page, when you get review comments, look on the `Files Changed` tab specifically, that properly shows your edits and any comments on it in context, with past comments auto-hidden.
+## 3. Engineering standards
 
-## C#
+The requirements in [docs/DEVELOPMENT_POLICY.md](docs/DEVELOPMENT_POLICY.md) are mandatory.
 
-Contributing to the C# server code, or writing an extension? I recommend Visual Studio 2022 as the optimal IDE for this. Follow standard C# formatting rules. Look at existing code if in doubt. We use a modern C# Syntax.
+In particular:
 
-All functions, fields, properties, should have `///` XML doc comments.
+- Isolate logic by responsibility. Avoid god classes, god components, oversized files, and unrelated functions grouped together.
+- Define explicit module boundaries and keep dependency direction clear.
+- Use interfaces and abstractions at meaningful boundaries; avoid speculative abstraction and unnecessary layers.
+- Keep UI code focused on presentation and interaction. Put application rules in application/domain components.
+- Keep backend-specific implementation details behind adapters or extension boundaries.
+- Avoid circular dependencies, hidden global state, duplicated business rules, and service-locator patterns.
+- Handle failures explicitly and preserve useful diagnostic context.
+- Consider cancellation, concurrency, cleanup, and partial failure for long-running work.
+- Do not add a dependency unless its value, maintenance cost, and licensing are understood.
+- Preserve upstream notices and third-party license obligations.
 
-## JavaScript
+Match the conventions of the code being changed. Do not reformat or modernize unrelated legacy files.
 
-Contributing to the JS webcode, or writing an extension that uses it? Use any editor of your choice, VS Code is sufficient. Follow mostly the standard JS formatting rules, but look at the existing code. Notable deviations from norm include:
-- always `let` never `const`
-- when all else is equal, stick to simpler syntax. For example use `==` unless `===` is logically required. Stick to standard `for (...)` instead of `arr.forEach`, etc.
-- `async` block usage is WIP, I want to transition Swarm to use those but there's a lot of callback-based code (sorry I just hadn't realized `async` was well-supported in browsers now when I started work on Swarm, this one's my fault - mcmonkey)
+## 4. AI-assisted development
 
-A lot of JS code was written as a quick in-file dump (I focused a lot more on C# quality than JS quality when the project was young). Work is progressing on moving it over to class-based systems. After it's all class based, I'd like to enable `'use strict'` and `import`. Possibly an upgrade to typescript after that.
+AI-assisted and agentic coding tools are permitted in PAS. They do not remove the need for engineering review.
 
-All code under the class-based systems should have `/**` doc comments atop classes and functions.
+- Automated tools must follow [AGENTS.md](AGENTS.md) and this policy.
+- The project owner is responsible for reviewing and accepting repository-maintained changes.
+- Every change must be understandable, traceable, and validated to the extent practical.
+- Do not accept generated code solely because it compiles or because an AI tool claims it is correct.
+- Review security-sensitive code, external input handling, concurrency, filesystem operations, and dependency changes especially carefully.
+- Agents must state which checks actually ran and must not invent test results.
 
-For the most part, when contributing, simply match the style of the area you're in.
+## 5. Testing and validation
 
-## Python
+Choose validation appropriate to the change:
 
-Contributing to the Python code? Use any editor of your choice, VS Code is sufficient. Follow standard python rules, and for any deviations generally follow comfy rules.
+- C#: build the affected project/solution and run relevant NUnit tests.
+- Browser JavaScript/CSS: run available lint, syntax, and targeted UI checks; test supported browsers when runtime access is available.
+- Python integration code: run syntax/static checks and focused tests without modifying downloaded upstream code.
+- Shell scripts: run shell syntax checks and relevant static analysis.
+- GitHub Actions and configuration: validate YAML and workflow behavior; keep permissions minimal.
+- Documentation: check links, commands, paths, branch names, and consistency with the actual repository.
 
-Writing an extension with custom python? If it's comfy nodes, consider writing it in a way that allows it to be imported to regular comfy installs too, and write according to comfy standards.
+Existing CI workflows cover the .NET solution, application CI modes, and NUnit tests. Extend those workflows when needed rather than duplicating equivalent jobs.
 
-## Languages
+Normal CI must not download model weights, provision a GPU, or install multi-gigabyte inference environments. Tests requiring ComfyUI, model files, a GPU, or external services must be explicitly classified and opt-in.
 
-Want to help translate Swarm into another language?
+When local runtime testing is unavailable, state that clearly. Static inspection is not equivalent to an integration test.
 
-- Translations are likely going to be reworked from the ground up soon, maybe hold off on language updates.
-- First: you're going to have to speak English. The English text is the "one true root" language that all other languages are derived from, it would be problematic to translate a translation.
-- Are you just helping improve an existing language?
-    - Great! Just edit the file in `languages/(language-code).json` and improve the translations included
-- Do you want to add a new language?
-    - See example commit here: https://github.com/mcmonkeyprojects/SwarmUI/commit/20fd27a20127b6529a2837eb838a0cfae80c20b8
-    - In short: copy/paste `languages/en.json` to `languages/(your-code).json`, fill out the info at the top, and start translating keys.
-    - Also add `src/wwwroot/imgs/flags/(your-code).jpg` as a small icon image of a flag that represents the language.
-    - You can use https://github.com/mcmonkeyprojects/translate-tool to fill out any keys you can't be bothered filling in yourself with automatic AI-powered translation
-- Are you adding new translatable keys?
-    - I use the hidden webconsole call `debugSubmitTranslatables()` to generate `languages/en.debug` which contains a raw key list, and then use `--add-json` to add it in with the translate tool.
+## 6. Repository safety
 
-## Themes
+Never commit:
 
-Want to add a new theme or change an existing one?
+- Model weights, generated media, user outputs, runtime databases, caches, or personal data.
+- Secrets, API keys, access tokens, private URLs, or machine-specific environment files.
+- Generated build output or downloaded upstream repositories.
+- Changes to `Data/`, `Models/`, `Output/`, `dlbackend/`, `src/bin/`, or `src/obj/` unless an explicitly approved task requires a narrowly scoped change to tracked code (runtime data and downloaded upstream contents remain off-limits).
 
-- First: make sure it's reasonable and relevant to add to the core. If you're doing crazy experimental stuff, maybe it should be an extension.
-    - For extensions, see [Making Extensions Doc](/docs/Making%20Extensions.md)
-- Theme files are in `src/wwwroot/css/themes`
-- You can add any new theme to the registered theme list in `WebServer.cs`, `PreInit()` block.
-- Most core themes should only edit colors, other CSS edits should only be with good well considered reasons.
-    - If you must modify non-color CSS, make the minimum possible changes.
-    - Non-color CSS should be in a separate file from the color changes, similar to how `modern.css` is a separate file for major edits.
-- All new themes should use `modern.css` as the first stylesheet entry. Themes not built atop `modern.css` will not be accepted to the core.
-- Themes should ideally be added to Install page, but not strictly required.
+Do not modify externally installed extensions unless the task explicitly targets a specific extension.
 
-## LLM-Written Code
+## 7. Pull request checklist
 
-This is an AI project, so obviously we don't hate AI here. However, we also understand its limitations well, so we ask that you are reasonable about using of AI language models:
-- "Intelligent autocomplete" tools (Copilot, Cursor, etc.) are completely fine.
-- Asking a chatbot for tips or methods to use is fine. Double-check the accuracy of anything it claims before doing it.
-- "Hey ChatGPT write this code for me" or similar, is NEVER okay. (This is just a stupid approach to how to do anything).
-- Agentic development tools (Cursor Agents, Copilot Agents, Claude Code, Codex, Antigravity, ...) are experimental, only very powerful ones well tuned to the codebase tend to get even close, and even then they require significant experienced human monitoring, and therefore are not permitted for external contribution.
-    - If you are able to make numerous contributions on your own and demonstrate capable understanding of the repo, you may request permission to use agents for contributing.
-- Broadly, make your own decisions about what to write and how to write it. The LLM can replace the keyboard clacking, and it can help you recall specific functions, but they tend to be quite bad at larger scale planning.
-- You are expected to understand every line of your own code submission. You may even be asked during PR review.
-- Especially double check that any LLM written code both (1) followed the usual formatting rules and (2) used relevant functions.
-    - LLMs will often write to much older standards of the language, and will be unaware that there are 'proper' functions in the local context, eg an LLM writing JS might try to use `fetch` (JS API) instead of the proper `genericRequest` (Swarm site.js)
-- You are expected to have tested your own contribution, obviously. If you submit non-functional LLM-written code you may be barred permanently from further contributions, as a spammer.
+Before requesting review, confirm:
 
-# Legal
+- [ ] The change solves one clearly described problem.
+- [ ] The owning module and its boundaries are clear.
+- [ ] Responsibilities are isolated; no unnecessary coupling or speculative abstraction was introduced.
+- [ ] Existing behavior and upstream functionality are preserved unless the change intentionally alters them.
+- [ ] Tests or static checks were added or updated where appropriate.
+- [ ] Documentation and configuration examples reflect the actual behavior.
+- [ ] No generated files, runtime data, secrets, or unrelated formatting changes are included.
+- [ ] The description lists checks that ran, checks that were skipped, and known limitations.
+- [ ] The pull request targets `dev`.
 
-By submitting a contribution to this repo, you agree to grant a perpetual, worldwide, non-exclusive, royalty-free, irrevocable license to Alex "mcmonkey" Goodwin to use, copy, modify, and distribute your contribution under the terms of the MIT License, view [LICENSE.txt](/LICENSE.txt) for details, and under any future license we may change to.
+## 8. Licensing
+
+PAS retains the upstream SwarmUI code and its applicable license notices. Keep existing copyright and attribution notices intact. New contributions are distributed under the repository's applicable licensing terms; review [LICENSE.txt](LICENSE.txt) and any relevant third-party notices before contributing. Do not add a separate contributor license assignment or change project licensing without explicit approval from the project owner.
