@@ -199,3 +199,19 @@ Before introducing a new service, project, database, queue, framework, or proces
 - Alternatives considered.
 
 Prefer the simplest design that preserves module boundaries and can meet the verified requirement. Avoid premature microservices and speculative platform abstractions.
+
+
+## 10. Verified repository baseline
+
+The detailed Phase 01 inventory is maintained in [Repository Baseline](REPOSITORY_BASELINE.md). It records the tracked-tree counts, exact project/toolchain configuration, generation UI composition, request-to-output flow, current persistence stores, CI commands, domain vocabulary and the initial inherited-name path inventory.
+
+Key verified boundaries:
+
+- The generation UI is composed from `Pages/Text2Image.cshtml`, `Pages/_Generate/GenerateTab.cshtml`, the shared Razor layout, `wwwroot/css` and `wwwroot/js/genpage`.
+- Theme registration and extension-provided themes/scripts/styles/tabs are owned by `Core/WebServer.cs`.
+- Generation requests enter through `WebAPI/T2IAPI.cs`, are orchestrated by `Text2Image/T2IEngine.cs`, scheduled through `Backends/BackendHandler.cs`, and saved through the session/user output path.
+- User/session records, role configuration, output files and output metadata use separate persistence mechanisms. No application-wide schema migration framework was identified in the inspected code.
+- The two existing Actions workflows build/format/check application startup and run NUnit tests. Their YAML has no explicit model-weight download step; no successful run was available for the inspected `dev` head, so CI success is not asserted.
+- The new production domain remains separate from generation orchestration: Projects own Scenes and Shots; Assets represent imported/generated media; Generation Jobs/History associate operations and outputs with production entities.
+
+The inherited-name inventory currently covers tracked paths. A complete content-wide search is still required before Phase 02 renames namespaces, literals or compatibility-facing identifiers.
