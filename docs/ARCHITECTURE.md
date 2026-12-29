@@ -4,7 +4,7 @@ This document describes the architecture currently present in the repository and
 
 ## 1. Architectural summary
 
-PAS currently inherits SwarmUI's **modular monolithic** architecture.
+The application currently inherits the SwarmUI **modular monolithic** architecture. The agreed product direction is to retain its generation interface and capabilities while introducing a separate production workspace. The generation interface may be restyled (theme, layout, spacing, typography, borders and corner radii); replacing it is not the plan.
 
 The main application is a .NET 8 / C# 12 application. It serves a browser-based interface and coordinates generation backends through its application and extension infrastructure. A backend such as ComfyUI performs model execution in its own Python environment and process.
 
@@ -116,7 +116,7 @@ The same principle applies to future engines and media tools: isolate their prot
 
 ## 6. Intended PAS evolution
 
-The product direction is a local-first AI media production studio. The following are architectural goals, not claims about existing functionality.
+The product direction is a local-first AI media production studio. The existing generation interface remains part of the application and will be visually restyled rather than replaced. A distinct production workspace will manage multiple independent projects. Each project will own its scenes, shots, assets and generation history. The following are architectural goals, not claims about existing functionality.
 
 ### 6.1 Production domain
 
@@ -126,7 +126,7 @@ As production features are introduced, keep their domain concepts explicit and s
 - **Scenes:** narrative or structural units within a project.
 - **Shots:** individual visual/audio production units, with duration and creative direction.
 - **Assets:** generated or imported source media, metadata, versions, and provenance.
-- **Jobs:** generation and processing operations, their state, progress, cancellation, and errors.
+- **Generation history/jobs:** generation and processing operations associated with projects, scenes and shots, including state, progress, cancellation, errors and output provenance.
 - **Timelines/exports:** ordered media composition and final output configuration.
 
 Do not implement all these responsibilities in one project manager or one database record. Introduce only the concepts needed by an agreed feature and define ownership before implementation.
