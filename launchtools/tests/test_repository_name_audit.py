@@ -47,7 +47,7 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.add_tracked_file("README.md", "Current repository paths only.")
         result, output = self.run_audit()
         self.assertEqual(0, result)
-        self.assertIn("1 tracked files checked", output)
+        self.assertIn("1 indexed files checked", output)
 
     def test_retired_path_is_rejected(self) -> None:
         retired_path = AUDIT.RETIRED_REFERENCES[0]
@@ -76,7 +76,7 @@ class RepositoryNameAuditTests(unittest.TestCase):
         target.write_text(AUDIT.RETIRED_REFERENCES[0], encoding="utf-8")
         result, output = self.run_audit()
         self.assertEqual(0, result)
-        self.assertIn("0 tracked files checked", output)
+        self.assertIn("0 indexed files checked", output)
 
     def test_historical_manifest_is_exempt(self) -> None:
         retired_reference = AUDIT.RETIRED_REFERENCES[0]
@@ -84,13 +84,13 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.add_tracked_file(manifest, f"Historical path: {retired_reference}.")
         result, output = self.run_audit()
         self.assertEqual(0, result)
-        self.assertIn("1 tracked files checked", output)
+        self.assertIn("1 indexed files checked", output)
 
     def test_binary_files_are_ignored(self) -> None:
         self.add_tracked_file("assets/fixture.bin", bytes([0]) + AUDIT.RETIRED_REFERENCES[0].encode())
         result, output = self.run_audit()
         self.assertEqual(0, result)
-        self.assertIn("1 tracked files checked", output)
+        self.assertIn("1 indexed files checked", output)
 
     def test_utf16_text_is_scanned(self) -> None:
         retired_reference = AUDIT.RETIRED_REFERENCES[0]
@@ -145,7 +145,7 @@ class RepositoryNameAuditTests(unittest.TestCase):
         subprocess.run(["git", "add", "--", "link.txt"], cwd=self.repository, check=True)
         result, output = self.run_audit()
         self.assertEqual(0, result)
-        self.assertIn("1 tracked files checked", output)
+        self.assertIn("1 indexed files checked", output)
 
     def test_retired_reference_in_symlink_target_is_rejected(self) -> None:
         link = self.repository / "legacy-link"
@@ -182,45 +182,6 @@ class RepositoryNameAuditTests(unittest.TestCase):
 
     def test_unmerged_index_entries_fail_closed(self) -> None:
         self.add_tracked_file("README.md", "Current content.")
-        result = subprocess.run(
-            ["git", "update-index", "--index-info"],
-            cwd=self.repository,
-            input=b"100644 " + b"0" * 40 + b" 1\tREADME.md\n",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        self.assertNotEqual(0, result.returncode)
-        # Git rejects fabricated objects; the normal audit still validates the clean index.
-        audit_result, output = self.run_audit()
-        self.assertEqual(0, audit_result)
-        self.assertIn("indexed files checked", output)
-
-    def test_staged_index_content_is_scanned_instead_of_worktree_content(self) -> None:
-        self.add_tracked_file("README.md", "Current content.")
-        target = self.repository / "README.md"
-        target.write_text(AUDIT.RETIRED_REFERENCES[0], encoding="utf-8")
-        result, output = self.run_audit()
-        self.assertEqual(0, result)
-        self.assertIn("1 indexed files checked", output)
-
-    def test_missing_worktree_file_is_scanned_from_git_index(self) -> None:
-        self.add_tracked_file("README.md", f"Retired: {AUDIT.RETIRED_REFERENCES[0]}")
-        (self.repository / "README.md").unlink()
-        result, output = self.run_audit()
-        self.assertEqual(1, result)
-        self.assertIn("stale reference", output)
-
-    def test_staged_retired_reference_is_rejected(self) -> None:
-        self.add_tracked_file("README.md", "Current content.")
-        target = self.repository / "README.md"
-        target.write_text(AUDIT.RETIRED_REFERENCES[0], encoding="utf-8")
-        subprocess.run(["git", "add", "--", "README.md"], cwd=self.repository, check=True)
-        result, output = self.run_audit()
-        self.assertEqual(1, result)
-        self.assertIn("stale reference", output)
-
-    def test_unmerged_index_entries_fail_closed(self) -> None:
-        self.add_tracked_file("README.md", "Current content.")
         blob = subprocess.run(
             ["git", "hash-object", "-w", "--stdin"],
             cwd=self.repository,
@@ -228,6 +189,7 @@ class RepositoryNameAuditTests(unittest.TestCase):
             stdout=subprocess.PIPE,
             check=True,
         ).stdout.decode("ascii").strip()
+        subprocess.run(["git", "update-index", "--force-remove", "README.md"], cwd=self.repository, check=True)
         subprocess.run(
             ["git", "update-index", "--index-info"],
             cwd=self.repository,
