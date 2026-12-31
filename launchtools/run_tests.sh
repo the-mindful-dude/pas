@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# Stop immediately if the naming audit or NUnit tests fail.
+set -e
+
 # Ensure correct local path (repo root).
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 cd "$SCRIPT_DIR/.."

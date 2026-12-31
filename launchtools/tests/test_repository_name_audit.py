@@ -77,6 +77,27 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertEqual(0, result)
         self.assertIn("1 tracked files checked", output)
 
+    def test_utf16_text_is_scanned(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        self.add_tracked_file("docs/legacy.txt", f"Retired: {retired_reference}".encode("utf-16"))
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_utf32_text_is_scanned(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        self.add_tracked_file("docs/legacy.txt", f"Retired: {retired_reference}".encode("utf-32"))
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_nested_retired_directory_is_rejected(self) -> None:
+        retired_directory = AUDIT.RETIRED_REFERENCES[3]
+        self.add_tracked_file(f"{retired_directory}Legacy/placeholder.txt")
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("retired tracked path", output)
+
 
 if __name__ == "__main__":
     unittest.main()

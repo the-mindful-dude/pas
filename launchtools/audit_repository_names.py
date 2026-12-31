@@ -34,6 +34,29 @@ def tracked_paths() -> list[str]:
     return [path.decode("utf-8") for path in result.stdout.split(b"\0") if path]
 
 
+
+def decode_text(data: bytes) -> str | None:
+    """Decode supported text encodings while leaving binary assets untouched."""
+    for marker, encoding in (
+        (bytes.fromhex("fffe0000"), "utf-32"),
+        (bytes.fromhex("0000feff"), "utf-32"),
+        (bytes.fromhex("fffe"), "utf-16"),
+        (bytes.fromhex("feff"), "utf-16"),
+        (bytes.fromhex("efbbbf"), "utf-8-sig"),
+    ):
+        if data.startswith(marker):
+            try:
+                return data.decode(encoding)
+            except UnicodeDecodeError:
+                return None
+
+    if b"\0" in data:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
 def main() -> int:
     failures: list[str] = []
     paths = tracked_paths()
@@ -52,11 +75,8 @@ def main() -> int:
         except OSError as error:
             failures.append(f"cannot read tracked file {relative_path}: {error}")
             continue
-        if b"\0" in data:
-            continue
-        try:
-            content = data.decode("utf-8-sig")
-        except UnicodeDecodeError:
+        content = decode_text(data)
+        if content is None:
             continue
         for retired in RETIRED_REFERENCES:
             if retired in content:
