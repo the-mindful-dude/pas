@@ -85,6 +85,7 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
 
         encoding = "utf-8"
         skip = 0
+        binary = False
         if prefix.startswith(bytes.fromhex("fffe0000")):
             encoding, skip = "utf-32-le", 4
         elif prefix.startswith(bytes.fromhex("0000feff")):
