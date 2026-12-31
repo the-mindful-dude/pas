@@ -114,7 +114,7 @@ launcher.chmod(0o755)
     def test_linux_dotnet_installer_avoids_duplicate_runtime_downloads_and_is_idempotent(self) -> None:
         installer_source = (REPOSITORY_ROOT / "launchtools" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
         self.assertNotIn("--runtime", installer_source)
-        self.assertIn("install_sdk_if_missing \"8.0\"", installer_source)
+        self.assertNotIn("install_sdk_if_missing \"8.0\"", installer_source)
         self.assertIn("install_sdk_if_missing \"10.0\"", installer_source)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -185,8 +185,8 @@ chmod +x "$output"
                 check=False,
             )
             self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
-            self.assertEqual(sdk_log.read_text(encoding="utf-8").splitlines(), ["8.0.0.100", "10.0.0.100"])
-            self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["8.0", "10.0"])
+            self.assertEqual(sdk_log.read_text(encoding="utf-8").splitlines(), ["10.0.0.100"])
+            self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["10.0"])
             self.assertEqual(wget_log.read_text(encoding="utf-8").splitlines(), ["download"])
             self.assertEqual(list(temp_dir.iterdir()), [])
 
@@ -209,7 +209,7 @@ chmod +x "$output"
         self.assertIn('set "BRANCH=dev"', content)
         self.assertIn('git clone --branch "%BRANCH%"', content)
         self.assertIn("where git", content)
-        self.assertIn('findstr /r /c:"^8\\.0\\."', content)
+        self.assertIn('findstr /r /c:"^10\\.0\\."', content)
         self.assertNotIn("mcmonkeyprojects/SwarmUI", content)
 
 
