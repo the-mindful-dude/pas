@@ -244,3 +244,14 @@ The complete content/configuration audit and migration allowlist are recorded in
 The web layer retains WebServer.RegisteredThemes as the source of truth for built-in and extension-provided themes. The shared Razor layout resolves a valid request override first, then the existing sui_theme_id cookie, and finally the built-in pas_void theme. It exposes the resolved theme ID and light/dark mode on the body element so theme-specific styles can be scoped without replacing the existing theme loader.
 
 The Void theme is registered alongside all inherited themes and loads after the shared modern generation stylesheet. Its semantic surface, content, border, focus, status, spacing, radius, elevation and motion tokens map to the legacy CSS variables used by existing generation pages and extension UI. This compatibility mapping is transitional: new shared styles should consume semantic tokens, while existing theme-specific stylesheets remain independently selectable. See docs/THEMING.md for the registration and authoring contract.
+
+
+## 5.1 Shared visual system and generation theme
+
+The built-in `pas_void` theme is the default, while the existing theme registry, per-page `theme_override`, and `sui_theme_id` cookie continue to select alternate registered themes. Theme CSS is loaded after the shared site stylesheet, so theme-scoped rules can refine presentation without changing the generation page's markup or JavaScript contracts.
+
+The Void stylesheet defines semantic surface, content, border, focus, state, spacing, radius, elevation and motion tokens. It maps those tokens to the legacy variables consumed by the inherited application, allowing existing controls and extension-provided UI to inherit the selected theme. New production UI should use the `studio-*` layout primitives rather than introducing page-specific color values.
+
+Generation workspace overrides are scoped to `body[data-theme="pas_void"] #Text2Image`. They normalize tab navigation, input groups, form controls, action buttons, quick tools, image/model cards and splitters. Do not move these overrides into the global stylesheet: other registered themes must retain their own appearance. Preserve the existing generation DOM and event handlers when extending this layer.
+
+The theme contract is guarded by `scripts/tests/test_visual_theme.py`, which checks theme registration and precedence, legacy theme retention, semantic token mapping, accessibility rules, reusable primitives and generation-component coverage. These are source-contract checks; they do not replace browser-based visual and interaction testing.

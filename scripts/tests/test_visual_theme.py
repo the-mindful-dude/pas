@@ -66,6 +66,28 @@ class VisualThemeContractTests(unittest.TestCase):
             with self.subTest(selector=selector):
                 self.assertIn(selector, self.theme)
 
+    def test_generation_controls_use_shared_spacing_typography_and_control_tokens(self):
+        for token in (
+            "--font-size-caption", "--font-size-body", "--font-size-section",
+            "--font-size-title", "--font-line-height", "--control-height",
+            "--control-padding-inline", "--border-width",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.theme)
+
+    def test_generation_workspace_shared_components_are_normalized(self):
+        for selector in (
+            "#Text2Image .nav-tabs", "#Text2Image .input-group.input-group-open",
+            "#Text2Image .auto-input-name", "#Text2Image .generate-button",
+            "#Text2Image .image-block", "#Text2Image .model-block",
+            "#Text2Image .splitter-bar", "#Text2Image .current_image",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+        self.assertIn("var(--control-height)", self.theme)
+        self.assertIn("var(--radius-sm)", self.theme)
+        self.assertIn("var(--motion-fast)", self.theme)
+
     def test_reusable_layout_primitives_cover_pages_panels_forms_and_toolbars(self):
         for primitive in (
             ".studio-page", ".studio-page-header", ".studio-toolbar",

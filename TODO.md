@@ -93,8 +93,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Define reusable layout primitives for page containers, headers, panels, toolbars, forms and responsive grids in the Void theme stylesheet.
 - [x] Establish a coherent default monochrome dark-void theme, with near-black page backgrounds, neutral layered surfaces, subtle grey borders and high-contrast text.
 - [x] Keep the theme system user-selectable, reusing the existing theme registration/selection mechanism where practical; selecting another installed theme must not require code or CSS edits.
-- [ ] Normalize border radius, border weight, spacing, typography scale and control sizing.
-- [ ] Restyle shared generation UI components before introducing page-specific overrides.
+- [x] Normalize generation-workspace border radius, border weight, spacing, typography scale and control sizing through shared tokens.
+- [x] Restyle shared generation UI components before introducing page-specific overrides, using theme-scoped overrides that preserve existing generation markup and behavior.
 - [ ] Preserve all existing generation controls and workflows.
 - [x] Preserve keyboard focus visibility, contrast, semantic states and responsive behavior in the new Void theme.
 - [x] Map the Void semantic tokens onto the legacy CSS variables consumed by existing extension UI; extension-specific visual verification remains pending.

@@ -79,6 +79,14 @@
     --scrollbar: rgb(161 161 170 / 38%);
     --noise-image: none;
     --panel-gap: 0.625rem;
+    --font-size-caption: 0.75rem;
+    --font-size-body: 0.875rem;
+    --font-size-section: 1rem;
+    --font-size-title: 1.5rem;
+    --font-line-height: 1.5;
+    --control-height: 2.25rem;
+    --control-padding-inline: 0.75rem;
+    --border-width: 1px;
 }
 
 html {
@@ -319,3 +327,164 @@ body[data-theme="pas_void"] .splitter-bar:hover {
     }
 }
 
+
+
+/* Generation workspace: normalize shared controls without changing its layout or behavior. */
+body[data-theme="pas_void"] #Text2Image {
+    color: var(--content-primary);
+    font-size: var(--font-size-body);
+    line-height: var(--font-line-height);
+}
+
+body[data-theme="pas_void"] #Text2Image .nav-tabs {
+    gap: var(--space-1);
+    border-bottom: var(--border-width) solid var(--border-subtle);
+    font-size: var(--font-size-body);
+}
+
+body[data-theme="pas_void"] #Text2Image .nav-tabs .nav-link,
+body[data-theme="pas_void"] #Text2Image .nav-tabs .nav-link.active,
+body[data-theme="pas_void"] #Text2Image .nav-tabs .nav-link:hover {
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition: color var(--motion-fast) var(--motion-ease),
+                background-color var(--motion-fast) var(--motion-ease),
+                border-color var(--motion-fast) var(--motion-ease);
+}
+
+body[data-theme="pas_void"] #Text2Image .nav-tabs .nav-link.active {
+    color: var(--content-strong);
+    background: var(--surface-primary);
+    border-color: var(--border-subtle) var(--border-subtle) var(--surface-primary);
+}
+
+body[data-theme="pas_void"] #Text2Image .input-group.input-group-open .input-group-content {
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--surface-primary);
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-md) !important;
+}
+
+body[data-theme="pas_void"] #Text2Image .input-group .input-group-header {
+    color: var(--content-secondary);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+body[data-theme="pas_void"] #Text2Image .auto-input-name {
+    color: var(--content-secondary);
+    font-size: var(--font-size-caption);
+    letter-spacing: 0.015em;
+}
+
+body[data-theme="pas_void"] #Text2Image input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-theme="pas_void"] #Text2Image textarea,
+body[data-theme="pas_void"] #Text2Image select,
+body[data-theme="pas_void"] #Text2Image .alt_prompt_textbox {
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--control-padding-inline);
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    transition: border-color var(--motion-fast) var(--motion-ease),
+                background-color var(--motion-fast) var(--motion-ease);
+}
+
+body[data-theme="pas_void"] #Text2Image textarea {
+    min-height: 5rem;
+}
+
+body[data-theme="pas_void"] #Text2Image input:focus,
+body[data-theme="pas_void"] #Text2Image textarea:focus,
+body[data-theme="pas_void"] #Text2Image select:focus {
+    border-color: var(--focus-ring);
+    outline: 2px solid color-mix(in srgb, var(--focus-ring) 28%, transparent);
+    outline-offset: 1px;
+}
+
+body[data-theme="pas_void"] #Text2Image .basic-button,
+body[data-theme="pas_void"] #Text2Image .generate-button,
+body[data-theme="pas_void"] #Text2Image .interrupt-button {
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--control-padding-inline);
+    border-width: var(--border-width);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    line-height: 1.25;
+    transition: color var(--motion-fast) var(--motion-ease),
+                background-color var(--motion-fast) var(--motion-ease),
+                border-color var(--motion-fast) var(--motion-ease),
+                box-shadow var(--motion-fast) var(--motion-ease);
+}
+
+body[data-theme="pas_void"] #Text2Image .generate-button {
+    width: auto;
+    margin: var(--space-2) 0;
+    background: var(--emphasis);
+    color: var(--emphasis-text);
+    border-color: var(--border-strong);
+}
+
+body[data-theme="pas_void"] #Text2Image .generate-button:hover {
+    background: var(--surface-hover);
+    color: var(--content-strong);
+}
+
+body[data-theme="pas_void"] #Text2Image .t2i-area-quicktools {
+    padding: var(--space-2) var(--space-3) !important;
+    background: var(--surface-primary);
+    border: var(--border-width) solid var(--border-default) !important;
+    border-radius: var(--radius-xl) !important;
+    box-shadow: none !important;
+}
+
+body[data-theme="pas_void"] #Text2Image .image-block,
+body[data-theme="pas_void"] #Text2Image .model-block {
+    border: var(--border-width) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-primary);
+    transition: border-color var(--motion-fast) var(--motion-ease),
+                background-color var(--motion-fast) var(--motion-ease);
+}
+
+body[data-theme="pas_void"] #Text2Image .image-block:hover,
+body[data-theme="pas_void"] #Text2Image .model-block:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-hover) !important;
+}
+
+body[data-theme="pas_void"] #Text2Image .image-block.image-block-current,
+body[data-theme="pas_void"] #Text2Image .model-selected {
+    border-color: var(--focus-ring);
+    outline: 1px solid color-mix(in srgb, var(--focus-ring) 24%, transparent);
+    outline-offset: 1px;
+    background: var(--surface-selected) !important;
+}
+
+body[data-theme="pas_void"] #Text2Image .splitter-bar {
+    background: var(--border-subtle) !important;
+    transition: background-color var(--motion-fast) var(--motion-ease);
+}
+
+body[data-theme="pas_void"] #Text2Image .splitter-bar:hover {
+    background: var(--surface-hover) !important;
+    box-shadow: none !important;
+}
+
+body[data-theme="pas_void"] #Text2Image .current_image {
+    border-color: var(--border-subtle);
+    border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-theme="pas_void"] #Text2Image *,
+    body[data-theme="pas_void"] #Text2Image *::before,
+    body[data-theme="pas_void"] #Text2Image *::after {
+        transition-duration: 0.01ms !important;
+    }
+}
