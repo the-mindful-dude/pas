@@ -72,7 +72,7 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertIn("1 tracked files checked", output)
 
     def test_binary_files_are_ignored(self) -> None:
-        self.add_tracked_file("assets/fixture.bin", b"\\x00" + AUDIT.RETIRED_REFERENCES[0].encode())
+                self.add_tracked_file("assets/fixture.bin", bytes([0]) + AUDIT.RETIRED_REFERENCES[0].encode())
         result, output = self.run_audit()
         self.assertEqual(0, result)
         self.assertIn("1 tracked files checked", output)
