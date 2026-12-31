@@ -3,10 +3,19 @@ name: C# Build And Checks
 on:
     push:
     pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: pas-ci-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
     build-and-check:
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         steps:
         - uses: actions/checkout@v6
           with:
@@ -15,6 +24,10 @@ jobs:
         - uses: actions/setup-dotnet@v5
           with:
             dotnet-version: '8.x'
+            cache: true
+            cache-dependency-path: |
+                **/*.csproj
+                src/SwarmUI.deps.props
         - run: python3 -m unittest discover -s launchtools/tests -v
         - run: python3 launchtools/audit_repository_names.py
         - run: dotnet build Studio.sln --configuration Release
