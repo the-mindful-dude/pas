@@ -269,3 +269,8 @@ The generation page exposes extension-owned tab headers inside `#toptablist` and
 ### Generation composer, batch and output surfaces
 
 The Void theme styles the existing parameter filter and advanced-options footer, prompt/negative-prompt composer, token counters, attachment previews, batch controls and settings popover, and image full-view/compare surfaces. These styles are scoped to the generation tab and preserve the Razor IDs, event-handler attributes, tab contracts and JavaScript-owned behavior. Contract tests inspect the GenerateTab partial alongside the host page so visual changes cannot silently drift away from the actual markup hooks.
+
+
+### Rounded-surface visual constraint
+
+The Void theme applies a shared rounded-corner contract to interactive controls, inputs, cards, backend status surfaces, dropdowns, popovers, modals, image/model tiles and the production layout primitives. Its radius scale is 8/12/16/20px; square-cornered UI surfaces are not part of this theme. Native checkbox, radio and range widgets retain their platform-specific affordances. Keep borders subtle and preserve explicit keyboard focus indicators.

@@ -45,3 +45,8 @@ python3 -m unittest discover -s scripts/tests -v
 The Void theme also covers the existing generation parameter filter and advanced-options footer, image-batch controls, batch settings popover, prompt/negative-prompt composer, token counters, attachment previews, and full-view/compare controls. These rules are scoped beneath `body[data-theme="pas_void"] #Text2Image`; they do not replace inherited event handlers, IDs, tab markup, or generation layout. Keep these stable selectors as presentation hooks and check the corresponding Razor markup and JavaScript consumer before extending them.
 
 The contract tests load both `Text2Image.cshtml` and `_Generate/GenerateTab.cshtml` to guard the existing prompt, filter, batch, and modal hooks while checking their theme coverage.
+
+
+## Corner-radius policy
+
+The Void theme does not use square-cornered UI surfaces. The radius scale is intentionally soft (8px, 12px, 16px and 20px) and is applied consistently to controls, form fields, cards, backend status cards, menus, popovers, modals, image/model tiles and the shared `studio-*` primitives. Nested card sections inherit the same rounded treatment. Borders remain low-contrast and restrained; focus indicators remain visible and are not replaced with border-only feedback. Native checkbox, radio and range controls retain their platform interaction shape.

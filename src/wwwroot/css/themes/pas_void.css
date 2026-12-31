@@ -44,10 +44,10 @@
     --space-4: 1rem;
     --space-5: 1.5rem;
     --space-6: 2rem;
-    --radius-sm: 0.375rem;
-    --radius-md: 0.625rem;
-    --radius-lg: 0.875rem;
-    --radius-xl: 1.125rem;
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.25rem;
     --elevation-panel: 0 1px 2px rgb(0 0 0 / 28%);
     --motion-fast: 120ms;
     --motion-standard: 180ms;
@@ -767,4 +767,57 @@ body[data-theme="pas_void"] #Text2Image :is(
     body[data-theme="pas_void"] #Text2Image .alt-prompt-buttons-wrapper { order: 3; }
     body[data-theme="pas_void"] #Text2Image .alt_prompt_textbox { min-height: 3rem; }
     body[data-theme="pas_void"] #Text2Image .image_fullview_extra_buttons { padding: var(--space-2); }
+}
+
+
+/* Rounded component contract: no square-cornered controls, cards or overlays in Void. */
+body[data-theme="pas_void"] :is(
+    button, .btn, .basic-button, .interrupt-button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea, select, .form-control, .form-select, .input-group, .input-group-text,
+    .card, .card-header, .card-body, .modal-content, .modal-header, .modal-footer,
+    .dropdown-menu, .dropdown-item, .popover, .tooltip-inner, .toast,
+    .backend-card, .backend-card .card-header, .backend-card .card-body,
+    .sui_popover_model, .sui_popover_model_button,
+    .studio-toolbar, .studio-panel, .studio-form-field,
+    .image-block, .model-block, .imageview_popup_modal_undertext,
+    .image_fullview_modal_close, .image_fullview_extra_buttons .basic-button,
+    .batch-gear-button, .alt_prompt_textbox, .alt-prompt-buttons
+) {
+    border-radius: var(--radius-md);
+}
+
+body[data-theme="pas_void"] :is(
+    .card, .modal-content, .dropdown-menu, .popover, .toast,
+    .backend-card, .studio-panel, .image-block, .model-block
+) {
+    border-color: color-mix(in srgb, var(--border-default) 72%, transparent);
+}
+
+body[data-theme="pas_void"] :is(
+    button, .btn, .basic-button, .interrupt-button,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea, select, .form-control, .form-select, .input-group-text,
+    .dropdown-item, .sui_popover_model_button
+) {
+    border-radius: var(--radius-md);
+}
+
+body[data-theme="pas_void"] :is(
+    .card, .modal-content, .dropdown-menu, .popover, .toast,
+    .backend-card, .studio-panel, .image-block, .model-block
+) {
+    overflow: clip;
+}
+
+body[data-theme="pas_void"] :is(
+    .backend-edit-button, .backend-delete-button, .backend-save-button,
+    .basic-button, .btn, .interrupt-button, .batch-gear-button
+) {
+    border-radius: var(--radius-md);
+}
+
+body[data-theme="pas_void"] :is(
+    .nav-tabs .nav-link, #Text2Image .nav-tabs .nav-link
+) {
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
 }

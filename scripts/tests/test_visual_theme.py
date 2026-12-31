@@ -188,5 +188,27 @@ class VisualThemeContractTests(unittest.TestCase):
         self.assertIn("@media (max-width: 760px)", self.theme)
 
 
+    def test_void_theme_uses_rounded_corners_for_all_major_ui_surfaces(self):
+        for token, value in (
+            ("--radius-sm: 0.5rem", "--radius-sm"),
+            ("--radius-md: 0.75rem", "--radius-md"),
+            ("--radius-lg: 1rem", "--radius-lg"),
+            ("--radius-xl: 1.25rem", "--radius-xl"),
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.theme)
+        for selector in (
+            "button", ".btn", ".basic-button", "textarea", "select",
+            ".form-control", ".form-select", ".input-group", ".card",
+            ".modal-content", ".dropdown-menu", ".popover", ".toast",
+            ".backend-card", ".sui_popover_model", ".studio-panel",
+            ".image-block", ".model-block", ".batch-gear-button",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+        self.assertIn("border-radius: var(--radius-md)", self.theme)
+        self.assertIn("border-color: color-mix(in srgb, var(--border-default) 72%, transparent)", self.theme)
+
+
 if __name__ == "__main__":
     unittest.main()
