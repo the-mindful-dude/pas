@@ -21,7 +21,8 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 
 echo "Cloning PAS branch '$BRANCH'..."
-git clone --depth 1 --single-branch --branch "$BRANCH" "$REPOSITORY_URL" "$INSTALL_DIR"
+# Keep full Git history and reachable tags: the application uses Git tags for update notices.
+git clone --branch "$BRANCH" "$REPOSITORY_URL" "$INSTALL_DIR"
 
 cd "$INSTALL_DIR"
 
