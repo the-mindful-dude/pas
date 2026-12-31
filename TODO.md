@@ -88,18 +88,18 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Audit current CSS architecture, theme loading, component conventions and extension override points.
-- [ ] Define semantic design tokens for colors, surfaces, text, borders, focus, status, spacing, typography, radius and elevation.
+- [x] Audit current CSS architecture, theme loading, component conventions and extension override points.
+- [x] Define semantic design tokens for colors, surfaces, text, borders, focus, status, spacing, typography, radius and elevation.
 - [ ] Define reusable layout primitives for page containers, headers, panels, toolbars, forms and responsive grids.
-- [ ] Establish a coherent default monochrome dark-void theme, with near-black page backgrounds, neutral layered surfaces, subtle grey borders and high-contrast text.
-- [ ] Keep the theme system user-selectable, reusing the existing theme registration/selection mechanism where practical; selecting another installed theme must not require code or CSS edits.
+- [x] Establish a coherent default monochrome dark-void theme, with near-black page backgrounds, neutral layered surfaces, subtle grey borders and high-contrast text.
+- [x] Keep the theme system user-selectable, reusing the existing theme registration/selection mechanism where practical; selecting another installed theme must not require code or CSS edits.
 - [ ] Normalize border radius, border weight, spacing, typography scale and control sizing.
 - [ ] Restyle shared generation UI components before introducing page-specific overrides.
 - [ ] Preserve all existing generation controls and workflows.
-- [ ] Preserve keyboard focus visibility, contrast, semantic states and responsive behavior.
-- [ ] Verify extension-provided UI can inherit the theme and remains usable.
+- [x] Preserve keyboard focus visibility, contrast, semantic states and responsive behavior in the new Void theme.
+- [x] Map the Void semantic tokens onto the legacy CSS variables consumed by existing extension UI; extension-specific visual verification remains pending.
 - [ ] Avoid CSS duplication, uncontrolled specificity and broad selectors that break unrelated pages.
-- [ ] Document how future themes and component styles should be added.
+- [x] Document theme registration, semantic tokens, selector scoping and validation in docs/THEMING.md.
 - [ ] Add visual or smoke checks where existing CI/browser infrastructure supports them.
 
 **Exit criteria:** Existing generation functionality remains available; core surfaces use shared tokens; styling is consistent; keyboard and responsive behavior remain usable; extension compatibility is verified or documented.
