@@ -61,13 +61,14 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Update launch/build/install scripts, README, agent instructions, roadmap and architecture documentation.
 - [x] Correct Linux and Windows bootstrap installers to clone the maintained PAS `dev` branch, validate prerequisites and guard existing install directories; add installer regression coverage.
 - [x] Make the Linux .NET bootstrap idempotent and remove redundant ASP.NET Core runtime installations already included with the .NET SDKs; verify SDK presence before downloading the installer.
+- [x] Retarget the server, NUnit project and optional Avalonia desktop shell to .NET 10; remove the out-of-support .NET 8 SDK from installers and CI; update framework documentation and installer regression coverage.
 - [ ] Run the post-migration stale-reference audit against a complete checkout and review any remaining hits against the compatibility allowlist.
 - [x] Add `launchtools/audit_repository_names.py` with a narrowly scoped historical-manifest allowlist and wire it into CI/test execution.
 - [x] Add isolated Python regression tests for clean trees, stale paths/content, historical-manifest exemptions, binary assets, BOM-marked Unicode text, tracked symlinks, staged-index content, missing worktree files, unmerged index entries and large streamed blobs; wire them into the build workflow.
 - [x] Exercise genuine unmerged Git index stages and unusual tracked paths containing tabs, newlines and non-UTF-8 filesystem bytes.
 - [x] Fail closed on malformed BOM-marked UTF-8, UTF-16 and UTF-32 text instead of silently skipping undecodable content.
 - [x] Run NUnit explicitly in the primary CI build job after compiling the solution.
-- [x] Install both .NET 8 and .NET 10 SDKs in the build and application smoke-test jobs; .NET 8 is the target framework while the application startup checks for .NET 10.
+- [x] Migrate the server, tests and optional desktop shell to .NET 10 LTS; provision only the .NET 10 SDK in Linux/Windows installers and CI.
 - [x] Verify the committed Git tree contains only the new solution/project/test paths and no old tracked paths (566 tracked entries; full checkout content audit still pending).
 - [x] Review the migration scope; no generated files, runtime data, downloaded dependencies, model files or backend protocol identifiers were modified.
 - [ ] Run the relevant solution build, test discovery and NUnit tests through CI; no Actions run is currently visible for `dev`.
