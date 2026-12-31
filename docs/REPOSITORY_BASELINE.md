@@ -48,14 +48,14 @@ The repository root also contains `Studio.sln`, the main application project und
 
 | Project | Current configuration | Notes |
 |---|---|---|
-| Main server | `src/Studio.Server.csproj`, `net8.0` | ASP.NET Core web SDK; assembly/title/product are currently inherited SwarmUI identifiers |
-| Tests | `Tests/Tests.csproj`, `net8.0` | NUnit 4.6.1, Microsoft.NET.Test.Sdk 18.9.0 and NUnit3TestAdapter 6.3.0 |
-| Desktop | `Desktop/Desktop.csproj`, `net8.0` | Avalonia 12.1.1 and Avalonia.Controls.WebView 12.1.0 |
+| Main server | `src/Studio.Server.csproj`, `net10.0` | ASP.NET Core web SDK; assembly/title/product are currently inherited SwarmUI identifiers |
+| Tests | `Tests/Tests.csproj`, `net10.0` | NUnit 4.6.1, Microsoft.NET.Test.Sdk 18.9.0 and NUnit3TestAdapter 6.3.0 |
+| Desktop | `Desktop/Desktop.csproj`, `net10.0` | Avalonia 12.1.1 and Avalonia.Controls.WebView 12.1.0 |
 | Solution | `Studio.sln` | Includes the main server, tests and desktop projects |
 
 The main application imports `src/SwarmUI.deps.props`. Its current package references include FreneticUtilities, Hardware.Info, LiteDB, LLamaSharp CPU/CUDA backends, Newtonsoft.Json, Magick.NET and ATL.
 
-The main application currently targets .NET 8. Its startup calls `CheckDotNet("10")`, but inspection of that helper shows this is a non-fatal warning that .NET 10 will be required by a future version; it does not prevent the current .NET 8 application from starting. The Linux launcher may install .NET 10 only when `DOTNET_ROOT` points to its own/user-local installation and the SDK is absent. CI currently provisions the .NET 8 SDK.
+The server, tests and optional desktop shell now target .NET 10. The startup path checks for .NET 10, and the Linux/Windows installers and CI provision the .NET 10 SDK. .NET 8 reached end of support on November 10, 2026 and is no longer part of the supported installation baseline.
 
 ## 3. Generation UI and theme composition
 
@@ -128,7 +128,7 @@ Two workflows exist:
 - `.github/workflows/unit-tests.yml`
   - Runs `bash ./launchtools/run_tests.sh`.
 
-Both workflows currently use Ubuntu and `actions/setup-dotnet` with .NET 8.x. The YAML contains no explicit model-weight download step. CI boot-mode behavior should still be verified through actual workflow runs before claiming that every runtime path is independent of model downloads. The Actions runs endpoint returned no runs for the inspected current `dev` head; therefore no green CI result is claimed here.
+Both workflows use Ubuntu and `actions/setup-dotnet` with .NET 10.x. The YAML contains no explicit model-weight download step. CI boot-mode behavior should still be verified through actual workflow runs before claiming that every runtime path is independent of model downloads. No green CI result is claimed until an actual workflow run completes.
 
 ### Lightweight validation
 
