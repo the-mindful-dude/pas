@@ -94,6 +94,29 @@ class VisualThemeContractTests(unittest.TestCase):
         self.assertNotIn("width:", generate_rule)
         self.assertNotIn("font-size:", generate_rule)
 
+    def test_backend_health_and_notification_surfaces_use_semantic_states(self):
+        for token in (
+            "--state-success-border", "--state-warning-border", "--state-danger-border",
+            "--state-success-surface", "--state-warning-surface", "--state-danger-surface",
+            "--backend-running: var(--state-success-border)",
+            "--backend-errored: var(--state-danger-border)",
+            "--status-bar-warn-color-start-end: var(--state-warning)",
+            "--status-bar-error-color-start-end: var(--state-danger)",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.theme)
+
+    def test_backend_controls_and_notifications_keep_accessible_interaction_states(self):
+        for selector in (
+            ".backend-card", ".backend-edit-button", ".backend-delete-button",
+            ".backend-save-button", ".top-status-bar", ".center-toast",
+            "::selection",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+        self.assertIn("cursor: not-allowed", self.theme)
+        self.assertIn(".backend-card :is(button, a, input, select, textarea):focus-visible", self.theme)
+
     def test_reusable_layout_primitives_cover_pages_panels_forms_and_toolbars(self):
         for primitive in (
             ".studio-page", ".studio-page-header", ".studio-toolbar",

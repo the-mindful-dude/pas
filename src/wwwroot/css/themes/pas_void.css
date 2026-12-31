@@ -30,6 +30,12 @@
     --state-warning: #c4aa78;
     --state-danger: #c47e7e;
     --state-info: #9ca3af;
+    --state-success-border: color-mix(in srgb, var(--state-success) 58%, var(--border-default));
+    --state-warning-border: color-mix(in srgb, var(--state-warning) 58%, var(--border-default));
+    --state-danger-border: color-mix(in srgb, var(--state-danger) 58%, var(--border-default));
+    --state-success-surface: color-mix(in srgb, var(--state-success) 10%, var(--surface-primary));
+    --state-warning-surface: color-mix(in srgb, var(--state-warning) 10%, var(--surface-primary));
+    --state-danger-surface: color-mix(in srgb, var(--state-danger) 10%, var(--surface-primary));
 
     /* Layout and motion */
     --space-1: 0.25rem;
@@ -488,4 +494,101 @@ body[data-theme="pas_void"] #Text2Image .current_image {
     body[data-theme="pas_void"] #Text2Image *::after {
         transition-duration: 0.01ms !important;
     }
+}
+
+
+/* Backend health and notifications use the same restrained semantic state palette. */
+body[data-theme="pas_void"] {
+    --backend-errored: var(--state-danger-border);
+    --backend-disabled: var(--border-strong);
+    --backend-running: var(--state-success-border);
+    --backend-idle: var(--border-default);
+    --backend-loading: var(--state-info);
+    --backend-waiting: var(--state-warning-border);
+    --notice-pop: var(--state-success-surface);
+    --status-bar-text-color: var(--content-primary);
+    --status-bar-warn-color-start-end: var(--state-warning);
+    --status-bar-warn-color-middle: var(--state-warning-border);
+    --status-bar-error-color-start-end: var(--state-danger);
+    --status-bar-error-color-middle: var(--state-danger-border);
+    --status-bar-soft-color: var(--surface-tertiary);
+    --toast-header: var(--surface-secondary);
+    --toast-body: var(--surface-primary);
+}
+
+body[data-theme="pas_void"] .backend-card {
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--surface-primary);
+    box-shadow: none;
+}
+
+body[data-theme="pas_void"] .backend-card .card-header {
+    color: var(--content-primary);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+body[data-theme="pas_void"] .backend-errored .card-header {
+    background: var(--state-danger-surface);
+    color: var(--content-primary);
+}
+
+body[data-theme="pas_void"] .backend-errored .card-body {
+    background: var(--surface-primary);
+}
+
+body[data-theme="pas_void"] .backend-edit-button,
+body[data-theme="pas_void"] .backend-delete-button,
+body[data-theme="pas_void"] .backend-save-button {
+    color: var(--content-secondary);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: transparent;
+}
+
+body[data-theme="pas_void"] .backend-edit-button:hover,
+body[data-theme="pas_void"] .backend-delete-button:hover,
+body[data-theme="pas_void"] .backend-save-button:hover {
+    color: var(--content-strong) !important;
+    border-color: var(--border-strong) !important;
+    background: var(--surface-hover) !important;
+}
+
+body[data-theme="pas_void"] .backend-edit-button:disabled,
+body[data-theme="pas_void"] .backend-delete-button:disabled,
+body[data-theme="pas_void"] .backend-save-button:disabled {
+    color: var(--content-disabled) !important;
+    border-color: var(--border-subtle) !important;
+    background: var(--surface-secondary) !important;
+    cursor: not-allowed;
+}
+
+body[data-theme="pas_void"] .top-status-bar {
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+body[data-theme="pas_void"] .center-toast {
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-panel);
+}
+
+body[data-theme="pas_void"] .backend-card :is(button, a, input, select, textarea):focus-visible,
+body[data-theme="pas_void"] .top-status-bar-wrapper :focus-visible,
+body[data-theme="pas_void"] .center-toast :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+body[data-theme="pas_void"] :is(button, input, select, textarea):disabled {
+    color: var(--content-disabled);
+    cursor: not-allowed;
+}
+
+body[data-theme="pas_void"] ::selection {
+    color: var(--content-strong);
+    background: color-mix(in srgb, var(--focus-ring) 28%, var(--surface-tertiary));
 }

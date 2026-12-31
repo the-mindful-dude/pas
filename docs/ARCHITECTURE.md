@@ -255,3 +255,8 @@ The Void stylesheet defines semantic surface, content, border, focus, state, spa
 Generation workspace overrides are scoped to `body[data-theme="pas_void"] #Text2Image`. They normalize tab navigation, input groups, form controls, action buttons, quick tools, image/model cards and splitters. Do not move these overrides into the global stylesheet: other registered themes must retain their own appearance. Preserve the existing generation DOM and event handlers when extending this layer.
 
 The theme contract is guarded by `scripts/tests/test_visual_theme.py`, which checks theme registration and precedence, legacy theme retention, semantic token mapping, accessibility rules, reusable primitives and generation-component coverage. These are source-contract checks; they do not replace browser-based visual and interaction testing.
+
+
+### Backend status and notification styling
+
+The Void theme maps inherited backend lifecycle classes and status-bar/toast variables onto semantic success, warning, danger and neutral tokens. Backend health remains identifiable through both text and restrained border/surface differences; edit/delete/save controls use neutral styling rather than saturated legacy colors. Disabled controls retain a visible disabled state, and backend/notification controls receive explicit keyboard focus styling. Keep these mappings in the Void theme so other registered themes retain their established status palettes.
