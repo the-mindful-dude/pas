@@ -139,11 +139,11 @@ class RepositoryNameAuditTests(unittest.TestCase):
 
     def test_malformed_bom_marked_text_fails_closed(self) -> None:
         malformed_documents = (
-            ("utf8", bytes.fromhex("efbbbf") + b"\\xff" + AUDIT.RETIRED_REFERENCES[0].encode("utf-8")),
-            ("utf16le", bytes.fromhex("fffe") + b"\\x00\\xd8" + AUDIT.RETIRED_REFERENCES[0].encode("utf-16-le")),
-            ("utf16be", bytes.fromhex("feff") + b"\\xd8\\x00" + AUDIT.RETIRED_REFERENCES[0].encode("utf-16-be")),
-            ("utf32le", bytes.fromhex("fffe0000") + b"\\x00\\x00\\x00\\xd8" + AUDIT.RETIRED_REFERENCES[0].encode("utf-32-le")),
-            ("utf32be", bytes.fromhex("0000feff") + b"\\x00\\x00\\xd8\\x00" + AUDIT.RETIRED_REFERENCES[0].encode("utf-32-be")),
+            ("utf8", bytes.fromhex("efbbbf") + b"\xff" + AUDIT.RETIRED_REFERENCES[0].encode("utf-8")),
+            ("utf16le", bytes.fromhex("fffe") + b"\x00\xd8" + AUDIT.RETIRED_REFERENCES[0].encode("utf-16-le")),
+            ("utf16be", bytes.fromhex("feff") + b"\xd8\x00" + AUDIT.RETIRED_REFERENCES[0].encode("utf-16-be")),
+            ("utf32le", bytes.fromhex("fffe0000") + b"\x00\x00\x00\xd8" + AUDIT.RETIRED_REFERENCES[0].encode("utf-32-le")),
+            ("utf32be", bytes.fromhex("0000feff") + b"\x00\x00\xd8\x00" + AUDIT.RETIRED_REFERENCES[0].encode("utf-32-be")),
         )
         for name, content in malformed_documents:
             with self.subTest(encoding=name):
