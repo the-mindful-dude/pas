@@ -63,6 +63,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Add `launchtools/audit_repository_names.py` with a narrowly scoped historical-manifest allowlist and wire it into CI/test execution.
 - [x] Add isolated Python regression tests for clean trees, stale paths/content, historical-manifest exemptions, binary assets, BOM-marked Unicode text, tracked symlinks, staged-index content, missing worktree files, unmerged index entries and large streamed blobs; wire them into the build workflow.
 - [x] Exercise genuine unmerged Git index stages and unusual tracked paths containing tabs, newlines and non-UTF-8 filesystem bytes.
+- [x] Fail closed on malformed BOM-marked UTF-8, UTF-16 and UTF-32 text instead of silently skipping undecodable content.
 - [x] Run NUnit explicitly in the primary CI build job after compiling the solution.
 - [x] Install both .NET 8 and .NET 10 SDKs in the build and application smoke-test jobs; .NET 8 is the target framework while the application startup checks for .NET 10.
 - [x] Verify the committed Git tree contains only the new solution/project/test paths and no old tracked paths (566 tracked entries; full checkout content audit still pending).
