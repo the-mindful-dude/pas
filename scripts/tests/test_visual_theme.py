@@ -1,0 +1,52 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class VisualThemeContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.web_server = (ROOT / "src/Core/WebServer.cs").read_text(encoding="utf-8-sig")
+        cls.layout = (ROOT / "src/Pages/Shared/_Layout.cshtml").read_text(encoding="utf-8-sig")
+        cls.theme = (ROOT / "src/wwwroot/css/themes/pas_void.css").read_text(encoding="utf-8")
+
+    def test_void_theme_is_registered_without_removing_existing_themes(self):
+        self.assertIn('RegisterTheme(new("pas_void", "Void (Monochrome Dark)"', self.web_server)
+        self.assertIn('"css/themes/modern.css", "css/themes/pas_void.css"', self.web_server)
+        self.assertIn('RegisterTheme(new("modern_dark"', self.web_server)
+        self.assertIn('RegisterTheme(new("modern_light"', self.web_server)
+
+    def test_void_is_default_but_existing_user_selection_still_wins(self):
+        self.assertIn('string themeId = "pas_void";', self.layout)
+        self.assertIn('ViewData["theme_override"]', self.layout)
+        self.assertIn('Request.Cookies.TryGetValue("sui_theme_id"', self.layout)
+        self.assertIn('data-theme="@theme.ID"', self.layout)
+        self.assertIn('theme.CSSPaths', self.layout)
+
+    def test_theme_exposes_semantic_tokens_and_maps_legacy_contract(self):
+        for token in (
+            "--surface-canvas", "--surface-primary", "--surface-secondary",
+            "--content-primary", "--content-secondary", "--border-subtle",
+            "--border-default", "--focus-ring", "--state-success",
+            "--state-warning", "--state-danger", "--space-4", "--radius-lg",
+            "--motion-standard", "--background:", "--text:", "--emphasis:",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.theme)
+
+    def test_theme_includes_responsive_focus_and_reduced_motion_rules(self):
+        self.assertIn(":focus-visible", self.theme)
+        self.assertIn("@media (max-width: 760px)", self.theme)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", self.theme)
+        self.assertIn("transition-duration: 0.01ms !important", self.theme)
+
+    def test_theme_keeps_existing_generation_surface_styling_in_scope(self):
+        for selector in (".nav-tabs", ".input-group", ".basic-button", ".splitter-bar"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+
+
+if __name__ == "__main__":
+    unittest.main()
