@@ -63,6 +63,22 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertEqual(1, result)
         self.assertIn("stale reference", output)
 
+    def test_every_retired_reference_is_rejected_in_content(self) -> None:
+        for index, retired_reference in enumerate(AUDIT.RETIRED_REFERENCES):
+            with self.subTest(retired_reference=retired_reference):
+                self.add_tracked_file(f"docs/legacy-{index}.txt", f"Retired: {retired_reference}")
+                result, output = self.run_audit()
+                self.assertEqual(1, result)
+                self.assertIn("stale reference", output)
+
+    def test_untracked_stale_files_are_ignored(self) -> None:
+        target = self.repository / "untracked.txt"
+        target.write_text(AUDIT.RETIRED_REFERENCES[0], encoding="utf-8")
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("0 tracked files checked", output)
+
+
     def test_historical_manifest_is_exempt(self) -> None:
         retired_reference = AUDIT.RETIRED_REFERENCES[0]
         manifest = next(iter(AUDIT.HISTORICAL_ALLOWLIST))
