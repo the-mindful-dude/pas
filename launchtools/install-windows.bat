@@ -1,37 +1,70 @@
 @echo off
+setlocal
 
 cd /d "%~dp0"
 
-if exist SwarmUI (
-    echo SwarmUI is already installed in this folder. If this is incorrect, delete the 'SwarmUI' folder and try again.
+set "INSTALL_DIR=%CD%\PAS"
+set "REPOSITORY_URL=https://github.com/the-mindful-dude/pas.git"
+set "BRANCH=dev"
+
+if exist "%INSTALL_DIR%" (
+    echo PAS installation directory already exists:
+    echo %INSTALL_DIR%
+    echo Choose another location or remove that directory before installing.
     pause
-    exit /b
+    exit /b 1
 )
 
-if exist Studio.sln (
-    echo SwarmUI is already installed in this folder. If this is incorrect, delete 'Studio.sln' and try again.
-    pause
-    exit /b
-)
-
-set "tempfile=%TEMP%\swarm_dotnet_sdklist.tmp"
-dotnet --list-sdks > "%tempfile%"
-findstr "8.0." "%tempfile%" > nul
-if %ERRORLEVEL% neq 0 (
-    echo DotNet SDK 8 is not installed, will install from WinGet...
-    winget install Microsoft.DotNet.SDK.10 --accept-source-agreements --accept-package-agreements
-    winget install Microsoft.DotNet.SDK.8 --accept-source-agreements --accept-package-agreements
-)
-del "%tempfile%"
-
-WHERE git
-IF %ERRORLEVEL% NEQ 0 (
+where git >nul 2>&1
+if errorlevel 1 (
+    echo Git is not installed. Installing Git with WinGet...
     winget install --id Git.Git -e --source winget --accept-source-agreements --accept-package-agreements
+    if errorlevel 1 (
+        echo Git installation failed. Install Git manually and retry.
+        pause
+        exit /b 1
+    )
 )
 
-cmd /c git clone https://github.com/mcmonkeyprojects/SwarmUI
-cd SwarmUI
+where git >nul 2>&1
+if errorlevel 1 (
+    echo Git is still unavailable. Restart the terminal after installing Git, then retry.
+    pause
+    exit /b 1
+)
 
-cmd /c .\launch-windows.bat --launch_mode webinstall
+set "tempfile=%TEMP%\pas_dotnet_sdklist_%RANDOM%.tmp"
+dotnet --list-sdks > "%tempfile%" 2>nul
+findstr /r /c:"^8\.0\." "%tempfile%" >nul
+if errorlevel 1 (
+    echo .NET 8 SDK is not installed. Installing it with WinGet...
+    winget install Microsoft.DotNet.SDK.8 --accept-source-agreements --accept-package-agreements
+    if errorlevel 1 (
+        del "%tempfile%" >nul 2>&1
+        echo .NET 8 SDK installation failed. Install the .NET 8 SDK manually and retry.
+        pause
+        exit /b 1
+    )
+)
 
-IF %ERRORLEVEL% NEQ 0 ( pause )
+dotnet --list-sdks > "%tempfile%" 2>nul
+findstr /r /c:"^8\.0\." "%tempfile%" >nul
+if errorlevel 1 (
+    del "%tempfile%" >nul 2>&1
+    echo .NET 8 SDK is still unavailable. Restart the terminal after installing it, then retry.
+    pause
+    exit /b 1
+)
+del "%tempfile%" >nul 2>&1
+
+echo Cloning PAS branch "%BRANCH%"...
+git clone --depth 1 --single-branch --branch "%BRANCH%" "%REPOSITORY_URL%" "%INSTALL_DIR%"
+if errorlevel 1 (
+    echo PAS clone failed. Check your network connection and GitHub access.
+    pause
+    exit /b 1
+)
+
+cd /d "%INSTALL_DIR%"
+call launch-windows.bat --launch_mode webinstall %*
+if errorlevel 1 pause
