@@ -113,6 +113,9 @@ launcher.chmod(0o755)
 
     def test_linux_dotnet_installer_avoids_duplicate_runtime_downloads_and_is_idempotent(self) -> None:
         installer_source = (REPOSITORY_ROOT / "launchtools" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
+        self.assertNotIn("--runtime", installer_source)
+        self.assertIn("install_sdk_if_missing \"8.0\"", installer_source)
+        self.assertIn("install_sdk_if_missing \"10.0\"", installer_source)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             tools = root / "bin"
