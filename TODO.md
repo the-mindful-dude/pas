@@ -61,7 +61,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Update launch/build/install scripts, README, agent instructions, roadmap and architecture documentation.
 - [ ] Run the post-migration stale-reference audit against a complete checkout and review any remaining hits against the compatibility allowlist.
 - [x] Add `launchtools/audit_repository_names.py` with a narrowly scoped historical-manifest allowlist and wire it into CI/test execution.
-- [x] Add isolated Python regression tests for clean trees, stale paths, stale content, historical-manifest exemptions, binary assets, BOM-marked Unicode text, tracked symlinks, staged-index content and missing worktree files; wire them into the build workflow.
+- [x] Add isolated Python regression tests for clean trees, stale paths/content, historical-manifest exemptions, binary assets, BOM-marked Unicode text, tracked symlinks, staged-index content, missing worktree files, unmerged index entries and large streamed blobs; wire them into the build workflow.
 - [x] Run NUnit explicitly in the primary CI build job after compiling the solution.
 - [x] Install both .NET 8 and .NET 10 SDKs in the build and application smoke-test jobs; .NET 8 is the target framework while the application startup checks for .NET 10.
 - [x] Verify the committed Git tree contains only the new solution/project/test paths and no old tracked paths (566 tracked entries; full checkout content audit still pending).
