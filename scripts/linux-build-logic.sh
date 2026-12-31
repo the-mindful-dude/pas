@@ -1,60 +1,25 @@
 #!/usr/bin/env bash
-
-source ./launchtools/linux-path-fix.sh
-
-# Install dotnet 10 if we're in a swarm-installed dotnet path and 10 isn't installed yet (because of legacy dotnet 8 installs)
-if [ "$DOTNET_ROOT" = "$SCRIPT_DIR/.dotnet" ] || [ "$DOTNET_ROOT" = "$HOME/.dotnet" ]; then
-    if ! dotnet --list-sdks 2>/dev/null | grep -q "^10\.0"; then
-        echo "Installing dotnet 10 to user-local dir, if you don't want this you have 15 seconds to CTRL+C this terminal, then go manually install dotnet 10"
-        sleep 15
-        ./launchtools/linux-dotnet-install.sh "$DOTNET_ROOT"
-    fi
+set -Eeuo pipefail
+source "$SCRIPT_DIR/scripts/linux-path-fix.sh"
+if [[ "$DOTNET_ROOT" == "$SCRIPT_DIR/.dotnet" || "$DOTNET_ROOT" == "$HOME/.dotnet" ]] && ! dotnet --list-sdks 2>/dev/null | grep -q "^10\.0"; then
+ echo "Installing required .NET 10 SDK..."; "$SCRIPT_DIR/scripts/linux-dotnet-install.sh" "$DOTNET_ROOT"
 fi
-
-mkdir -p ./src/bin
-
-# Server settings option
-if [ -f ./src/bin/always_pull ]; then
-    echo "Pulling latest changes..."
-    git pull
+mkdir -p "$SCRIPT_DIR/src/bin"
+if [[ -f "$SCRIPT_DIR/src/bin/always_pull" ]]; then echo "Pulling latest changes..."; git -C "$SCRIPT_DIR" pull; fi
+if [[ -d "$SCRIPT_DIR/.git" || -f "$SCRIPT_DIR/.git" ]]; then
+ cur_head=$(git -C "$SCRIPT_DIR" rev-parse HEAD); built_head=$(cat "$SCRIPT_DIR/src/bin/last_build" 2>/dev/null || true)
+ if [[ "$cur_head" != "$built_head" ]]; then printf "\nWARNING: source changed since previous build; rebuilding.\n\n"; touch "$SCRIPT_DIR/src/bin/must_rebuild"; fi
+else echo "WARNING: PAS was not cloned from Git; update checks are unavailable."; fi
+if [[ -f "$SCRIPT_DIR/src/bin/must_rebuild" ]]; then
+ echo "Rebuilding..."
+ if [[ -d "$SCRIPT_DIR/src/bin/live_release" ]]; then rm -rf "$SCRIPT_DIR/src/bin/live_release_backup"; mv "$SCRIPT_DIR/src/bin/live_release" "$SCRIPT_DIR/src/bin/live_release_backup"; fi
+ rm -rf "$SCRIPT_DIR/src/bin/extensions"; rm -f "$SCRIPT_DIR/src/bin/must_rebuild"
 fi
-
-if [ -d .git ]; then
-    cur_head=`git rev-parse HEAD`
-    built_head=`cat src/bin/last_build 2>/dev/null`
-    if [ "$cur_head" != "$built_head" ]; then
-        printf "\n\nWARNING: You did a git pull without building. Will now build for you...\n\n"
-        touch ./src/bin/must_rebuild
-    fi
-else
-    printf "\n\nWARNING: YOU DID NOT CLONE FROM GIT. THIS WILL BREAK SOME SYSTEMS. PLEASE INSTALL PER THE README.\n\n"
-    sleep 5
+if [[ ! -f "$SCRIPT_DIR/src/bin/live_release/SwarmUI.dll" ]]; then
+ dotnet build "$SCRIPT_DIR/src/Studio.Server.csproj" --configuration Release -o "$SCRIPT_DIR/src/bin/live_release"
+ git -C "$SCRIPT_DIR" rev-parse HEAD > "$SCRIPT_DIR/src/bin/last_build"
 fi
-
-if [ -f ./src/bin/must_rebuild ]; then
-    echo "Rebuilding..."
-    if [ -d ./src/bin/live_release ]; then
-        rm -rf ./src/bin/live_release_backup
-        mv ./src/bin/live_release ./src/bin/live_release_backup
-    fi
-    rm -rf ./src/bin/extensions
-    rm ./src/bin/must_rebuild
+if [[ ! -f "$SCRIPT_DIR/src/bin/live_release/SwarmUI.dll" && -f "$SCRIPT_DIR/src/bin/live_release_backup/SwarmUI.dll" ]]; then
+ echo "Build failed; restoring previous release."; rm -rf "$SCRIPT_DIR/src/bin/live_release"; mv "$SCRIPT_DIR/src/bin/live_release_backup" "$SCRIPT_DIR/src/bin/live_release"
 fi
-
-# Build the program if it isn't already built
-if [ ! -f src/bin/live_release/SwarmUI.dll ]; then
-    dotnet build src/Studio.Server.csproj --configuration Release -o ./src/bin/live_release
-    cur_head=`git rev-parse HEAD`
-    echo $cur_head > src/bin/last_build
-fi
-
-if [ ! -f src/bin/live_release/SwarmUI.dll ] && [ -f src/bin/live_release_backup/SwarmUI.dll ]; then
-    printf "\n\nWARNING: BUILD FAILED? Restoring backup...\n\n"
-    sleep 5
-    rm -rf ./src/bin/live_release
-    mv ./src/bin/live_release_backup ./src/bin/live_release
-fi
-
-# Default env configuration, gets overwritten by the C# code's settings handler
-export ASPNETCORE_ENVIRONMENT="Production"
-export ASPNETCORE_URLS="http://*:7801"
+export ASPNETCORE_ENVIRONMENT="Production"; export ASPNETCORE_URLS="http://*:7801"
