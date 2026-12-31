@@ -8,6 +8,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 - Retain the existing generation interface and capabilities.
 - Restyle that interface through a cohesive theme/layout system: colors, typography, spacing, borders, corner radii, surfaces and responsive behavior.
+- Ship a monochrome dark-void theme as the default. Keep themes user-selectable; the default must not lock users into a single appearance.
+- Make theme customization straightforward through a small, documented set of semantic tokens and reusable layout primitives.
 - Add a separate production workspace supporting multiple independent projects.
 - Each project must support scenes, shots, assets and generation history.
 - Keep the existing modular-monolith architecture; do not introduce microservices without an explicit decision.
@@ -79,7 +81,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [ ] Audit current CSS architecture, theme loading, component conventions and extension override points.
 - [ ] Define semantic design tokens for colors, surfaces, text, borders, focus, status, spacing, typography, radius and elevation.
 - [ ] Define reusable layout primitives for page containers, headers, panels, toolbars, forms and responsive grids.
-- [ ] Establish a coherent default theme.
+- [ ] Establish a coherent default monochrome dark-void theme, with near-black page backgrounds, neutral layered surfaces, subtle grey borders and high-contrast text.
+- [ ] Keep the theme system user-selectable, reusing the existing theme registration/selection mechanism where practical; selecting another installed theme must not require code or CSS edits.
 - [ ] Normalize border radius, border weight, spacing, typography scale and control sizing.
 - [ ] Restyle shared generation UI components before introducing page-specific overrides.
 - [ ] Preserve all existing generation controls and workflows.

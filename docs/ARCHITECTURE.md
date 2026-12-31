@@ -149,6 +149,21 @@ Choose persistence based on actual consistency and query requirements. Keep doma
 
 The UI should present production concepts and application state, not own domain rules. Keep components focused, isolate reusable interactions, and avoid duplicating validation or workflow logic in browser code.
 
+#### Theme and visual system
+
+The default appearance is a **monochrome dark-void theme**: near-black page backgrounds, subtly differentiated neutral surfaces, restrained grey borders, and high-contrast text. The visual reference is the clarity and density of Vercel and Notion, not a pixel-for-pixel reproduction.
+
+The default is a starting preference, not a restriction. Users must be able to select another registered theme through the existing theme-selection mechanism. Theme choice must not require editing CSS or application code.
+
+Keep customization simple and centralized:
+- Define semantic CSS custom properties for canvas, surface levels, text hierarchy, borders, focus, status, spacing, typography, radii, shadows and motion.
+- Use those tokens in shared layout and component styles; avoid per-page copies of theme values.
+- Keep layout primitives small and predictable: page container, header, toolbar, panel, form controls and responsive grid.
+- Use rounded corners, precise spacing and clear text hierarchy consistently.
+- Restrict hover and focus motion to short, subtle transitions; preserve visible keyboard focus and honor `prefers-reduced-motion`.
+- Let registered extension UI inherit semantic tokens and shared base styles without requiring extension-specific theme rewrites.
+- Keep theme-specific overrides limited to tokens and genuine visual differences, not duplicated component implementations.
+
 ## 7. Dependency and module rules
 
 All new or substantially changed code must follow these constraints:
