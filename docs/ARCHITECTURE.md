@@ -238,3 +238,9 @@ Key verified boundaries:
 - The new production domain remains separate from generation orchestration: Projects own Scenes and Shots; Assets represent imported/generated media; Generation Jobs/History associate operations and outputs with production entities.
 
 The complete content/configuration audit and migration allowlist are recorded in [Inherited Identifier Audit and Migration Manifest](IDENTIFIER_MIGRATION.md). The audit explicitly preserves namespaces, assembly names, extension property sheets, ComfyUI categories, API/metadata identifiers, User-Agent and Docker data paths that act as compatibility contracts.
+
+## Shared visual theme system
+
+The web layer retains WebServer.RegisteredThemes as the source of truth for built-in and extension-provided themes. The shared Razor layout resolves a valid request override first, then the existing sui_theme_id cookie, and finally the built-in pas_void theme. It exposes the resolved theme ID and light/dark mode on the body element so theme-specific styles can be scoped without replacing the existing theme loader.
+
+The Void theme is registered alongside all inherited themes and loads after the shared modern generation stylesheet. Its semantic surface, content, border, focus, status, spacing, radius, elevation and motion tokens map to the legacy CSS variables used by existing generation pages and extension UI. This compatibility mapping is transitional: new shared styles should consume semantic tokens, while existing theme-specific stylesheets remain independently selectable. See docs/THEMING.md for the registration and authoring contract.
