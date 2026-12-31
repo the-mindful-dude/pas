@@ -38,7 +38,7 @@ def tracked_entries() -> list[tuple[str, str, int]]:
             continue
         metadata, raw_path = record.split(b"\t", 1)
         _mode, object_id, stage = metadata.split()
-        entries.append((raw_path.decode("utf-8"), object_id.decode("ascii"), int(stage)))
+        entries.append((raw_path.decode("utf-8", errors="surrogateescape"), object_id.decode("ascii"), int(stage)))
     return entries
 
 

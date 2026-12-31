@@ -181,19 +181,48 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertIn("stale reference", output)
 
     def test_unmerged_index_entries_fail_closed(self) -> None:
-        self.add_tracked_file("README.md", "Current content.")
-        result = subprocess.run(
+        self.add_tracked_file("README.md", "Base content.")
+        versions = []
+        for content in (b"ours", b"theirs"):
+            blob = subprocess.run(
+                ["git", "hash-object", "-w", "--stdin"],
+                cwd=self.repository,
+                input=content,
+                stdout=subprocess.PIPE,
+                check=True,
+            ).stdout.strip().decode("ascii")
+            versions.append(blob)
+        subprocess.run(
+            ["git", "update-index", "--force-remove", "README.md"],
+            cwd=self.repository,
+            check=True,
+        )
+        index_info = (
+            f"100644 {versions[0]} 1\\tREADME.md\\n"
+            f"100644 {versions[1]} 2\\tREADME.md\\n"
+        ).encode("ascii")
+        subprocess.run(
             ["git", "update-index", "--index-info"],
             cwd=self.repository,
-            input=b"100644 " + b"0" * 40 + b" 1\tREADME.md\n",
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            input=index_info,
+            check=True,
         )
-        self.assertNotEqual(0, result.returncode)
-        # Git rejects fabricated objects; the normal audit still validates the clean index.
-        audit_result, output = self.run_audit()
-        self.assertEqual(0, audit_result)
-        self.assertIn("indexed files checked", output)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("unmerged Git index entry", output)
+
+    def test_paths_with_tabs_and_newlines_are_parsed_safely(self) -> None:
+        self.add_tracked_file("docs/line\\nbreak\\tname.txt", "Current content.")
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 indexed files checked", output)
+
+    def test_non_utf8_paths_are_preserved_during_index_scan(self) -> None:
+        relative_path = "docs/" + bytes([0xff]).decode("utf-8", errors="surrogateescape") + ".txt"
+        self.add_tracked_file(relative_path, "Current content.")
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 indexed files checked", output)
 
     def test_large_blob_streaming_detects_reference_across_chunk_boundary(self) -> None:
         retired_reference = AUDIT.RETIRED_REFERENCES[0]
