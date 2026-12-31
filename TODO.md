@@ -90,7 +90,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 - [x] Audit current CSS architecture, theme loading, component conventions and extension override points.
 - [x] Define semantic design tokens for colors, surfaces, text, borders, focus, status, spacing, typography, radius and elevation.
-- [ ] Define reusable layout primitives for page containers, headers, panels, toolbars, forms and responsive grids.
+- [x] Define reusable layout primitives for page containers, headers, panels, toolbars, forms and responsive grids in the Void theme stylesheet.
 - [x] Establish a coherent default monochrome dark-void theme, with near-black page backgrounds, neutral layered surfaces, subtle grey borders and high-contrast text.
 - [x] Keep the theme system user-selectable, reusing the existing theme registration/selection mechanism where practical; selecting another installed theme must not require code or CSS edits.
 - [ ] Normalize border radius, border weight, spacing, typography scale and control sizing.
