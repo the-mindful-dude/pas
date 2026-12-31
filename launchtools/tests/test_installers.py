@@ -203,6 +203,32 @@ chmod +x "$output"
             self.assertIn("already installed", second.stdout)
             self.assertEqual(list(temp_dir.iterdir()), [])
 
+    def test_all_dotnet_projects_and_ci_target_net10(self) -> None:
+        project_files = [
+            REPOSITORY_ROOT / "src" / "Studio.Server.csproj",
+            REPOSITORY_ROOT / "Tests" / "Tests.csproj",
+            REPOSITORY_ROOT / "Desktop" / "Desktop.csproj",
+        ]
+        for project_file in project_files:
+            with self.subTest(project=project_file.relative_to(REPOSITORY_ROOT)):
+                content = project_file.read_text(encoding="utf-8-sig")
+                self.assertIn("<TargetFramework>net10.0</TargetFramework>", content)
+                self.assertNotIn("net8.0", content)
+
+        workflow_files = [
+            REPOSITORY_ROOT / ".github" / "workflows" / "build-and-check.yml",
+            REPOSITORY_ROOT / ".github" / "workflows" / "unit-tests.yml",
+        ]
+        for workflow_file in workflow_files:
+            with self.subTest(workflow=workflow_file.relative_to(REPOSITORY_ROOT)):
+                content = workflow_file.read_text(encoding="utf-8")
+                self.assertIn("10.x", content)
+                self.assertNotIn("8.x", content)
+
+        linux_installer = (REPOSITORY_ROOT / "launchtools" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
+        self.assertIn('install_sdk_if_missing "10.0"', linux_installer)
+        self.assertNotIn('install_sdk_if_missing "8.0"', linux_installer)
+
     def test_windows_installer_targets_pas_dev_and_checks_prerequisites(self) -> None:
         content = WINDOWS_INSTALLER.read_text(encoding="utf-8")
         self.assertIn(EXPECTED_REPOSITORY, content)
