@@ -84,7 +84,7 @@ The source has legacy areas and evolving conventions. Do not infer that every di
 
 ### Tests: `Tests/`
 
-The NUnit project is intended for isolated C# logic. The existing CI invokes it through `launchtools/run_tests.sh`.
+The NUnit project is intended for isolated C# logic. The existing CI invokes it through `scripts/run_tests.sh`.
 
 GPU-backed generation, real model loading, and complete media inference are not proven by these unit tests. Keep ordinary unit tests independent of model weights and GPU hardware.
 

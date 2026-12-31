@@ -15,7 +15,8 @@ The recursive Git tree at the current Phase 02 review contains **566 tracked ent
 | `src/` | 339 | Main .NET application, browser assets, APIs, backends and built-in extensions |
 | `docs/` | 113 | Product, developer and feature documentation |
 | `.agents/` | 20 | Agent skills and project-specific agent material |
-| `launchtools/` | 30 | Cross-platform build, install, launch and test helpers |
+| `scripts/` | 28 | Centralized operational scripts, maintenance utilities and script tests |
+| `launchtools/` | 30 | Compatibility shims and non-script runtime assets (Dockerfiles, extension list and 7-Zip) |
 | `.github/` | 11 | GitHub workflows, templates and repository images |
 | `Desktop/` | 8 | Optional Avalonia/WebView desktop client |
 | `Tests/` | 5 | NUnit test project and test/support files |
@@ -109,7 +110,7 @@ These stores are independent of one another and have different lifecycle/backup 
 
 The test project currently contains four C# files: a shared `TestBase` base and test files for media, prompt handling and utilities. The visible fixtures cover deterministic logic such as media metadata/data-string handling, prompt splitting/joining, legacy prompt conversion, prompt-region tag removal and filename cleaning. This is not a comprehensive integration suite for real backend generation or media export.
 
-The test script is `launchtools/run_tests.sh`; it changes to the repository root, sources the Linux path helper and runs:
+The test script is `scripts/run_tests.sh`; it changes to the repository root, sources the Linux path helper and runs:
 
 ```bash
 dotnet test Tests/Tests.csproj --configuration Release
@@ -126,7 +127,7 @@ Two workflows exist:
   - Starts the application in CI-test mode.
   - Starts the application in CI-test-extension mode.
 - `.github/workflows/unit-tests.yml`
-  - Runs `bash ./launchtools/run_tests.sh`.
+  - Runs `bash ./scripts/run_tests.sh`.
 
 Both workflows use Ubuntu and `actions/setup-dotnet` with .NET 10.x. The YAML contains no explicit model-weight download step. CI boot-mode behavior should still be verified through actual workflow runs before claiming that every runtime path is independent of model downloads. No green CI result is claimed until an actual workflow run completes.
 
@@ -135,8 +136,8 @@ Both workflows use Ubuntu and `actions/setup-dotnet` with .NET 10.x. The YAML co
 The repository naming guard has an isolated Python regression suite covering clean trees, stale tracked paths, stale content, historical-manifest exemption, binary assets, UTF-8 BOM text, and BOM-marked UTF-16/UTF-32 text in both endiannesses. Run it before the full repository audit:
 
 ```bash
-python3 -m unittest discover -s launchtools/tests -v
-python3 launchtools/audit_repository_names.py
+python3 -m unittest discover -s scripts/tests -v
+python3 scripts/audit_repository_names.py
 ```
 
 These commands are suitable for source-level validation without running inference:
