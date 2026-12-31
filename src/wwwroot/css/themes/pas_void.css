@@ -814,3 +814,28 @@ body[data-theme="pas_void"] :is(
 ) {
     border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
+
+body[data-theme="pas_void"] :is(
+    .alert, .list-group, .list-group-item, .accordion-item, .accordion-button,
+    .progress, .progress-bar, .pagination .page-link, .table-responsive,
+    .offcanvas, .modal-dialog, .form-floating > .form-control,
+    .form-floating > .form-select, .input-group > .form-control,
+    .input-group > .form-select, .input-group > .btn
+) {
+    border-radius: var(--radius-md);
+}
+
+body[data-theme="pas_void"] .card > .card-header:first-child {
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+}
+
+body[data-theme="pas_void"] .card > .card-footer:last-child {
+    border-bottom-right-radius: var(--radius-lg);
+    border-bottom-left-radius: var(--radius-lg);
+}
+
+body[data-theme="pas_void"] .accordion-item:first-of-type,
+body[data-theme="pas_void"] .accordion-item:last-of-type {
+    border-radius: var(--radius-md);
+}

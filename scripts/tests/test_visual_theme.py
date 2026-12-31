@@ -210,5 +210,18 @@ class VisualThemeContractTests(unittest.TestCase):
         self.assertIn("border-color: color-mix(in srgb, var(--border-default) 72%, transparent)", self.theme)
 
 
+    def test_rounded_corner_policy_covers_utility_and_server_ui_components(self):
+        for selector in (
+            ".alert", ".list-group", ".list-group-item", ".accordion-item",
+            ".accordion-button", ".progress", ".progress-bar", ".pagination .page-link",
+            ".offcanvas", ".modal-dialog", ".form-floating > .form-control",
+            ".input-group > .btn", ".card > .card-header:first-child",
+            ".card > .card-footer:last-child",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+        self.assertNotIn("overflow: clip", self.theme)
+
+
 if __name__ == "__main__":
     unittest.main()
