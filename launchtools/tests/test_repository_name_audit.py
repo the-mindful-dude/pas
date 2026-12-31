@@ -198,8 +198,8 @@ class RepositoryNameAuditTests(unittest.TestCase):
             check=True,
         )
         index_info = (
-            f"100644 {versions[0]} 1\\tREADME.md\\n"
-            f"100644 {versions[1]} 2\\tREADME.md\\n"
+            f"100644 {versions[0]} 1\tREADME.md\n"
+            f"100644 {versions[1]} 2\tREADME.md\n"
         ).encode("ascii")
         subprocess.run(
             ["git", "update-index", "--index-info"],
@@ -212,7 +212,7 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertIn("unmerged Git index entry", output)
 
     def test_paths_with_tabs_and_newlines_are_parsed_safely(self) -> None:
-        self.add_tracked_file("docs/line\\nbreak\\tname.txt", "Current content.")
+        self.add_tracked_file("docs/line\nbreak\tname.txt", "Current content.")
         result, output = self.run_audit()
         self.assertEqual(0, result)
         self.assertIn("1 indexed files checked", output)
