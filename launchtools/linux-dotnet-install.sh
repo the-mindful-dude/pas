@@ -41,7 +41,7 @@ install_sdk_if_missing() {
     fi
 
     installed_sdks=$("$DOTNET" --list-sdks)
-    if ! grep -Eq "^$channel\\." <<< "$installed_sdks"; then
+    if ! grep -Eq "^${major}\\.0\\." <<< "$installed_sdks"; then
         echo ".NET SDK $channel installation could not be verified." >&2
         return 1
     fi
