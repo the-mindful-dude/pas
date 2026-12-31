@@ -28,6 +28,8 @@ class ScriptLayoutTests(unittest.TestCase):
             with self.subTest(entrypoint=name):
                 content=(ROOT/"launchtools"/name).read_text(encoding="utf-8")
                 self.assertIn("scripts",content)
+                if name.endswith(".sh"):
+                    self.assertNotIn("SCRIPT_DIR=",content)
 
     def test_scripts_readme_documents_measurement_and_tests(self):
         content=(ROOT/"scripts"/"README.md").read_text(encoding="utf-8")
