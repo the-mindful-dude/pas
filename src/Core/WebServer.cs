@@ -118,6 +118,7 @@ public class WebServer
     public void PreInit()
     {
         RegisteredThemes.Clear();
+        RegisterTheme(new("pas_void", "Void (Monochrome Dark)", ["css/themes/modern.css", "css/themes/pas_void.css"], true));
         RegisterTheme(new("modern_dark", "Modern Dark", ["css/themes/modern.css", "css/themes/modern_dark.css"], true));
         RegisterTheme(new("modern_light", "Modern Light", ["css/themes/modern.css", "css/themes/modern_light.css"], false));
         RegisterTheme(new("solarized", "Solarized Light", ["css/themes/modern.css", "css/themes/solarized.css"], false));
