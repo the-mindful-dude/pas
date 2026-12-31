@@ -95,9 +95,10 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Keep the theme system user-selectable, reusing the existing theme registration/selection mechanism where practical; selecting another installed theme must not require code or CSS edits.
 - [x] Normalize generation-workspace border radius, border weight, spacing, typography scale and control sizing through shared tokens.
 - [x] Restyle shared generation UI components before introducing page-specific overrides, using theme-scoped overrides that preserve existing generation markup and behavior.
-- [ ] Preserve all existing generation controls and workflows.
+- [ ] Preserve all existing generation controls and workflows. (Prompt, parameter-filter, batch, attachment and image-view hooks are now explicitly covered by source-contract checks; browser interaction verification remains pending.)
 - [x] Preserve keyboard focus visibility, contrast, semantic states and responsive behavior in the new Void theme.
 - [x] Map the Void semantic tokens onto the legacy CSS variables consumed by existing extension UI; extension-specific visual verification remains pending.
+- [x] Keep generation composer, batch, popover and image-view styles scoped beneath the Void generation tab; preserve existing markup IDs and event handlers.
 - [ ] Avoid CSS duplication, uncontrolled specificity and broad selectors that break unrelated pages.
 - [x] Document theme registration, semantic tokens, selector scoping and validation in docs/THEMING.md.
 - [ ] Add visual or smoke checks where existing CI/browser infrastructure supports them.

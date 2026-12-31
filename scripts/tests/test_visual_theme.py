@@ -12,6 +12,7 @@ class VisualThemeContractTests(unittest.TestCase):
         cls.layout = (ROOT / "src/Pages/Shared/_Layout.cshtml").read_text(encoding="utf-8-sig")
         cls.theme = (ROOT / "src/wwwroot/css/themes/pas_void.css").read_text(encoding="utf-8")
         cls.text2image = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
+        cls.generate_tab = (ROOT / "src/Pages/_Generate/GenerateTab.cshtml").read_text(encoding="utf-8-sig")
 
     def test_void_theme_is_registered_without_removing_existing_themes(self):
         self.assertIn('RegisterTheme(new("pas_void", "Void (Monochrome Dark)"', self.web_server)
@@ -145,6 +146,46 @@ class VisualThemeContractTests(unittest.TestCase):
         ):
             with self.subTest(primitive=primitive):
                 self.assertIn(primitive, self.theme)
+
+
+    def test_prompt_composer_and_parameter_sidebar_keep_existing_markup_and_receive_theme_styles(self):
+        for selector in (
+            ".input_filter_container", ".main_inputs_filter", ".clear_input_icon",
+            ".advanced_input_checkbox", ".current_image_wrapbox",
+            ".current_image_batch_core", ".batch-gear-button", ".sui_popover_model",
+            ".batchgear-toggler", ".alt_prompt_region", ".alt_prompt_textboxes",
+            ".alt_prompt_textbox", ".alt-text-tokencount-wrapper",
+            ".alt-prompt-buttons-wrapper", ".alt-prompt-generate-button",
+            ".alt-prompt-center-button", ".alt-interrupt", ".added-image-area",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+                self.assertIn(selector.lstrip("."), self.generate_tab)
+
+        for control_id in (
+            "main_inputs_filter", "advanced_options_checkbox", "current_image_batch",
+            "alt_prompt_textbox", "alt_negativeprompt_textbox", "alt_generate_button",
+            "alt_interrupt_button",
+        ):
+            with self.subTest(control_id=control_id):
+                self.assertIn(f'id="{control_id}"', self.generate_tab)
+
+        self.assertIn("doGenerateButton(event)", self.generate_tab)
+        self.assertIn("doInterrupt()", self.generate_tab)
+        self.assertIn("toggle_advanced()", self.generate_tab)
+
+    def test_generation_popovers_and_image_view_controls_use_semantic_surfaces(self):
+        for selector in (
+            ".sui_popover_model", ".sui_popover_model_button",
+            ".image_fullview_modal_background", ".image_compare_modal",
+            ".imageview_popup_modal_undertext", ".image_fullview_modal_close",
+            ".image_fullview_extra_buttons",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+                self.assertIn(selector.lstrip("."), self.generate_tab)
+        self.assertIn("prefers-reduced-motion: reduce", self.theme)
+        self.assertIn("@media (max-width: 760px)", self.theme)
 
 
 if __name__ == "__main__":

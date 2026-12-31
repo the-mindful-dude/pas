@@ -39,3 +39,9 @@ Run the theme contract tests without .NET, ComfyUI, Python model packages or GPU
 python3 -m unittest scripts.tests.test_visual_theme -v
 python3 -m unittest discover -s scripts/tests -v
 ```
+
+## Generation composer and output surfaces
+
+The Void theme also covers the existing generation parameter filter and advanced-options footer, image-batch controls, batch settings popover, prompt/negative-prompt composer, token counters, attachment previews, and full-view/compare controls. These rules are scoped beneath `body[data-theme="pas_void"] #Text2Image`; they do not replace inherited event handlers, IDs, tab markup, or generation layout. Keep these stable selectors as presentation hooks and check the corresponding Razor markup and JavaScript consumer before extending them.
+
+The contract tests load both `Text2Image.cshtml` and `_Generate/GenerateTab.cshtml` to guard the existing prompt, filter, batch, and modal hooks while checking their theme coverage.

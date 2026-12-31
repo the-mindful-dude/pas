@@ -265,3 +265,7 @@ The Void theme maps inherited backend lifecycle classes and status-bar/toast var
 ### Extension tab styling contract
 
 The generation page exposes extension-owned tab headers inside `#toptablist` and extension tab bodies inside the shared `.tab-content` container. The Void theme styles the host tab list as a horizontally scrollable, non-wrapping navigation row, so extension tabs remain reachable on narrow viewports without compressing or hiding their labels. Active, hover and keyboard-focus states are shared with built-in tabs. Extension tab panes inherit the semantic token layer and must use the existing tab IDs/Bootstrap contracts; extensions should not replace the host tab container or inject global color overrides. Use the `studio-*` primitives for extension-owned page sections and scope any unavoidable component-specific rules beneath the extension's own root element.
+
+### Generation composer, batch and output surfaces
+
+The Void theme styles the existing parameter filter and advanced-options footer, prompt/negative-prompt composer, token counters, attachment previews, batch controls and settings popover, and image full-view/compare surfaces. These styles are scoped to the generation tab and preserve the Razor IDs, event-handler attributes, tab contracts and JavaScript-owned behavior. Contract tests inspect the GenerateTab partial alongside the host page so visual changes cannot silently drift away from the actual markup hooks.

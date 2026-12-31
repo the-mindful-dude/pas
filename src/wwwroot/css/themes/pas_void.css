@@ -663,3 +663,108 @@ body[data-theme="pas_void"] .tab-content > .tab-pane {
         font-size: var(--font-size-caption);
     }
 }
+
+
+/* Generation composition surfaces: prompt entry, parameter filtering and output navigation. */
+body[data-theme="pas_void"] #Text2Image .input_filter_container {
+    display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2);
+    background: var(--surface-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+body[data-theme="pas_void"] #Text2Image .main_inputs_filter {
+    min-width: 0; width: 100%; background: transparent; border: 0; box-shadow: none;
+}
+body[data-theme="pas_void"] #Text2Image .main_inputs_filter:focus { outline: none; box-shadow: none; }
+body[data-theme="pas_void"] #Text2Image .clear_input_icon,
+body[data-theme="pas_void"] #Text2Image .batch-gear-button,
+body[data-theme="pas_void"] #Text2Image .text_button {
+    color: var(--content-secondary); transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+body[data-theme="pas_void"] #Text2Image .clear_input_icon:hover,
+body[data-theme="pas_void"] #Text2Image .batch-gear-button:hover,
+body[data-theme="pas_void"] #Text2Image .text_button:hover { color: var(--content-strong); }
+body[data-theme="pas_void"] #Text2Image .advanced_input_checkbox {
+    padding: var(--space-2) var(--space-3); color: var(--content-secondary);
+    border-top: 1px solid var(--border-subtle); background: var(--surface-primary);
+}
+body[data-theme="pas_void"] #Text2Image .advanced_input_checkbox input,
+body[data-theme="pas_void"] #Text2Image .batchgear-toggler input { accent-color: var(--content-strong); }
+body[data-theme="pas_void"] #Text2Image .current_image_wrapbox,
+body[data-theme="pas_void"] #Text2Image .current_image_batch { min-width: 0; background: var(--surface-canvas); }
+body[data-theme="pas_void"] #Text2Image .current_image_batch_core,
+body[data-theme="pas_void"] #Text2Image .browser_container { scrollbar-color: var(--scrollbar) transparent; scrollbar-width: thin; }
+body[data-theme="pas_void"] #Text2Image .batch-gear-button {
+    display: grid; place-items: center; width: 2rem; height: 2rem;
+    border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+    background: var(--surface-secondary); cursor: pointer;
+}
+body[data-theme="pas_void"] #Text2Image .sui_popover_model {
+    color: var(--content-primary); background: var(--surface-overlay); border: 1px solid var(--border-default);
+    border-radius: var(--radius-md); box-shadow: 0 12px 32px rgb(0 0 0 / 36%);
+}
+body[data-theme="pas_void"] #Text2Image .batchgear-toggler { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+body[data-theme="pas_void"] #Text2Image .batchgear-toggler:last-child { border-bottom: 0; }
+body[data-theme="pas_void"] #Text2Image .sui_popover_model_button {
+    padding: var(--space-2) var(--space-3); color: var(--content-secondary); border-radius: var(--radius-sm);
+    cursor: pointer; transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+body[data-theme="pas_void"] #Text2Image .sui_popover_model_button:hover { color: var(--content-strong); background: var(--surface-hover); }
+body[data-theme="pas_void"] #Text2Image .alt_prompt_region {
+    color: var(--content-primary); background: var(--surface-primary); border-top: 1px solid var(--border-default);
+}
+body[data-theme="pas_void"] #Text2Image .alt_prompt_extra_area { border-bottom: 1px solid var(--border-subtle); }
+body[data-theme="pas_void"] #Text2Image .alt_prompt_main_line { gap: var(--space-2); }
+body[data-theme="pas_void"] #Text2Image .alt_prompt_textboxes { min-width: 0; }
+body[data-theme="pas_void"] #Text2Image .alt_prompt_textbox {
+    width: 100%; color: var(--content-primary); background: var(--surface-secondary); resize: vertical;
+}
+body[data-theme="pas_void"] #Text2Image .alt_prompt_textbox:focus { border-color: var(--focus-ring); }
+body[data-theme="pas_void"] #Text2Image .alt_prompt_textbox::placeholder { color: var(--content-muted); }
+body[data-theme="pas_void"] #Text2Image .alt-text-tokencount-wrapper,
+body[data-theme="pas_void"] #Text2Image .auto-input-prompt-tokencount {
+    color: var(--content-muted); font-size: var(--font-size-caption); font-variant-numeric: tabular-nums;
+}
+body[data-theme="pas_void"] #Text2Image .alt-prompt-buttons-wrapper { display: flex; align-items: center; gap: var(--space-1); }
+body[data-theme="pas_void"] #Text2Image .alt-prompt-buttons { min-height: var(--control-height); border-radius: var(--radius-sm); }
+body[data-theme="pas_void"] #Text2Image .alt-prompt-generate-button {
+    color: var(--emphasis-text); background: var(--emphasis); border-color: var(--emphasis); font-weight: 650;
+}
+body[data-theme="pas_void"] #Text2Image .alt-prompt-generate-button:hover {
+    color: var(--emphasis-text); background: var(--content-strong); border-color: var(--content-strong);
+}
+body[data-theme="pas_void"] #Text2Image .alt-prompt-center-button,
+body[data-theme="pas_void"] #Text2Image .alt-interrupt {
+    color: var(--content-secondary); background: var(--surface-tertiary); border: 1px solid var(--border-default);
+}
+body[data-theme="pas_void"] #Text2Image .alt-prompt-center-button:hover,
+body[data-theme="pas_void"] #Text2Image .alt-interrupt:hover {
+    color: var(--content-strong); background: var(--surface-hover); border-color: var(--border-strong);
+}
+body[data-theme="pas_void"] #Text2Image .added-image-area img,
+body[data-theme="pas_void"] #Text2Image .added-image-area video {
+    border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+}
+body[data-theme="pas_void"] #Text2Image .image_fullview_modal_background,
+body[data-theme="pas_void"] #Text2Image .image_compare_modal { background: rgb(9 9 11 / 94%); }
+body[data-theme="pas_void"] #Text2Image .imageview_popup_modal_undertext,
+body[data-theme="pas_void"] #Text2Image .image_fullview_modal_close {
+    color: var(--content-primary); background: var(--surface-overlay); border-color: var(--border-default);
+}
+body[data-theme="pas_void"] #Text2Image .image_fullview_extra_buttons {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2);
+}
+body[data-theme="pas_void"] #Text2Image .image_fullview_extra_buttons .basic-button {
+    color: var(--content-primary); background: var(--surface-secondary); border: 1px solid var(--border-default);
+}
+body[data-theme="pas_void"] #Text2Image .image_fullview_extra_buttons .basic-button:hover {
+    background: var(--surface-hover); border-color: var(--border-strong);
+}
+body[data-theme="pas_void"] #Text2Image :is(
+    .input_filter_container, .alt_prompt_region, .batch-gear-button, .sui_popover_model, .image_fullview_extra_buttons
+) :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 760px) {
+    body[data-theme="pas_void"] #Text2Image .alt_prompt_main_line { gap: var(--space-1); }
+    body[data-theme="pas_void"] #Text2Image .alt_prompt_textboxes { flex-basis: 100%; order: 2; }
+    body[data-theme="pas_void"] #Text2Image .alt-prompt-buttons-wrapper { order: 3; }
+    body[data-theme="pas_void"] #Text2Image .alt_prompt_textbox { min-height: 3rem; }
+    body[data-theme="pas_void"] #Text2Image .image_fullview_extra_buttons { padding: var(--space-2); }
+}
