@@ -115,19 +115,20 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Define Project, Scene, Shot, Asset and Generation History domain entities/value objects.
-- [ ] Define stable identifiers and ownership rules.
-- [ ] Define whether/how assets may be reused across scenes and shots while retaining project ownership.
-- [ ] Define lifecycle states and validation rules for projects, scenes, shots and generation records.
-- [ ] Define ordering semantics for scenes and shots.
-- [ ] Define relationships between shots, prompts/settings, generation jobs and output assets without backend-specific types in the domain.
-- [ ] Define application use cases and contracts for creating, reading, updating, archiving and organizing production data.
-- [ ] Define the boundary between domain/application logic and persistence adapters.
-- [ ] Define the boundary between generation orchestration and the existing backend adapter.
-- [ ] Define error/result conventions, cancellation behavior and concurrency expectations for long-running jobs.
-- [ ] Reuse existing framework conventions where appropriate and document deviations.
-- [ ] Add focused unit tests for domain invariants and validation.
-- [ ] Update architecture documentation and dependency diagrams.
+- [x] Define Project, Scene, Shot, Asset and Generation History domain entities/value objects.
+- [x] Define stable typed identifiers and explicit project/scene/shot ownership rules.
+- [x] Define project-scoped asset reuse through shot-to-asset links without duplicating asset ownership.
+- [x] Define project, scene, shot and generation-job lifecycle states and transition validation.
+- [x] Define contiguous zero-based ordering semantics for scenes, shots and shot asset links.
+- [x] Define relationships between shot prompts/settings, generation jobs and output assets without backend-specific types in the domain.
+- [x] Define application use cases and contracts for creating, reading, updating, archiving and organizing production data.
+- [x] Define the repository/persistence boundary with atomic expected-version saves and a concurrency-conflict contract.
+- [x] Define the generation-dispatch port separately from backend protocol and process adapters.
+- [x] Define stable domain/application error codes, cancellation-token propagation and optimistic-concurrency expectations.
+- [x] Reuse .NET TimeProvider, Task and CancellationToken conventions; document aggregate and adapter boundaries.
+- [x] Add isolated NUnit tests for domain invariants, lifecycle transitions, ownership and application use cases.
+- [x] Update architecture documentation and dependency diagrams.
+- [ ] Execute the new NUnit tests and full .NET build in a usable checkout/CI run before closing this phase.
 
 **Exit criteria:** Domain types contain no HTTP, UI, database or ComfyUI implementation details; ownership and aggregate boundaries are explicit; application contracts are testable without GPU/model dependencies; multiple independent projects are supported by the model.
 

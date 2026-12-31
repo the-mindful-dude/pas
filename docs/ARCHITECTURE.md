@@ -128,16 +128,9 @@ The product direction is a local-first AI media production studio. The existing 
 
 ### 6.1 Production domain
 
-As production features are introduced, keep their domain concepts explicit and separate:
+The initial production domain baseline is implemented in `src/Production/Domain` and the application ports/use cases in `src/Production/Application`. `ProductionProject` owns its ordered scenes, project-scoped asset catalog and generation history; each scene owns ordered shots. Typed GUID IDs, lifecycle validation, asset reuse links, backend-neutral generation snapshots and repository/dispatcher ports are in place. Persistence, API endpoints, backend dispatch implementation, timelines/exports and production UI remain future work.
 
-- **Projects:** project identity, settings, and lifecycle.
-- **Scenes:** narrative or structural units within a project.
-- **Shots:** individual visual/audio production units, with duration and creative direction.
-- **Assets:** generated or imported source media, metadata, versions, and provenance.
-- **Generation history/jobs:** generation and processing operations associated with projects, scenes and shots, including state, progress, cancellation, errors and output provenance.
-- **Timelines/exports:** ordered media composition and final output configuration.
-
-Do not implement all these responsibilities in one project manager or one database record. Introduce only the concepts needed by an agreed feature and define ownership before implementation.
+Do not implement these responsibilities in one project manager or one database record. Keep the aggregate root responsible for ownership and invariant enforcement. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the implemented model and its explicit boundaries.
 
 ### 6.2 Application orchestration
 
@@ -241,7 +234,7 @@ The complete content/configuration audit and migration allowlist are recorded in
 
 ## Shared visual theme system
 
-The web layer retains WebServer.RegisteredThemes as the source of truth for built-in and extension-provided themes. The shared Razor layout resolves a valid request override first, then the existing sui_theme_id cookie, and finally the built-in pas_void theme. It exposes the resolved theme ID and light/dark mode on the body element so theme-specific styles can be scoped without replacing the existing theme loader.
+The web layer retains WebServer.RegisteredThemes as the source of truth for built-in and extension-provided themes. The shared Razor layout resolves a valid request override first, then the existing sui_theme_id cookie, and finally the built-in pas_void theme. It exposes the resolved theme ID on both the document root and body, plus light/dark mode on the body, so theme-specific tokens and component styles can be scoped without replacing the existing theme loader.
 
 The Void theme is registered alongside all inherited themes and loads after the shared modern generation stylesheet. Its semantic surface, content, border, focus, status, spacing, radius, elevation and motion tokens map to the legacy CSS variables used by existing generation pages and extension UI. This compatibility mapping is transitional: new shared styles should consume semantic tokens, while existing theme-specific stylesheets remain independently selectable. See docs/THEMING.md for the registration and authoring contract.
 
@@ -284,3 +277,36 @@ The Void stylesheet supplies Bootstrap-compatible radius and border custom prope
 ### Theme isolation boundary
 
 The selected theme ID is emitted on the document root. Void semantic and Bootstrap compatibility tokens are scoped to `html[data-theme="pas_void"]`; the reusable `studio-*` layout primitives are scoped to the matching body theme. This avoids leaking the default theme's colors, borders or rounded geometry into alternate registered themes.
+
+
+## Production domain and application contracts
+
+The first production domain baseline is implemented under `src/Production/`. It is independent of Razor, HTTP, persistence implementations, ComfyUI classes, and model runtimes.
+
+```text
+Razor / API endpoints (future adapters)
+             |
+             v
+Production application services
+      |                 |
+      v                 v
+Project repository   Generation dispatcher
+      |                 |
+      v                 v
+Persistence adapter  Backend-specific adapters
+      |
+      v
+ProductionProject aggregate
+  |       |       |       |
+Scenes  Assets  Jobs   Scene shots
+```
+
+`ProductionProject` is the aggregate root. It owns ordered scenes, project-scoped assets and generation history; each scene owns ordered shots. Aggregate child mutation is routed through the project root so project ownership, archive rules and timestamps are enforced in one place. Asset links reference project-owned assets by ID, allowing the same asset to be reused by multiple shots without duplicating ownership or storage records.
+
+Identifiers are strongly typed GUID value types. Ordering is zero-based and contiguous after moves. Projects, scenes, shots and generation jobs have explicit lifecycle states and validated transitions. A project cannot be archived while jobs are queued or running; archiving cascades to its scenes and shots. Generation completion requires output asset IDs already registered in that same project.
+
+Application ports live in `Studio.Production.Application`. `IProductionProjectRepository` defines aggregate reads, creation and optimistic-concurrency saves; adapters must apply `expectedVersion` atomically and raise `ProductionConcurrencyException` on stale writes. `IProductionGenerationDispatcher` accepts a backend-neutral request and returns an opaque dispatch reference. Engine protocols, node graphs, HTTP clients and process management belong in adapter implementations, not the domain.
+
+Domain invariant failures expose stable `ProductionDomainException.Code` values. Application-level not-found and orchestration failures use `ProductionApplicationException.Code`; persistence conflicts have a dedicated concurrency exception. Async application and adapter contracts accept and forward `CancellationToken`. The project service uses .NET `TimeProvider` for deterministic timestamps and testability.
+
+These contracts are the model/application baseline, not a claim that durable storage, HTTP endpoints, a generation dispatcher implementation or production UI already exist. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the complete ownership, lifecycle and adapter contract.

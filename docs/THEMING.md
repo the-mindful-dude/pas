@@ -60,3 +60,6 @@ Void defines Bootstrap-compatible radius and border variables in addition to the
 ## Theme isolation
 
 Semantic and Bootstrap compatibility variables are declared on `html[data-theme="pas_void"]`, with the selected theme ID emitted on the document root by the shared layout. This prevents Void's radius, border, surface and color variables from overriding other registered themes. Production `studio-*` layout primitives are likewise scoped to the Void body theme. When adding another theme, define its tokens on its own root selector rather than relying on global defaults.
+
+
+The shared layout emits the selected theme ID on both the document root and body. Void semantic and Bootstrap tokens are scoped to `html[data-theme="pas_void"]`; shared Void layout primitives and component styles are scoped to the matching body theme. This prevents the default theme from leaking into other registered themes.

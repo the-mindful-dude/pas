@@ -28,7 +28,7 @@ PAS is in its foundation and planning phase.
 | Generation integration | Existing backend and extension architecture, including ComfyUI |
 | Desktop | Optional Avalonia native shell that embeds the web UI |
 | Automated checks | Existing GitHub Actions build/check and NUnit workflows |
-| PAS production workflows | Roadmap; not yet implemented as a complete production system |
+| PAS production workflows | Initial project/scene/shot/asset/job domain contracts implemented; persistence, API and UI remain in the roadmap |
 | Local installation | Deferred until the project owner is ready to download runtime dependencies |
 
 The repository does not include model weights. Running the AI generation stack may require substantial downloads for Python packages, PyTorch, backend code, and models. Those downloads are separate from source-code development and GitHub Actions validation.
@@ -43,7 +43,7 @@ PAS currently uses a **modular monolithic architecture**, not microservices:
 4. **Execution:** External or managed backends such as ComfyUI perform model execution using Python and their own dependencies.
 5. **Desktop shell:** The optional Avalonia application embeds the web interface in a native window. It is a client shell, not a separate generation engine.
 
-See [scripts/README.md](scripts/README.md) for the script catalogue and usage instructions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure, module boundaries, and intended evolution. See [docs/THEMING.md](docs/THEMING.md) for the theme registration and semantic token contract. See [Installation Footprint](docs/INSTALLATION_FOOTPRINT.md) for the distinction between the PAS server, optional ComfyUI execution stack, model storage, and potential dependency reductions.
+See [scripts/README.md](scripts/README.md) for the script catalogue and usage instructions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure and module boundaries, and [docs/PRODUCTION_DOMAIN.md](docs/PRODUCTION_DOMAIN.md) for the initial project/scene/shot/asset/generation domain contracts. See [docs/THEMING.md](docs/THEMING.md) for the theme registration and semantic token contract. See [Installation Footprint](docs/INSTALLATION_FOOTPRINT.md) for the distinction between the PAS server, optional ComfyUI execution stack, model storage, and potential dependency reductions.
 
 ## Development
 
