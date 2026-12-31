@@ -33,10 +33,10 @@ def tracked_entries() -> list[tuple[str, str, int]]:
         stdout=subprocess.PIPE,
     )
     entries: list[tuple[str, str, int]] = []
-    for record in result.stdout.split(b"\0"):
+    for record in result.stdout.split(b"\\0"):
         if not record:
             continue
-        metadata, raw_path = record.split(b"\t", 1)
+        metadata, raw_path = record.split(b"\\t", 1)
         _mode, object_id, stage = metadata.split()
         entries.append((raw_path.decode("utf-8"), object_id.decode("ascii"), int(stage)))
     return entries
@@ -50,7 +50,7 @@ def read_index_blobs(entries: list[tuple[str, str, int]]) -> list[tuple[str, byt
     result = subprocess.run(
         ["git", "cat-file", "--batch"],
         cwd=ROOT,
-        input=("".join(f"{object_id}\n" for object_id in object_ids)).encode("ascii"),
+        input=("".join(f"{object_id}\\n" for object_id in object_ids)).encode("ascii"),
         check=True,
         stdout=subprocess.PIPE,
     )
@@ -60,7 +60,7 @@ def read_index_blobs(entries: list[tuple[str, str, int]]) -> list[tuple[str, byt
     for path, object_id, stage in entries:
         if stage != 0:
             continue
-        header_end = output.find(b"\n", offset)
+        header_end = output.find(b"\\n", offset)
         if header_end < 0:
             raise RuntimeError(f"truncated git cat-file header for {path}")
         header = output[offset:header_end].split()
@@ -69,7 +69,7 @@ def read_index_blobs(entries: list[tuple[str, str, int]]) -> list[tuple[str, byt
         size = int(header[2])
         content_start = header_end + 1
         content_end = content_start + size
-        if content_end >= len(output) or output[content_end:content_end + 1] != b"\n":
+        if content_end >= len(output) or output[content_end:content_end + 1] != b"\\n":
             raise RuntimeError(f"truncated Git blob for {path}")
         blobs.append((path, output[content_start:content_end]))
         offset = content_end + 1
@@ -91,7 +91,7 @@ def decode_text(data: bytes) -> str | None:
             except UnicodeDecodeError:
                 return None
 
-    if b"\0" in data:
+    if b"\\0" in data:
         return None
     try:
         return data.decode("utf-8")
