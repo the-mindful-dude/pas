@@ -41,7 +41,7 @@ if errorlevel 1 (
     winget install Microsoft.DotNet.SDK.10 --accept-source-agreements --accept-package-agreements
     if errorlevel 1 (
         del "%tempfile%" >nul 2>&1
-        echo .NET 8 SDK installation failed. Install the .NET 8 SDK manually and retry.
+        echo .NET 10 SDK installation failed. Install the .NET 10 SDK manually and retry.
         pause
         exit /b 1
     )
@@ -51,7 +51,7 @@ dotnet --list-sdks > "%tempfile%" 2>nul
 findstr /r /c:"^8\.0\." "%tempfile%" >nul
 if errorlevel 1 (
     del "%tempfile%" >nul 2>&1
-    echo .NET 8 SDK is still unavailable. Restart the terminal after installing it, then retry.
+    echo .NET 10 SDK is still unavailable. Restart the terminal after installing it, then retry.
     pause
     exit /b 1
 )
