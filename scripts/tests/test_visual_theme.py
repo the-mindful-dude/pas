@@ -25,6 +25,25 @@ class VisualThemeContractTests(unittest.TestCase):
         self.assertIn('data-theme="@theme.ID"', self.layout)
         self.assertIn('theme.CSSPaths', self.layout)
 
+    def test_theme_override_and_cookie_keep_their_precedence(self):
+        default_position = self.layout.index('string themeId = "pas_void";')
+        override_position = self.layout.index('ViewData["theme_override"]')
+        cookie_position = self.layout.index('TryGetValue("sui_theme_id"')
+        self.assertLess(default_position, override_position)
+        self.assertLess(override_position, cookie_position)
+        self.assertIn('data-color-scheme="@(theme.IsDark ? "dark" : "light")"', self.layout)
+
+    def test_every_existing_builtin_theme_remains_registered(self):
+        theme_ids = (
+            "modern_dark", "modern_light", "solarized", "dark_dreams",
+            "gravity_blue", "cyber_swarm", "punked", "eyesear_white",
+            "swarmpunk", "beweish", "ctp_mocha", "ctp_macchiato",
+            "ctp_frappe", "ctp_latte",
+        )
+        for theme_id in theme_ids:
+            with self.subTest(theme_id=theme_id):
+                self.assertIn(f'RegisterTheme(new("{theme_id}"', self.web_server)
+
     def test_theme_exposes_semantic_tokens_and_maps_legacy_contract(self):
         for token in (
             "--surface-canvas", "--surface-primary", "--surface-secondary",
