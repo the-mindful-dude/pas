@@ -47,6 +47,15 @@ class VisualThemeContractTests(unittest.TestCase):
             with self.subTest(selector=selector):
                 self.assertIn(selector, self.theme)
 
+    def test_reusable_layout_primitives_cover_pages_panels_forms_and_toolbars(self):
+        for primitive in (
+            ".studio-page", ".studio-page-header", ".studio-toolbar",
+            ".studio-panel", ".studio-form-grid", ".studio-responsive-grid",
+            ".studio-form-field", ".studio-inline-actions",
+        ):
+            with self.subTest(primitive=primitive):
+                self.assertIn(primitive, self.theme)
+
 
 if __name__ == "__main__":
     unittest.main()
