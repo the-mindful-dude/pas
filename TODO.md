@@ -59,6 +59,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Update test namespace/base class and assembly identity, and neutralize the optional desktop assembly/title/product metadata.
 - [x] Update the solution build workflow and NUnit test commands.
 - [x] Update launch/build/install scripts, README, agent instructions, roadmap and architecture documentation.
+- [x] Correct Linux and Windows bootstrap installers to clone the maintained PAS `dev` branch, validate prerequisites and guard existing install directories; add installer regression coverage.
 - [ ] Run the post-migration stale-reference audit against a complete checkout and review any remaining hits against the compatibility allowlist.
 - [x] Add `launchtools/audit_repository_names.py` with a narrowly scoped historical-manifest allowlist and wire it into CI/test execution.
 - [x] Add isolated Python regression tests for clean trees, stale paths/content, historical-manifest exemptions, binary assets, BOM-marked Unicode text, tracked symlinks, staged-index content, missing worktree files, unmerged index entries and large streamed blobs; wire them into the build workflow.
