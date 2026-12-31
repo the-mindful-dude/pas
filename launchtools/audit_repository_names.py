@@ -42,61 +42,106 @@ def tracked_entries() -> list[tuple[str, str, int]]:
     return entries
 
 
-def read_index_blobs(entries: list[tuple[str, str, int]]) -> list[tuple[str, bytes]]:
-    """Read exact indexed Git blobs in one process, without following worktree symlinks."""
+def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
+    """Scan indexed blobs incrementally so large media files do not exhaust memory."""
     object_ids = [object_id for _path, object_id, stage in entries if stage == 0]
     if not object_ids:
         return []
-    result = subprocess.run(
+
+    process = subprocess.Popen(
         ["git", "cat-file", "--batch"],
         cwd=ROOT,
-        input=("".join(f"{object_id}\\n" for object_id in object_ids)).encode("ascii"),
-        check=True,
+        stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
     )
-    output = result.stdout
-    offset = 0
-    blobs: list[tuple[str, bytes]] = []
+    assert process.stdin is not None
+    assert process.stdout is not None
+    assert process.stderr is not None
+    try:
+        process.stdin.write(("".join(f"{object_id}\\n" for object_id in object_ids)).encode("ascii"))
+        process.stdin.close()
+    except BrokenPipeError:
+        process.wait()
+        raise RuntimeError("git cat-file terminated before accepting the index object list")
+
+    failures: list[str] = []
+    tokens = tuple(token for token in RETIRED_REFERENCES)
+    tail_length = max(map(len, tokens)) - 1
+
     for path, object_id, stage in entries:
         if stage != 0:
             continue
-        header_end = output.find(b"\\n", offset)
-        if header_end < 0:
-            raise RuntimeError(f"truncated git cat-file header for {path}")
-        header = output[offset:header_end].split()
-        if len(header) != 3 or header[0].decode("ascii") != object_id or header[1] != b"blob":
+        header = process.stdout.readline()
+        fields = header.rstrip(b"\\n").split()
+        if len(fields) != 3 or fields[0].decode("ascii") != object_id or fields[1] != b"blob":
             raise RuntimeError(f"unexpected Git object returned for {path}")
-        size = int(header[2])
-        content_start = header_end + 1
-        content_end = content_start + size
-        if content_end >= len(output) or output[content_end:content_end + 1] != b"\\n":
+        remaining = int(fields[2])
+
+        prefix_size = min(4, remaining)
+        prefix = process.stdout.read(prefix_size)
+        if len(prefix) != prefix_size:
             raise RuntimeError(f"truncated Git blob for {path}")
-        blobs.append((path, output[content_start:content_end]))
-        offset = content_end + 1
-    return blobs
 
+        encoding = "utf-8"
+        skip = 0
+        if prefix.startswith(bytes.fromhex("fffe0000")):
+            encoding, skip = "utf-32-le", 4
+        elif prefix.startswith(bytes.fromhex("0000feff")):
+            encoding, skip = "utf-32-be", 4
+        elif prefix.startswith(bytes.fromhex("fffe")):
+            encoding, skip = "utf-16-le", 2
+        elif prefix.startswith(bytes.fromhex("feff")):
+            encoding, skip = "utf-16-be", 2
+        elif prefix.startswith(bytes.fromhex("efbbbf")):
+            encoding, skip = "utf-8", 3
+        elif b"\\0" in prefix:
+            skip = prefix_size
 
-def decode_text(data: bytes) -> str | None:
-    """Decode supported text encodings while leaving binary assets untouched."""
-    for marker, encoding in (
-        (bytes.fromhex("fffe0000"), "utf-32"),
-        (bytes.fromhex("0000feff"), "utf-32"),
-        (bytes.fromhex("fffe"), "utf-16"),
-        (bytes.fromhex("feff"), "utf-16"),
-        (bytes.fromhex("efbbbf"), "utf-8-sig"),
-    ):
-        if data.startswith(marker):
+        decoder = None
+        if skip != prefix_size:
+            import codecs
+            decoder = codecs.getincrementaldecoder(encoding)(errors="strict")
+
+        found: set[str] = set()
+        tail = ""
+        invalid_text = False
+
+        def inspect_chunk(chunk: bytes, final: bool = False) -> None:
+            nonlocal tail, invalid_text
+            if decoder is None or invalid_text:
+                return
             try:
-                return data.decode(encoding)
+                decoded = decoder.decode(chunk, final=final)
             except UnicodeDecodeError:
-                return None
+                invalid_text = True
+                return
+            window = tail + decoded
+            for token in tokens:
+                if token in window:
+                    found.add(token)
+            tail = window[-tail_length:] if tail_length else ""
 
-    if b"\\0" in data:
-        return None
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
+        inspect_chunk(prefix[skip:])
+        remaining -= prefix_size
+        while remaining:
+            chunk = process.stdout.read(min(65536, remaining))
+            if not chunk:
+                raise RuntimeError(f"truncated Git blob for {path}")
+            inspect_chunk(chunk)
+            remaining -= len(chunk)
+        inspect_chunk(b"", final=True)
+
+        if process.stdout.read(1) != b"\\n":
+            raise RuntimeError(f"missing Git blob separator after {path}")
+        if path not in HISTORICAL_ALLOWLIST:
+            failures.extend(f"{path}: stale reference {token!r}" for token in found)
+
+    stderr = process.stderr.read()
+    return_code = process.wait()
+    if return_code:
+        raise RuntimeError(f"git cat-file failed: {stderr.decode('utf-8', errors='replace')}")
+    return failures
 
 
 def main() -> int:
@@ -114,20 +159,10 @@ def main() -> int:
                 failures.append(f"retired tracked path: {path}")
 
     try:
-        blobs = read_index_blobs(entries)
+        failures.extend(scan_index_blobs(entries))
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         print(f"Repository naming audit could not read Git index: {error}")
         return 2
-
-    for relative_path, data in blobs:
-        if relative_path in HISTORICAL_ALLOWLIST:
-            continue
-        content = decode_text(data)
-        if content is None:
-            continue
-        for retired in RETIRED_REFERENCES:
-            if retired in content:
-                failures.append(f"{relative_path}: stale reference {retired!r}")
 
     if failures:
         print("Repository naming audit failed:")
