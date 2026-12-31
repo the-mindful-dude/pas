@@ -35,10 +35,10 @@ if errorlevel 1 (
 
 set "tempfile=%TEMP%\pas_dotnet_sdklist_%RANDOM%.tmp"
 dotnet --list-sdks > "%tempfile%" 2>nul
-findstr /r /c:"^8\.0\." "%tempfile%" >nul
+findstr /r /c:"^10\.0\." "%tempfile%" >nul
 if errorlevel 1 (
-    echo .NET 8 SDK is not installed. Installing it with WinGet...
-    winget install Microsoft.DotNet.SDK.8 --accept-source-agreements --accept-package-agreements
+    echo .NET 10 SDK is not installed. Installing it with WinGet...
+    winget install Microsoft.DotNet.SDK.10 --accept-source-agreements --accept-package-agreements
     if errorlevel 1 (
         del "%tempfile%" >nul 2>&1
         echo .NET 8 SDK installation failed. Install the .NET 8 SDK manually and retry.
