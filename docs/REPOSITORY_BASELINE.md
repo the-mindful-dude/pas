@@ -130,6 +130,13 @@ Both workflows currently use Ubuntu and `actions/setup-dotnet` with .NET 8.x. Th
 
 ### Lightweight validation
 
+The repository naming guard has an isolated Python regression suite covering clean trees, stale tracked paths, stale content, the historical-manifest exemption and binary-file handling. Run it before the full repository audit:
+
+```bash
+python3 -m unittest discover -s launchtools/tests -v
+python3 launchtools/audit_repository_names.py
+```
+
 These commands are suitable for source-level validation without running inference:
 
 ```bash
