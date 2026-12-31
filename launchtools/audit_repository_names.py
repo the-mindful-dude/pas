@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,14 +24,56 @@ RETIRED_REFERENCES = (
 )
 
 
-def tracked_paths() -> list[str]:
+def tracked_entries() -> list[tuple[str, str, int]]:
+    """Return paths and object IDs from the Git index, including staged content."""
     result = subprocess.run(
-        ["git", "ls-files", "-z"],
+        ["git", "ls-files", "--stage", "-z"],
         cwd=ROOT,
         check=True,
         stdout=subprocess.PIPE,
     )
-    return [path.decode("utf-8") for path in result.stdout.split(b"\0") if path]
+    entries: list[tuple[str, str, int]] = []
+    for record in result.stdout.split(b"\\0"):
+        if not record:
+            continue
+        metadata, raw_path = record.split(b"\\t", 1)
+        _mode, object_id, stage = metadata.split()
+        entries.append((raw_path.decode("utf-8"), object_id.decode("ascii"), int(stage)))
+    return entries
+
+
+def read_index_blobs(entries: list[tuple[str, str, int]]) -> list[tuple[str, bytes]]:
+    """Read exact indexed Git blobs in one process, without following worktree symlinks."""
+    object_ids = [object_id for _path, object_id, stage in entries if stage == 0]
+    if not object_ids:
+        return []
+    result = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        cwd=ROOT,
+        input=("".join(f"{object_id}\\n" for object_id in object_ids)).encode("ascii"),
+        check=True,
+        stdout=subprocess.PIPE,
+    )
+    output = result.stdout
+    offset = 0
+    blobs: list[tuple[str, bytes]] = []
+    for path, object_id, stage in entries:
+        if stage != 0:
+            continue
+        header_end = output.find(b"\\n", offset)
+        if header_end < 0:
+            raise RuntimeError(f"truncated git cat-file header for {path}")
+        header = output[offset:header_end].split()
+        if len(header) != 3 or header[0].decode("ascii") != object_id or header[1] != b"blob":
+            raise RuntimeError(f"unexpected Git object returned for {path}")
+        size = int(header[2])
+        content_start = header_end + 1
+        content_end = content_start + size
+        if content_end >= len(output) or output[content_end:content_end + 1] != b"\\n":
+            raise RuntimeError(f"truncated Git blob for {path}")
+        blobs.append((path, output[content_start:content_end]))
+        offset = content_end + 1
+    return blobs
 
 
 def decode_text(data: bytes) -> str | None:
@@ -50,7 +91,7 @@ def decode_text(data: bytes) -> str | None:
             except UnicodeDecodeError:
                 return None
 
-    if b"\0" in data:
+    if b"\\0" in data:
         return None
     try:
         return data.decode("utf-8")
@@ -58,32 +99,28 @@ def decode_text(data: bytes) -> str | None:
         return None
 
 
-def read_tracked_content(file_path: Path) -> bytes:
-    """Read the tracked object represented by a worktree path without following symlinks."""
-    if file_path.is_symlink():
-        # Git stores a symlink's target as the blob content. Inspect that text,
-        # not the contents of the file the link happens to resolve to.
-        return os.readlink(file_path).encode("utf-8")
-    return file_path.read_bytes()
-
-
 def main() -> int:
     failures: list[str] = []
-    paths = tracked_paths()
+    entries = tracked_entries()
+    paths = [path for path, _object_id, _stage in entries]
+
+    for _path, _object_id, stage in entries:
+        if stage != 0:
+            failures.append(f"unmerged Git index entry (stage {stage})")
 
     for retired in RETIRED_REFERENCES:
         for path in paths:
             if path == retired or path.startswith(retired):
                 failures.append(f"retired tracked path: {path}")
 
-    for relative_path in paths:
+    try:
+        blobs = read_index_blobs(entries)
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"Repository naming audit could not read Git index: {error}")
+        return 2
+
+    for relative_path, data in blobs:
         if relative_path in HISTORICAL_ALLOWLIST:
-            continue
-        file_path = ROOT / relative_path
-        try:
-            data = read_tracked_content(file_path)
-        except OSError as error:
-            failures.append(f"cannot read tracked file {relative_path}: {error}")
             continue
         content = decode_text(data)
         if content is None:
@@ -98,7 +135,7 @@ def main() -> int:
             print(f" - {failure}")
         return 1
 
-    print(f"Repository naming audit passed ({len(paths)} tracked files checked).")
+    print(f"Repository naming audit passed ({len(paths)} indexed files checked).")
     return 0
 
 
