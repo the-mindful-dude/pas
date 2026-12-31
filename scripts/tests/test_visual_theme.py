@@ -11,6 +11,7 @@ class VisualThemeContractTests(unittest.TestCase):
         cls.web_server = (ROOT / "src/Core/WebServer.cs").read_text(encoding="utf-8-sig")
         cls.layout = (ROOT / "src/Pages/Shared/_Layout.cshtml").read_text(encoding="utf-8-sig")
         cls.theme = (ROOT / "src/wwwroot/css/themes/pas_void.css").read_text(encoding="utf-8")
+        cls.text2image = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
 
     def test_void_theme_is_registered_without_removing_existing_themes(self):
         self.assertIn('RegisterTheme(new("pas_void", "Void (Monochrome Dark)"', self.web_server)
@@ -93,6 +94,25 @@ class VisualThemeContractTests(unittest.TestCase):
         )[1].split("}", 1)[0]
         self.assertNotIn("width:", generate_rule)
         self.assertNotIn("font-size:", generate_rule)
+
+    def test_extension_tabs_use_responsive_shared_navigation_styles(self):
+        for selector in (
+            "#toptablist", "#toptablist > .nav-item",
+            "#toptablist > .nav-item > .nav-link",
+            "#toptablist > .nav-item > .nav-link:focus-visible",
+            ".tab-content > .tab-pane",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+        self.assertIn("overflow-x: auto", self.theme)
+        self.assertIn("white-space: nowrap", self.theme)
+        self.assertIn("overscroll-behavior-inline: contain", self.theme)
+
+    def test_host_keeps_extension_tab_insertion_points_available(self):
+        self.assertIn("@WebServer.T2ITabHeader", self.text2image)
+        self.assertIn("@WebServer.T2ITabBody", self.text2image)
+        self.assertIn('id="toptablist"', self.text2image)
+        self.assertIn('class="tab-content tab-hundred"', self.text2image)
 
     def test_backend_health_and_notification_surfaces_use_semantic_states(self):
         for token in (

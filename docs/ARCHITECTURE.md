@@ -260,3 +260,8 @@ The theme contract is guarded by `scripts/tests/test_visual_theme.py`, which che
 ### Backend status and notification styling
 
 The Void theme maps inherited backend lifecycle classes and status-bar/toast variables onto semantic success, warning, danger and neutral tokens. Backend health remains identifiable through both text and restrained border/surface differences; edit/delete/save controls use neutral styling rather than saturated legacy colors. Disabled controls retain a visible disabled state, and backend/notification controls receive explicit keyboard focus styling. Keep these mappings in the Void theme so other registered themes retain their established status palettes.
+
+
+### Extension tab styling contract
+
+The generation page exposes extension-owned tab headers inside `#toptablist` and extension tab bodies inside the shared `.tab-content` container. The Void theme styles the host tab list as a horizontally scrollable, non-wrapping navigation row, so extension tabs remain reachable on narrow viewports without compressing or hiding their labels. Active, hover and keyboard-focus states are shared with built-in tabs. Extension tab panes inherit the semantic token layer and must use the existing tab IDs/Bootstrap contracts; extensions should not replace the host tab container or inject global color overrides. Use the `studio-*` primitives for extension-owned page sections and scope any unavoidable component-specific rules beneath the extension's own root element.
