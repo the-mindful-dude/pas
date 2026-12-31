@@ -11,7 +11,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - Add a separate production workspace supporting multiple independent projects.
 - Each project must support scenes, shots, assets and generation history.
 - Keep the existing modular-monolith architecture; do not introduce microservices without an explicit decision.
-- Migrate repository-owned inherited product naming, including test directory/project names. For example, `Tests/` becomes `Tests/`.
+- Migrate repository-owned inherited product naming, including the test directory and project names.
 - Do not use the repository codename excessively in namespaces, folders, classes, UI labels or internal identifiers. Prefer neutral, domain-specific names.
 - Preserve upstream copyright, license, attribution, provenance, external APIs/protocols and downloaded dependencies.
 - Keep work on branch `dev`. Never create feature branches or push agent changes to `main`.
