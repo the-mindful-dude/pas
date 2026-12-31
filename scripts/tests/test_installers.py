@@ -165,6 +165,9 @@ chmod +x "$output"
                 encoding="utf-8",
             )
             wget_stub.chmod(0o755)
+            dotnet_stub = tools / "dotnet"
+            dotnet_stub.write_text("#!/usr/bin/env bash\\nexit 0\\n", encoding="utf-8")
+            dotnet_stub.chmod(0o755)
             installer = root / "linux-dotnet-install.sh"
             installer.write_text(installer_source, encoding="utf-8")
             installer.chmod(0o755)
