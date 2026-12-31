@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -e -o pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"; SCRIPT_DIR="$ROOT_DIR"
 source "$ROOT_DIR/scripts/linux-path-fix.sh"
