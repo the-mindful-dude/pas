@@ -203,6 +203,48 @@ chmod +x "$output"
             self.assertIn("already installed", second.stdout)
             self.assertEqual(list(temp_dir.iterdir()), [])
 
+
+    def test_system_dotnet10_sdk_skips_user_local_download(self) -> None:
+        installer_source = (REPOSITORY_ROOT / "scripts" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            tools = root / "bin"
+            tools.mkdir()
+            install_dir = root / "dotnet"
+            download_marker = root / "wget-called"
+
+            dotnet_stub = tools / "dotnet"
+            dotnet_stub.write_text(
+                "#!/usr/bin/env bash\\necho '10.0.405 [/usr/share/dotnet/sdk]'\\n",
+                encoding="utf-8",
+            )
+            dotnet_stub.chmod(0o755)
+            wget_stub = tools / "wget"
+            wget_stub.write_text(
+                f"#!/usr/bin/env bash\\ntouch '{download_marker}'\\nexit 88\\n",
+                encoding="utf-8",
+            )
+            wget_stub.chmod(0o755)
+
+            installer = root / "linux-dotnet-install.sh"
+            installer.write_text(installer_source, encoding="utf-8")
+            installer.chmod(0o755)
+            environment = os.environ.copy()
+            environment["PATH"] = f"{tools}{os.pathsep}{environment['PATH']}"
+
+            result = subprocess.run(
+                ["bash", str(installer), str(install_dir)],
+                env=environment,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("already available on PATH", result.stdout)
+            self.assertFalse(download_marker.exists())
+            self.assertFalse((install_dir / "dotnet").exists())
+
     def test_all_dotnet_projects_and_ci_target_net10(self) -> None:
         project_files = [
             REPOSITORY_ROOT / "src" / "Studio.Server.csproj",

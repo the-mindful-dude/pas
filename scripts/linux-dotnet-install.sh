@@ -13,6 +13,15 @@ trap cleanup EXIT
 
 mkdir -p "$INSTALL_DIR"
 
+# Reuse a system-wide .NET 10 SDK when available; do not download a duplicate user-local SDK.
+if command -v dotnet >/dev/null 2>&1; then
+    system_sdks=$(dotnet --list-sdks 2>/dev/null || true)
+    if grep -Eq "^10\\.0\\." <<< "$system_sdks"; then
+        echo "A .NET 10 SDK is already available on PATH; skipping the user-local installation."
+        exit 0
+    fi
+fi
+
 if ! command -v wget >/dev/null 2>&1; then
     echo "wget is required to download the .NET installer." >&2
     exit 1
