@@ -1,0 +1,39 @@
+# Theme and visual-system guide
+
+The web application uses the existing WebServer.RegisteredThemes registry. A theme is a registered ID, display name, ordered list of stylesheet paths and a dark/light flag. The shared Razor layout resolves themes in this order:
+
+1. A valid per-request ViewData["theme_override"].
+2. A valid sui_theme_id cookie.
+3. The built-in pas_void default.
+
+The selected theme is exposed on the document body through data-theme and its color scheme through data-color-scheme. Existing themes and extension-registered themes remain available. Theme selection controls should derive available choices from the registered theme collection.
+
+## Adding a theme
+
+1. Add a stylesheet under src/wwwroot/css/themes/.
+2. Register it in WebServer.PreInit() with a unique ID and the correct IsDark value.
+3. Include css/themes/modern.css first when the new theme should inherit the shared modern generation layout.
+4. Override semantic tokens before adding component-specific selectors.
+5. Scope theme-specific component rules under body[data-theme="your_theme_id"] to avoid changing other themes.
+6. Add or update a contract test in scripts/tests/test_visual_theme.py.
+
+## Semantic token contract
+
+The Void theme defines tokens in pas_void.css for:
+
+- Surfaces: --surface-canvas, --surface-primary, --surface-secondary, --surface-overlay.
+- Content: --content-primary, --content-strong, --content-secondary, --content-muted.
+- Borders and interaction: --border-subtle, --border-default, --border-strong, --focus-ring.
+- Status: --state-success, --state-warning, --state-danger, --state-info.
+- Layout: --space-*, --radius-*, --elevation-panel, --motion-*.
+
+The stylesheet also maps these tokens onto legacy variables consumed by existing generation pages and extensions. New shared styles should use semantic tokens; retain legacy mappings until all consumers have been migrated. Keep selectors scoped, avoid !important unless overriding a documented legacy rule, preserve visible keyboard focus, and honor prefers-reduced-motion.
+
+## Validation
+
+Run the theme contract tests without .NET, ComfyUI, Python model packages or GPU dependencies:
+
+```bash
+python3 -m unittest scripts.tests.test_visual_theme -v
+python3 -m unittest discover -s scripts/tests -v
+```
