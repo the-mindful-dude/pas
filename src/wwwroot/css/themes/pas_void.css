@@ -803,13 +803,6 @@ body[data-theme="pas_void"] :is(
 }
 
 body[data-theme="pas_void"] :is(
-    .card, .modal-content, .dropdown-menu, .popover, .toast,
-    .backend-card, .studio-panel, .image-block, .model-block
-) {
-    overflow: clip;
-}
-
-body[data-theme="pas_void"] :is(
     .backend-edit-button, .backend-delete-button, .backend-save-button,
     .basic-button, .btn, .interrupt-button, .batch-gear-button
 ) {
