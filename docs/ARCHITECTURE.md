@@ -48,7 +48,7 @@ The diagram is a responsibility map, not a claim that every internal component i
 
 | Area | Current technology or project |
 |---|---|
-| Main server | .NET 8, C# 12, ASP.NET Core |
+| Main server | .NET 10, C# 14, ASP.NET Core |
 | Web presentation | Razor Pages, HTML, CSS, JavaScript |
 | Generation integration | Built-in extensions and backend abstractions |
 | ComfyUI execution | Separate Python-based backend and its dependencies |
@@ -62,7 +62,7 @@ The solution file, `Studio.sln`, includes:
 - `Tests/Tests.csproj`: isolated C# unit tests.
 - `Desktop/Desktop.csproj`: optional native desktop shell.
 
-The current target frameworks and package versions are defined by the project files. Confirm them before changing the toolchain.
+The server, test project and optional desktop shell target .NET 10. The Linux and Windows bootstrap installers and CI provision the .NET 10 SDK. Confirm package compatibility and the supported .NET runtime before changing the toolchain.
 
 ## 4. Repository areas and ownership
 
