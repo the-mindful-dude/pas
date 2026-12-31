@@ -50,3 +50,15 @@ The Phase 02 implementation completed the following path and test-structure chan
 5. Added `launchtools/audit_repository_names.py`. It scans Git-tracked paths and UTF-8, BOM-marked UTF-16 and BOM-marked UTF-32 text, rejects retired path references, ignores binary assets, inspects tracked symlink target text without following links, and permits historical source-name mentions only in this manifest. Its isolated regression suite covers clean trees, stale paths/content, the historical-manifest exemption, binary assets, UTF-16/UTF-32 endianness, UTF-8 BOM handling and symlink target handling. The script is wired into the build workflow and Linux test launcher.
 6. GitHub Actions build, formatting and NUnit validation remain pending.
 7. Final tracked-tree verification and CI validation remain pending.
+
+## 5. CI validation contract and SDK requirements
+
+The primary build workflow deliberately installs both .NET SDK 8 and SDK 10:
+
+- `src/Studio.Server.csproj` targets `net8.0`, so SDK 8 remains the explicit target-framework toolchain.
+- Application startup calls `Utilities.CheckDotNet("10")`, which inspects the installed SDK list and reports SDK 10 as a prerequisite. The application smoke-test jobs therefore need SDK 10 installed as well.
+- The project's `RollForward=Major` setting does not replace the explicit SDK installation check; keep both SDKs available in CI rather than assuming runtime roll-forward satisfies it.
+
+The lightweight migration checks run before the .NET build: the isolated Python regression suite and the tracked-repository naming audit. The primary job then builds `Studio.sln`, runs `Tests/Tests.csproj` with NUnit, and verifies formatting. Separate application smoke-test jobs exercise normal startup and extension startup. These jobs must not download model weights or require GPU inference.
+
+The workflow currently declares `workflow_dispatch` on `dev`, but GitHub only offers manual dispatch when that trigger is also present on the default branch. The current default-branch workflow does not declare it. Do not modify `main` to work around this; validation must use a supported branch/PR workflow path or a maintainer-approved default-branch update.
