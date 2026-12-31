@@ -197,3 +197,125 @@ body[data-theme="pas_void"] .splitter-bar:hover {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Reusable layout primitives for production pages and shared application surfaces. */
+.studio-page {
+    box-sizing: border-box;
+    width: min(100%, 1600px);
+    margin-inline: auto;
+    padding: clamp(1rem, 2.2vw, 2rem);
+}
+
+.studio-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+}
+
+.studio-page-title {
+    margin: 0;
+    color: var(--content-strong);
+    font-size: clamp(1.35rem, 2vw, 1.8rem);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+}
+
+.studio-page-description {
+    max-width: 70ch;
+    margin: var(--space-2) 0 0;
+    color: var(--content-secondary);
+    line-height: 1.55;
+}
+
+.studio-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--surface-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+}
+
+.studio-panel {
+    min-width: 0;
+    padding: clamp(var(--space-3), 1.5vw, var(--space-5));
+    background: var(--surface-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-panel);
+}
+
+.studio-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.studio-panel-title {
+    margin: 0;
+    color: var(--content-strong);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.studio-form-grid,
+.studio-responsive-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-4);
+}
+
+.studio-form-field {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.studio-form-field > label {
+    color: var(--content-secondary);
+    font-size: 0.875rem;
+    font-weight: 550;
+}
+
+.studio-inline-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.studio-divider {
+    height: 1px;
+    margin-block: var(--space-4);
+    border: 0;
+    background: var(--border-subtle);
+}
+
+@media (max-width: 760px) {
+    .studio-page {
+        padding: var(--space-3);
+    }
+
+    .studio-page-header {
+        margin-bottom: var(--space-4);
+    }
+
+    .studio-toolbar {
+        align-items: stretch;
+    }
+
+    .studio-toolbar > * {
+        max-width: 100%;
+    }
+}
+
