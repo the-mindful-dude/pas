@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Regression tests for the repository-owned identifier migration guard."""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+AUDIT_PATH = REPOSITORY_ROOT / "launchtools" / "audit_repository_names.py"
+SPEC = importlib.util.spec_from_file_location("repository_name_audit", AUDIT_PATH)
+assert SPEC is not None and SPEC.loader is not None
+AUDIT = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(AUDIT)
+
+
+class RepositoryNameAuditTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.repository = Path(self.temporary_directory.name)
+        subprocess.run(["git", "init", "--quiet"], cwd=self.repository, check=True)
+        AUDIT.ROOT = self.repository
+
+    def tearDown(self) -> None:
+        AUDIT.ROOT = REPOSITORY_ROOT
+        self.temporary_directory.cleanup()
+
+    def add_tracked_file(self, relative_path: str, content: bytes | str = "") -> None:
+        target = self.repository / relative_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content.encode("utf-8") if isinstance(content, str) else content)
+        subprocess.run(["git", "add", "--", relative_path], cwd=self.repository, check=True)
+
+    def run_audit(self) -> tuple[int, str]:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            result = AUDIT.main()
+        return result, output.getvalue()
+
+    def test_clean_repository_passes(self) -> None:
+        self.add_tracked_file("README.md", "Current repository paths only.")
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 tracked files checked", output)
+
+    def test_retired_path_is_rejected(self) -> None:
+        retired_path = AUDIT.RETIRED_REFERENCES[0]
+        self.add_tracked_file(retired_path)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("retired tracked path", output)
+
+    def test_retired_reference_in_content_is_rejected(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        self.add_tracked_file("README.md", f"Build with {retired_reference}.")
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_historical_manifest_is_exempt(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        manifest = next(iter(AUDIT.HISTORICAL_ALLOWLIST))
+        self.add_tracked_file(manifest, f"Historical path: {retired_reference}.")
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 tracked files checked", output)
+
+    def test_binary_files_are_ignored(self) -> None:
+        self.add_tracked_file("assets/fixture.bin", b"\\x00" + AUDIT.RETIRED_REFERENCES[0].encode())
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 tracked files checked", output)
+
+
+if __name__ == "__main__":
+    unittest.main()
