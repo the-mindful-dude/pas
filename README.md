@@ -43,7 +43,7 @@ PAS currently uses a **modular monolithic architecture**, not microservices:
 4. **Execution:** External or managed backends such as ComfyUI perform model execution using Python and their own dependencies.
 5. **Desktop shell:** The optional Avalonia application embeds the web interface in a native window. It is a client shell, not a separate generation engine.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure, module boundaries, and intended evolution.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure, module boundaries, and intended evolution. See [Installation Footprint](docs/INSTALLATION_FOOTPRINT.md) for the distinction between the PAS server, optional ComfyUI execution stack, model storage, and potential dependency reductions.
 
 ## Development
 
