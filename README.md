@@ -23,7 +23,7 @@ PAS is in its foundation and planning phase.
 
 | Area | Current position |
 |---|---|
-| Application foundation | SwarmUI modular monolith (.NET 8 / C# 12) |
+| Application foundation | PAS modular monolith (.NET 10 LTS / C# 14) |
 | Web interface | Existing Razor Pages, JavaScript, and CSS |
 | Generation integration | Existing backend and extension architecture, including ComfyUI |
 | Desktop | Optional Avalonia native shell that embeds the web UI |
@@ -65,7 +65,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure, modu
 
 ### Current toolchain
 
-The inherited solution currently targets .NET 8 and C# 12. The web application is built with ASP.NET Core. The browser UI uses JavaScript, HTML/Razor, and CSS. The ComfyUI integration uses Python for repository-owned custom nodes.
+The PAS server, NUnit tests and optional Avalonia desktop shell target .NET 10 LTS (C# 14). The web application is built with ASP.NET Core. Install the .NET 10 SDK to build and run the project. The browser UI uses JavaScript, HTML/Razor, and CSS. The ComfyUI integration uses Python for repository-owned custom nodes.
 
 Check the project files and workflows for authoritative versions before changing the toolchain. Do not upgrade frameworks or dependencies as incidental cleanup.
 
