@@ -97,10 +97,10 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
         elif prefix.startswith(bytes.fromhex("efbbbf")):
             encoding, skip = "utf-8", 3
         elif b"\0" in prefix:
-            skip = prefix_size
+            binary = True
 
         decoder = None
-        if skip != prefix_size:
+        if not binary:
             import codecs
             decoder = codecs.getincrementaldecoder(encoding)(errors="strict")
 
