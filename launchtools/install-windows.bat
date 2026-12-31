@@ -48,7 +48,7 @@ if errorlevel 1 (
 )
 
 dotnet --list-sdks > "%tempfile%" 2>nul
-findstr /r /c:"^8\.0\." "%tempfile%" >nul
+findstr /r /c:"^10\.0\." "%tempfile%" >nul
 if errorlevel 1 (
     del "%tempfile%" >nul 2>&1
     echo .NET 10 SDK is still unavailable. Restart the terminal after installing it, then retry.
