@@ -78,7 +78,6 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertEqual(0, result)
         self.assertIn("0 tracked files checked", output)
 
-
     def test_historical_manifest_is_exempt(self) -> None:
         retired_reference = AUDIT.RETIRED_REFERENCES[0]
         manifest = next(iter(AUDIT.HISTORICAL_ALLOWLIST))
@@ -138,6 +137,23 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertEqual(1, result)
         self.assertIn("stale reference", output)
 
+    def test_symlink_is_scanned_as_link_text_without_following_target(self) -> None:
+        target = self.repository / "target.txt"
+        target.write_text(AUDIT.RETIRED_REFERENCES[0], encoding="utf-8")
+        link = self.repository / "link.txt"
+        link.symlink_to(target.name)
+        subprocess.run(["git", "add", "--", "link.txt"], cwd=self.repository, check=True)
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 tracked files checked", output)
+
+    def test_retired_reference_in_symlink_target_is_rejected(self) -> None:
+        link = self.repository / "legacy-link"
+        link.symlink_to(AUDIT.RETIRED_REFERENCES[0])
+        subprocess.run(["git", "add", "--", "legacy-link"], cwd=self.repository, check=True)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
 
 
 if __name__ == "__main__":

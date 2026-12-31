@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -34,7 +35,6 @@ def tracked_paths() -> list[str]:
     return [path.decode("utf-8") for path in result.stdout.split(b"\0") if path]
 
 
-
 def decode_text(data: bytes) -> str | None:
     """Decode supported text encodings while leaving binary assets untouched."""
     for marker, encoding in (
@@ -57,6 +57,16 @@ def decode_text(data: bytes) -> str | None:
     except UnicodeDecodeError:
         return None
 
+
+def read_tracked_content(file_path: Path) -> bytes:
+    """Read the tracked object represented by a worktree path without following symlinks."""
+    if file_path.is_symlink():
+        # Git stores a symlink's target as the blob content. Inspect that text,
+        # not the contents of the file the link happens to resolve to.
+        return os.readlink(file_path).encode("utf-8")
+    return file_path.read_bytes()
+
+
 def main() -> int:
     failures: list[str] = []
     paths = tracked_paths()
@@ -71,7 +81,7 @@ def main() -> int:
             continue
         file_path = ROOT / relative_path
         try:
-            data = file_path.read_bytes()
+            data = read_tracked_content(file_path)
         except OSError as error:
             failures.append(f"cannot read tracked file {relative_path}: {error}")
             continue
