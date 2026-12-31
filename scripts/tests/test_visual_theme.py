@@ -244,7 +244,7 @@ class VisualThemeContractTests(unittest.TestCase):
         ):
             with self.subTest(selector=selector):
                 self.assertIn(selector, self.theme)
-        self.assertIn('RegisterTheme(new("pas_void"', self.webserver)
+        self.assertIn('RegisterTheme(new("pas_void"', self.web_server)
 
 
 if __name__ == "__main__":
