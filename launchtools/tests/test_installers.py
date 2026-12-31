@@ -110,6 +110,91 @@ launcher.chmod(0o755)
             self.assertFalse(marker.exists())
             self.assertIn("already exists", result.stdout)
 
+
+    def test_linux_dotnet_installer_avoids_duplicate_runtime_downloads_and_is_idempotent(self) -> None:
+        installer_source = (REPOSITORY_ROOT / "launchtools" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            tools = root / "bin"
+            tools.mkdir()
+            temp_dir = root / "tmp"
+            temp_dir.mkdir()
+            install_dir = root / "dotnet"
+            sdk_log = root / "installed-sdks.log"
+            install_log = root / "install-calls.log"
+
+            wget_stub = tools / "wget"
+            wget_stub.write_text(
+                """#!/usr/bin/env bash
+set -euo pipefail
+while [[ $# -gt 0 ]]; do
+    if [[ "$1" == "-O" ]]; then
+        output="$2"
+        shift 2
+    else
+        shift
+    fi
+done
+cat > "$output" <<'DOTNET_INSTALL'
+#!/usr/bin/env bash
+set -euo pipefail
+channel=""
+install_dir=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --channel) channel="$2"; shift 2 ;;
+        --install-dir) install_dir="$2"; shift 2 ;;
+        *) shift ;;
+    esac
+done
+printf '%s\\n' "$channel" >> "$PAS_DOTNET_INSTALL_LOG"
+printf '%s\\n' "$channel.0.100" >> "$PAS_DOTNET_SDKS"
+mkdir -p "$install_dir"
+cat > "$install_dir/dotnet" <<'DOTNET'
+#!/usr/bin/env bash
+cat "$PAS_DOTNET_SDKS"
+DOTNET
+chmod +x "$install_dir/dotnet"
+DOTNET_INSTALL
+chmod +x "$output"
+""",
+                encoding="utf-8",
+            )
+            wget_stub.chmod(0o755)
+            installer = root / "linux-dotnet-install.sh"
+            installer.write_text(installer_source, encoding="utf-8")
+            installer.chmod(0o755)
+
+            environment = os.environ.copy()
+            environment["PATH"] = f"{tools}{os.pathsep}{environment['PATH']}"
+            environment["TMPDIR"] = str(temp_dir)
+            environment["PAS_DOTNET_SDKS"] = str(sdk_log)
+            environment["PAS_DOTNET_INSTALL_LOG"] = str(install_log)
+
+            first = subprocess.run(
+                ["bash", str(installer), str(install_dir)],
+                env=environment,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+            self.assertEqual(sdk_log.read_text(encoding="utf-8").splitlines(), ["8.0.0.100", "10.0.0.100"])
+            self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["8.0", "10.0"])
+            self.assertEqual(list(temp_dir.iterdir()), [])
+
+            second = subprocess.run(
+                ["bash", str(installer), str(install_dir)],
+                env=environment,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+            self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["8.0", "10.0"])
+            self.assertIn("already installed", second.stdout)
+            self.assertEqual(list(temp_dir.iterdir()), [])
+
     def test_windows_installer_targets_pas_dev_and_checks_prerequisites(self) -> None:
         content = WINDOWS_INSTALLER.read_text(encoding="utf-8")
         self.assertIn(EXPECTED_REPOSITORY, content)
