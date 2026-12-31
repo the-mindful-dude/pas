@@ -20,6 +20,16 @@ fi
 
 DOTNET="$INSTALL_DIR/dotnet"
 installed_sdks=""
+installer_downloaded=false
+
+download_installer() {
+    if [[ "$installer_downloaded" == "true" ]]; then
+        return
+    fi
+    wget -q "https://dot.net/v1/dotnet-install.sh" -O "$INSTALLER_SCRIPT"
+    bash -n "$INSTALLER_SCRIPT"
+    installer_downloaded=true
+}
 if [[ -x "$DOTNET" ]]; then
     installed_sdks=$("$DOTNET" --list-sdks)
 fi
@@ -33,6 +43,7 @@ install_sdk_if_missing() {
     fi
 
     echo "Installing .NET SDK $channel into $INSTALL_DIR..."
+    download_installer
     bash "$INSTALLER_SCRIPT" --channel "$channel" --install-dir "$INSTALL_DIR"
 
     if [[ ! -x "$DOTNET" ]]; then
@@ -49,9 +60,6 @@ install_sdk_if_missing() {
 
 # SDK installations include their matching .NET and ASP.NET Core runtimes.
 # Installing those runtimes separately duplicates downloads and disk usage.
-wget -q "https://dot.net/v1/dotnet-install.sh" -O "$INSTALLER_SCRIPT"
-bash -n "$INSTALLER_SCRIPT"
-
 install_sdk_if_missing "8.0"
 install_sdk_if_missing "10.0"
 
