@@ -27,6 +27,8 @@ The Void theme defines tokens in pas_void.css for:
 - Status: --state-success, --state-warning, --state-danger, --state-info.
 - Layout: --space-*, --radius-*, --elevation-panel, --motion-*.
 
+The stylesheet also provides reusable .studio-page, .studio-page-header, .studio-toolbar, .studio-panel, .studio-form-grid, .studio-responsive-grid, .studio-form-field and .studio-inline-actions primitives. These are intended for new production workspace pages and can be adopted incrementally by existing pages without changing their routes or generation behavior.
+
 The stylesheet also maps these tokens onto legacy variables consumed by existing generation pages and extensions. New shared styles should use semantic tokens; retain legacy mappings until all consumers have been migrated. Keep selectors scoped, avoid !important unless overriding a documented legacy rule, preserve visible keyboard focus, and honor prefers-reduced-motion.
 
 ## Validation
