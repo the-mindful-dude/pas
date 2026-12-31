@@ -1,13 +1,5 @@
-# This entire file is copied from ComfyUI and is just a micro-hack to avoid a dependency on PyTorch Lightning
-import pickle
-
-load = pickle.load
-
-class Empty:
-    pass
-
-class Unpickler(pickle.Unpickler):
-    def find_class(self, module, name):
-        if module.startswith("pytorch_lightning"):
-            return Empty
-        return super().find_class(module, name)
+#!/usr/bin/env python3
+from pathlib import Path
+import runpy
+target=Path(__file__).resolve().parents[1]/"scripts"/Path(__file__).name
+runpy.run_path(str(target),run_name="__main__")
