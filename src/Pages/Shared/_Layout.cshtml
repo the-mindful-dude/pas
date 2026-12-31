@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <title id="page_title">@ViewData["Title"] - SwarmUI - @Program.ServerSettings.UserAuthorization.InstanceTitle</title>
     @{
-        string themeId = "modern_dark";
+        string themeId = "pas_void";
         var themeOverride = ViewData["theme_override"]?.ToString();
         if (!string.IsNullOrEmpty(themeOverride) && Program.Web.RegisteredThemes.ContainsKey(themeOverride))
         {
@@ -36,7 +36,7 @@
     <script src="js/util.js?vary=@Utilities.VaryID"></script>
     <script src="js/translator.js?vary=@Utilities.VaryID"></script>
 </head>
-<body>
+<body data-theme="@theme.ID" data-color-scheme="@(theme.IsDark ? "dark" : "light")">
     <div class="top-status-bar-wrapper"><div class="top-status-bar" id="top_status_bar"></div></div>
     <div class="center-toast toast-error-box" id="center_toast">
         @WebUtil.Toast("error_toast_box", "Error", "", "error_toast_content", "", false)
