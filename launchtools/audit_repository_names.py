@@ -99,6 +99,7 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
         elif b"\0" in prefix:
             binary = True
 
+        has_text_bom = skip > 0
         decoder = None
         if not binary:
             import codecs
@@ -135,6 +136,8 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
 
         if process.stdout.read(1) != b"\n":
             raise RuntimeError(f"missing Git blob separator after {path}")
+        if invalid_text and has_text_bom:
+            raise RuntimeError(f"invalid {encoding} text encoding in {path}")
         if path not in HISTORICAL_ALLOWLIST:
             failures.extend(f"{path}: stale reference {token!r}" for token in found)
 
