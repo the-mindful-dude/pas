@@ -743,7 +743,7 @@ body[data-theme="pas_void"] #Text2Image .added-image-area img,
 body[data-theme="pas_void"] #Text2Image .added-image-area video {
     border: 1px solid var(--border-default); border-radius: var(--radius-sm);
 }
-body[data-theme="pas_void"] #Text2Image .image_fullview_modal_background,
+body[data-theme="pas_void"] #Text2Image .imageview_popup_modal_background,
 body[data-theme="pas_void"] #Text2Image .image_compare_modal { background: rgb(9 9 11 / 94%); }
 body[data-theme="pas_void"] #Text2Image .imageview_popup_modal_undertext,
 body[data-theme="pas_void"] #Text2Image .image_fullview_modal_close {

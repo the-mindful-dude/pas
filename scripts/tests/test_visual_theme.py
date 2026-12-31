@@ -177,7 +177,7 @@ class VisualThemeContractTests(unittest.TestCase):
     def test_generation_popovers_and_image_view_controls_use_semantic_surfaces(self):
         for selector in (
             ".sui_popover_model", ".sui_popover_model_button",
-            ".image_fullview_modal_background", ".image_compare_modal",
+            ".imageview_popup_modal_background", ".image_compare_modal",
             ".imageview_popup_modal_undertext", ".image_fullview_modal_close",
             ".image_fullview_extra_buttons",
         ):
