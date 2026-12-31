@@ -274,3 +274,8 @@ The Void theme styles the existing parameter filter and advanced-options footer,
 ### Rounded-surface visual constraint
 
 The Void theme applies a shared rounded-corner contract to interactive controls, inputs, cards, backend status surfaces, dropdowns, popovers, modals, image/model tiles and the production layout primitives. Its radius scale is 8/12/16/20px; square-cornered UI surfaces are not part of this theme. Native checkbox, radio and range widgets retain their platform-specific affordances. Keep borders subtle and preserve explicit keyboard focus indicators.
+
+
+### Bootstrap extension compatibility
+
+The Void stylesheet supplies Bootstrap-compatible radius and border custom properties alongside the semantic token system. Bootstrap-backed extension controls and containers inherit the same rounded surfaces and low-contrast borders, while the registered-theme loader and extension CSS injection contracts remain unchanged.

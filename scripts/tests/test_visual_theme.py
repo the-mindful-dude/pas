@@ -223,5 +223,29 @@ class VisualThemeContractTests(unittest.TestCase):
         self.assertNotIn("overflow: clip", self.theme)
 
 
+    def test_bootstrap_extension_components_inherit_rounded_void_tokens(self):
+        for token in (
+            "--bs-border-radius: var(--radius-md)",
+            "--bs-border-radius-sm: var(--radius-sm)",
+            "--bs-border-radius-lg: var(--radius-lg)",
+            "--bs-card-border-radius: var(--radius-lg)",
+            "--bs-modal-border-radius: var(--radius-lg)",
+            "--bs-dropdown-border-radius: var(--radius-md)",
+            "--bs-btn-border-radius: var(--radius-md)",
+            "--bs-border-color: var(--border-subtle)",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.theme)
+        for selector in (
+            ".nav-pills .nav-link", ".pagination .page-link",
+            ".list-group-item", ".accordion-button", ".alert",
+            ".offcanvas", ".modal-content", ".dropdown-menu",
+            ".popover", ".toast", ".form-control", ".form-select",
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+        self.assertIn('RegisterTheme(new("pas_void"', self.webserver)
+
+
 if __name__ == "__main__":
     unittest.main()

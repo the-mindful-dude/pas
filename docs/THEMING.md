@@ -50,3 +50,8 @@ The contract tests load both `Text2Image.cshtml` and `_Generate/GenerateTab.csht
 ## Corner-radius policy
 
 The Void theme does not use square-cornered UI surfaces. The radius scale is intentionally soft (8px, 12px, 16px and 20px) and is applied consistently to controls, form fields, cards, backend status cards, menus, popovers, modals, image/model tiles and the shared `studio-*` primitives. Nested card sections inherit the same rounded treatment. Borders remain low-contrast and restrained; focus indicators remain visible and are not replaced with border-only feedback. Native checkbox, radio and range controls retain their platform interaction shape.
+
+
+## Bootstrap and extension inheritance
+
+Void defines Bootstrap-compatible radius and border variables in addition to the semantic tokens. This lets extension UI built from Bootstrap buttons, forms, cards, alerts, accordions, pagination, dropdowns, modals and navigation inherit the same rounded geometry and restrained border palette without requiring extension-specific overrides. Keep the existing theme registration and extension CSS loading contract intact.

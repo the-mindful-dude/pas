@@ -48,6 +48,24 @@
     --radius-md: 0.75rem;
     --radius-lg: 1rem;
     --radius-xl: 1.25rem;
+
+    /* Bootstrap component variables: extension-owned UI inherits Void geometry. */
+    --bs-border-radius: var(--radius-md);
+    --bs-border-radius-sm: var(--radius-sm);
+    --bs-border-radius-lg: var(--radius-lg);
+    --bs-border-radius-xl: var(--radius-xl);
+    --bs-border-radius-xxl: var(--radius-xl);
+    --bs-border-radius-pill: 999px;
+    --bs-border-color: var(--border-subtle);
+    --bs-card-border-radius: var(--radius-lg);
+    --bs-modal-border-radius: var(--radius-lg);
+    --bs-dropdown-border-radius: var(--radius-md);
+    --bs-alert-border-radius: var(--radius-md);
+    --bs-pagination-border-radius: var(--radius-md);
+    --bs-btn-border-radius: var(--radius-md);
+    --bs-btn-border-radius-sm: var(--radius-sm);
+    --bs-btn-border-radius-lg: var(--radius-lg);
+
     --elevation-panel: 0 1px 2px rgb(0 0 0 / 28%);
     --motion-fast: 120ms;
     --motion-standard: 180ms;
@@ -838,4 +856,31 @@ body[data-theme="pas_void"] .card > .card-footer:last-child {
 body[data-theme="pas_void"] .accordion-item:first-of-type,
 body[data-theme="pas_void"] .accordion-item:last-of-type {
     border-radius: var(--radius-md);
+}
+
+
+/* Bootstrap-backed extension surfaces inherit the same geometry and neutral borders. */
+body[data-theme="pas_void"] :is(
+    .nav-pills .nav-link, .pagination .page-link, .list-group-item,
+    .accordion-item, .accordion-button, .alert, .progress,
+    .offcanvas, .modal-content, .dropdown-menu, .popover,
+    .toast, .card, .btn, .form-control, .form-select
+) {
+    border-color: var(--border-subtle);
+}
+
+body[data-theme="pas_void"] .nav-pills .nav-link,
+body[data-theme="pas_void"] .pagination .page-link,
+body[data-theme="pas_void"] .list-group-item,
+body[data-theme="pas_void"] .accordion-item,
+body[data-theme="pas_void"] .accordion-button,
+body[data-theme="pas_void"] .alert,
+body[data-theme="pas_void"] .progress {
+    border-radius: var(--radius-md);
+}
+
+body[data-theme="pas_void"] :is(
+    .modal-content, .dropdown-menu, .popover, .toast, .offcanvas
+) {
+    border-radius: var(--radius-lg);
 }
