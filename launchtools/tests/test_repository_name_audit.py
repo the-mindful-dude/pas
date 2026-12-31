@@ -156,10 +156,6 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertIn("stale reference", output)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_staged_index_content_is_scanned_instead_of_worktree_content(self) -> None:
         self.add_tracked_file("README.md", "Current content.")
         target = self.repository / "README.md"
@@ -198,3 +194,50 @@ if __name__ == "__main__":
         audit_result, output = self.run_audit()
         self.assertEqual(0, audit_result)
         self.assertIn("indexed files checked", output)
+
+    def test_staged_index_content_is_scanned_instead_of_worktree_content(self) -> None:
+        self.add_tracked_file("README.md", "Current content.")
+        target = self.repository / "README.md"
+        target.write_text(AUDIT.RETIRED_REFERENCES[0], encoding="utf-8")
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 indexed files checked", output)
+
+    def test_missing_worktree_file_is_scanned_from_git_index(self) -> None:
+        self.add_tracked_file("README.md", f"Retired: {AUDIT.RETIRED_REFERENCES[0]}")
+        (self.repository / "README.md").unlink()
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_staged_retired_reference_is_rejected(self) -> None:
+        self.add_tracked_file("README.md", "Current content.")
+        target = self.repository / "README.md"
+        target.write_text(AUDIT.RETIRED_REFERENCES[0], encoding="utf-8")
+        subprocess.run(["git", "add", "--", "README.md"], cwd=self.repository, check=True)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_unmerged_index_entries_fail_closed(self) -> None:
+        self.add_tracked_file("README.md", "Current content.")
+        blob = subprocess.run(
+            ["git", "hash-object", "-w", "--stdin"],
+            cwd=self.repository,
+            input=b"conflict content",
+            stdout=subprocess.PIPE,
+            check=True,
+        ).stdout.decode("ascii").strip()
+        subprocess.run(
+            ["git", "update-index", "--index-info"],
+            cwd=self.repository,
+            input=f"100644 {blob} 1\tREADME.md\n".encode("ascii"),
+            check=True,
+        )
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("unmerged Git index entry", output)
+
+
+if __name__ == "__main__":
+    unittest.main()
