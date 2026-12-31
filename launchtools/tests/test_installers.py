@@ -130,6 +130,7 @@ launcher.chmod(0o755)
             wget_stub.write_text(
                 """#!/usr/bin/env bash
 set -euo pipefail
+printf "download\\n" >> "$PAS_DOTNET_WGET_LOG"
 while [[ $# -gt 0 ]]; do
     if [[ "$1" == "-O" ]]; then
         output="$2"
@@ -173,6 +174,8 @@ chmod +x "$output"
             environment["TMPDIR"] = str(temp_dir)
             environment["PAS_DOTNET_SDKS"] = str(sdk_log)
             environment["PAS_DOTNET_INSTALL_LOG"] = str(install_log)
+            wget_log = root / "wget.log"
+            environment["PAS_DOTNET_WGET_LOG"] = str(wget_log)
 
             first = subprocess.run(
                 ["bash", str(installer), str(install_dir)],
@@ -184,6 +187,7 @@ chmod +x "$output"
             self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
             self.assertEqual(sdk_log.read_text(encoding="utf-8").splitlines(), ["8.0.0.100", "10.0.0.100"])
             self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["8.0", "10.0"])
+            self.assertEqual(wget_log.read_text(encoding="utf-8").splitlines(), ["download"])
             self.assertEqual(list(temp_dir.iterdir()), [])
 
             second = subprocess.run(
@@ -195,6 +199,7 @@ chmod +x "$output"
             )
             self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
             self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["8.0", "10.0"])
+            self.assertEqual(wget_log.read_text(encoding="utf-8").splitlines(), ["download"])
             self.assertIn("already installed", second.stdout)
             self.assertEqual(list(temp_dir.iterdir()), [])
 
