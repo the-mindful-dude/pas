@@ -9,7 +9,7 @@ def git_output(root:Path,*args:str)->str:
 def repository_root(start:Path)->Path:
     return Path(git_output(start,"rev-parse","--show-toplevel")).resolve()
 def directory_bytes(path:Path)->int:
-    if not path.exists(): return 0
+    if not path.exists() or path.is_symlink(): return 0
     total=0
     for current,dirs,files in os.walk(path,followlinks=False):
         dirs[:]=[name for name in dirs if not (Path(current)/name).is_symlink()]
