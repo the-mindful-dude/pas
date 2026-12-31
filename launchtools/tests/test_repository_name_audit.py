@@ -156,10 +156,6 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertIn("stale reference", output)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_staged_index_content_is_scanned_instead_of_worktree_content(self) -> None:
         self.add_tracked_file("README.md", "Current content.")
         target = self.repository / "README.md"
@@ -198,3 +194,22 @@ if __name__ == "__main__":
         audit_result, output = self.run_audit()
         self.assertEqual(0, audit_result)
         self.assertIn("indexed files checked", output)
+
+    def test_large_blob_streaming_detects_reference_across_chunk_boundary(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        content = ("x" * 65538) + retired_reference + ("y" * 131072)
+        self.add_tracked_file("docs/large.txt", content)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_large_binary_blob_is_ignored_without_text_decoding(self) -> None:
+        content = bytes(range(256)) * 8192
+        self.add_tracked_file("assets/large.bin", content)
+        result, output = self.run_audit()
+        self.assertEqual(0, result)
+        self.assertIn("1 indexed files checked", output)
+
+
+if __name__ == "__main__":
+    unittest.main()
