@@ -407,7 +407,6 @@ body[data-theme="pas_void"] #Text2Image select:focus {
 }
 
 body[data-theme="pas_void"] #Text2Image .basic-button,
-body[data-theme="pas_void"] #Text2Image .generate-button,
 body[data-theme="pas_void"] #Text2Image .interrupt-button {
     min-height: var(--control-height);
     padding: var(--space-2) var(--control-padding-inline);
@@ -423,11 +422,13 @@ body[data-theme="pas_void"] #Text2Image .interrupt-button {
 }
 
 body[data-theme="pas_void"] #Text2Image .generate-button {
-    width: auto;
-    margin: var(--space-2) 0;
-    background: var(--emphasis);
-    color: var(--emphasis-text);
-    border-color: var(--border-strong);
+    /* Preserve the inherited primary-action sizing and placement. */
+    border-width: var(--border-width);
+    border-radius: var(--radius-sm);
+    transition: color var(--motion-fast) var(--motion-ease),
+                background-color var(--motion-fast) var(--motion-ease),
+                border-color var(--motion-fast) var(--motion-ease),
+                box-shadow var(--motion-fast) var(--motion-ease);
 }
 
 body[data-theme="pas_void"] #Text2Image .generate-button:hover {

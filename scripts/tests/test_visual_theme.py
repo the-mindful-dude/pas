@@ -87,6 +87,8 @@ class VisualThemeContractTests(unittest.TestCase):
         self.assertIn("var(--control-height)", self.theme)
         self.assertIn("var(--radius-sm)", self.theme)
         self.assertIn("var(--motion-fast)", self.theme)
+        self.assertIn("Preserve the inherited primary-action sizing and placement.", self.theme)
+        self.assertNotIn("#Text2Image .generate-button {\\n    width: auto;", self.theme)
 
     def test_reusable_layout_primitives_cover_pages_panels_forms_and_toolbars(self):
         for primitive in (
