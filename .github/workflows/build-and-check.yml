@@ -23,7 +23,9 @@ jobs:
             fetch-tags: true
         - uses: actions/setup-dotnet@v5
           with:
-            dotnet-version: '8.x'
+            dotnet-version: |
+                8.x
+                10.x
             cache: true
             cache-dependency-path: |
                 **/*.csproj
@@ -37,6 +39,7 @@ jobs:
 
     ci-test:
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         steps:
         - uses: actions/checkout@v6
           with:
@@ -44,11 +47,14 @@ jobs:
             fetch-tags: true
         - uses: actions/setup-dotnet@v5
           with:
-            dotnet-version: '8.x'
+            dotnet-version: |
+                8.x
+                10.x
         - run: ./launch-linux.sh --ci-test true --launch_mode none --loglevel debug
 
     ci-test-extensions:
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         steps:
         - uses: actions/checkout@v6
           with:
@@ -56,5 +62,7 @@ jobs:
             fetch-tags: true
         - uses: actions/setup-dotnet@v5
           with:
-            dotnet-version: '8.x'
+            dotnet-version: |
+                8.x
+                10.x
         - run: ./launch-linux.sh --ci-test true --ci-test-extensions true --launch_mode none --loglevel debug
