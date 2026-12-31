@@ -198,7 +198,7 @@ chmod +x "$output"
                 check=False,
             )
             self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
-            self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["8.0", "10.0"])
+            self.assertEqual(install_log.read_text(encoding="utf-8").splitlines(), ["10.0"])
             self.assertEqual(wget_log.read_text(encoding="utf-8").splitlines(), ["download"])
             self.assertIn("already installed", second.stdout)
             self.assertEqual(list(temp_dir.iterdir()), [])
