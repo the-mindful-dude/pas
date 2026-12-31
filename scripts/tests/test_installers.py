@@ -8,8 +8,8 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-LINUX_INSTALLER = REPOSITORY_ROOT / "launchtools" / "install-linux.sh"
-WINDOWS_INSTALLER = REPOSITORY_ROOT / "launchtools" / "install-windows.bat"
+LINUX_INSTALLER = REPOSITORY_ROOT / "scripts" / "install-linux.sh"
+WINDOWS_INSTALLER = REPOSITORY_ROOT / "scripts" / "install-windows.bat"
 EXPECTED_REPOSITORY = "https://github.com/the-mindful-dude/pas.git"
 
 
@@ -36,8 +36,8 @@ from pathlib import Path
 args = sys.argv[1:]
 Path(os.environ["PAS_INSTALL_CLONE_ARGS_LOG"]).write_text("\\n".join(args))
 destination = Path(args[-1])
-(destination / "launchtools").mkdir(parents=True)
-dotnet = destination / "launchtools" / "linux-dotnet-install.sh"
+(destination / "scripts").mkdir(parents=True)
+dotnet = destination / "scripts" / "linux-dotnet-install.sh"
 dotnet.write_text(
     "#!/usr/bin/env bash\\nprintf 'DOTNET_INSTALL:%s\\\\n' \\"$1\\" >> \\"$PAS_INSTALL_TEST_LOG\\"\\n"
 )
@@ -70,7 +70,7 @@ launcher.chmod(0o755)
             clone_args = clone_args_log.read_text(encoding="utf-8").splitlines()
             self.assertEqual(clone_args[:3], ["clone", "--branch", "dev"])
             self.assertEqual(clone_args[3], EXPECTED_REPOSITORY)
-            self.assertEqual(clone_args[4], str(installer_dir / "PAS"))
+            self.assertEqual(clone_args[4], str(root / "PAS"))
             log_content = log.read_text(encoding="utf-8")
             self.assertIn("DOTNET_INSTALL:", log_content)
             self.assertIn("LAUNCH_ARGS:--launch_mode webinstall --port 7801", log_content)
@@ -112,7 +112,7 @@ launcher.chmod(0o755)
 
 
     def test_linux_dotnet_installer_avoids_duplicate_runtime_downloads_and_is_idempotent(self) -> None:
-        installer_source = (REPOSITORY_ROOT / "launchtools" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
+        installer_source = (REPOSITORY_ROOT / "scripts" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
         self.assertNotIn("--runtime", installer_source)
         self.assertNotIn("install_sdk_if_missing \"8.0\"", installer_source)
         self.assertIn("install_sdk_if_missing \"10.0\"", installer_source)

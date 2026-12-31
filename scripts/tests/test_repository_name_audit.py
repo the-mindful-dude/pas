@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-AUDIT_PATH = REPOSITORY_ROOT / "launchtools" / "audit_repository_names.py"
+AUDIT_PATH = REPOSITORY_ROOT / "scripts" / "audit_repository_names.py"
 SPEC = importlib.util.spec_from_file_location("repository_name_audit", AUDIT_PATH)
 assert SPEC is not None and SPEC.loader is not None
 AUDIT = importlib.util.module_from_spec(SPEC)
