@@ -33,5 +33,10 @@ if %ERRORLEVEL% EQU 42 (echo Restarting... & call "%ROOT_DIR%\scripts\launch-win
 if %ERRORLEVEL% NEQ 0 pause
 exit /b %ERRORLEVEL%
 :build_failed
-echo PAS build failed. Existing backup will be retained.
+echo PAS build failed.
+if exist "src\bin\live_release_backup\SwarmUI.exe" (
+  rmdir /s /q "src\bin\live_release" 2>nul
+  move "src\bin\live_release_backup" "src\bin\live_release"
+  echo Previous working release restored.
+)
 exit /b 1
