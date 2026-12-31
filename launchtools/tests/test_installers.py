@@ -34,7 +34,7 @@ import sys
 from pathlib import Path
 
 args = sys.argv[1:]
-Path(os.environ["PAS_INSTALL_TEST_LOG"]).write_text("\\n".join(args))
+Path(os.environ["PAS_INSTALL_CLONE_ARGS_LOG"]).write_text("\\n".join(args))
 destination = Path(args[-1])
 (destination / "launchtools").mkdir(parents=True)
 dotnet = destination / "launchtools" / "linux-dotnet-install.sh"
@@ -55,6 +55,8 @@ launcher.chmod(0o755)
             environment = os.environ.copy()
             environment["PATH"] = f"{tools}{os.pathsep}{environment['PATH']}"
             environment["PAS_INSTALL_TEST_LOG"] = str(log)
+            clone_args_log = root / "clone-args.log"
+            environment["PAS_INSTALL_CLONE_ARGS_LOG"] = str(clone_args_log)
             result = subprocess.run(
                 ["bash", str(installer), "--launch_mode", "webinstall", "--port", "7801"],
                 cwd=root,
@@ -65,7 +67,7 @@ launcher.chmod(0o755)
             )
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            clone_args = log.read_text(encoding="utf-8").splitlines()
+            clone_args = clone_args_log.read_text(encoding="utf-8").splitlines()
             self.assertEqual(clone_args[:3], ["clone", "--branch", "dev"])
             self.assertEqual(clone_args[3], EXPECTED_REPOSITORY)
             self.assertEqual(clone_args[4], str(installer_dir / "PAS"))
