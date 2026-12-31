@@ -59,6 +59,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Update launch/build/install scripts, README, agent instructions, roadmap and architecture documentation.
 - [ ] Run the post-migration stale-reference audit and review any remaining hits against the compatibility allowlist.
 - [x] Add `launchtools/audit_repository_names.py` with a narrowly scoped historical-manifest allowlist and wire it into CI/test execution.
+- [x] Add isolated Python regression tests for clean trees, stale paths, stale content, historical-manifest exemptions and binary files; run them in the build workflow.
 - [x] Verify the committed Git tree contains only the new solution/project/test paths and no old tracked paths.
 - [x] Review the migration scope; no generated files, runtime data, downloaded dependencies, model files or backend protocol identifiers were modified.
 - [ ] Run the relevant solution build, test discovery and NUnit tests through CI.
