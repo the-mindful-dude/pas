@@ -50,7 +50,7 @@ Model weights and generated output should stay outside source control and should
 
 ### 5. .NET toolchain
 
-The server currently targets .NET 8. The startup check for .NET 10 only emits a warning that a future version will require it; it does not make .NET 10 a current application runtime requirement. The install scripts currently provision both SDK generations. This is redundant in principle, but .NET 8 is the current target framework, so removing its SDK/runtime before migrating and validating the application target would break the current build/run path. The framework migration should be a deliberate compatibility task, not an installer-only edit.
+The server currently targets .NET 8 and its startup path checks for .NET 10 as well. The Linux bootstrap therefore provisions both SDK generations. The previous installer also installed the ASP.NET Core runtime separately for each SDK channel, even though installing the corresponding SDK already supplies its matching .NET and ASP.NET Core runtimes. That duplicated runtime download and disk usage. The installer now installs only the .NET 8 and .NET 10 SDKs, verifies each installation, skips SDKs already present, and downloads the installer script only when an SDK is missing. .NET 8 remains required for the current target framework; changing the SDK/runtime matrix requires a deliberate framework compatibility migration.
 
 ## Safe installation principles
 
