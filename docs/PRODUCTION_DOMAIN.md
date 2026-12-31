@@ -60,6 +60,17 @@ Scene order and shot order are zero-based, contiguous positions. Move operations
 
 Generation settings are copied into a read-only string dictionary when the job is created, so later caller mutations cannot change the recorded request. Prompt, negative prompt, engine key and optional scene/shot association are captured in the history record. The engine key is a neutral adapter selector, not a ComfyUI node or process identifier.
 
+## Application services
+
+Application responsibilities are split by workflow rather than concentrated in one manager:
+
+- `ProductionProjectService`: project creation, retrieval/listing, metadata updates, scene creation/reordering, activation and archiving.
+- `ProductionWorkspaceService`: shot creation/reordering, scene/shot renaming, shot prompt/brief/duration updates, project asset registration and shot-to-asset links.
+- `ProductionGenerationService`: generation-job creation, dispatch-reference recording, start/progress/completion/failure/cancellation transitions.
+- `GenerationDispatchMapper`: maps a domain job snapshot to the backend-neutral dispatch request. It does not invoke an engine.
+
+Each service loads the aggregate, invokes its domain operations, and saves with the caller's expected repository version. This keeps validation in the domain while keeping persistence and backend calls outside it.
+
 ## Application contracts
 
 `IProductionProjectRepository` exposes:
