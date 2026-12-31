@@ -8,10 +8,12 @@ You can also view the ComfyUI node graph and work with custom workflows directly
 
 ### API vs Self-Start
 
-- Self-Start lets swarm configure, launch, and manage the ComfyUI backend. This is highly recommended.
-- API-By-URL is for if you want to launch and manage the ComfyUI instance entirely yourself, but still connect it from Swarm.
-    - Configuration is significantly more complex, and misbehavior may occur. This is not recommended.
-    - In other words: Unless you're a professional getting paid by the hour to build a complex AI network, you almost certainly do not need or want the API-By-URL option.
+Both modes use the same ComfyUI API integration and generation workflow. The difference is process and dependency ownership:
+
+- **Self-Starting** lets PAS launch, monitor, restart, and configure a ComfyUI installation. PAS uses the configured `StartScript` and that installation's Python environment. Choose this when you want PAS to manage the backend lifecycle.
+- **API By URL** connects to an already-running ComfyUI instance. PAS does not install, update, launch, or stop that ComfyUI process, and it does not provision Python, PyTorch, custom nodes, or model weights for it. Choose this when ComfyUI is already installed, runs on another machine, or is managed by another tool.
+
+The API mode is a first-class option, not a reduced feature or an expert-only fallback. It is also the lightest way to use PAS when you already have a compatible ComfyUI host.
 
 ### Installation (Self-Start)
 

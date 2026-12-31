@@ -6,7 +6,7 @@ This document describes the architecture currently present in the repository and
 
 The application currently inherits the SwarmUI **modular monolithic** architecture. The agreed product direction is to retain its generation interface and capabilities while introducing a separate production workspace. The generation interface may be restyled (theme, layout, spacing, typography, borders and corner radii); replacing it is not the plan.
 
-The main application is a .NET 8 / C# 12 application. It serves a browser-based interface and coordinates generation backends through its application and extension infrastructure. A backend such as ComfyUI performs model execution in its own Python environment and process.
+The main application targets .NET 10 LTS and uses C# 14. It serves a browser-based interface and coordinates generation backends through its application and extension infrastructure. A backend such as ComfyUI performs model execution in its own Python environment and process.
 
 The repository also contains an optional Avalonia desktop project. It embeds the web application in a native WebView; it is a desktop client shell, not a second implementation of the generation engine.
 
@@ -113,6 +113,14 @@ The application should own user-facing workflows, project state, request validat
 ComfyUI-specific concepts such as node graphs, node identifiers, Python package details, and ComfyUI process management should remain inside the ComfyUI integration unless the user is explicitly working with a ComfyUI-native workflow.
 
 The same principle applies to future engines and media tools: isolate their protocols and process management behind adapters instead of allowing their implementation details to spread through the application.
+
+
+
+### ComfyUI process ownership
+
+The built-in ComfyUI extension already exposes two distinct backend types: `comfyui_selfstart` (`ComfyUISelfStartBackend`) and `comfyui_api` (`ComfyUIAPIBackend`). Both share `ComfyUIAPIAbstractBackend`, so generation, node metadata, HTTP requests and WebSocket job streaming use the same adapter contract. The self-start implementation owns process launch/shutdown and Python dependency validation; the URL implementation only connects to an independently managed HTTP(S) endpoint. Keep those lifecycle responsibilities separate: API mode must never trigger managed Python/package installation or terminate the external ComfyUI process.
+
+The API endpoint is a server-to-server connection. Its base URL may include a reverse-proxy path prefix, but must be an absolute HTTP(S) URL without embedded credentials, query parameters or fragments. The API adapter appends its own `/api` path. External instances must independently provide compatible custom nodes and model paths; the API connection does not synchronize those dependencies.
 
 ## 6. Intended PAS evolution
 
