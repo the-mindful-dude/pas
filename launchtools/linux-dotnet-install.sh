@@ -60,7 +60,6 @@ install_sdk_if_missing() {
 
 # SDK installations include their matching .NET and ASP.NET Core runtimes.
 # Installing those runtimes separately duplicates downloads and disk usage.
-install_sdk_if_missing "8.0"
 install_sdk_if_missing "10.0"
 
-echo "Required .NET SDKs are available in $INSTALL_DIR."
+echo "Required .NET 10 SDK is available in $INSTALL_DIR."
