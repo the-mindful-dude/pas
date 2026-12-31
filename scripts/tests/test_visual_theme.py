@@ -247,5 +247,21 @@ class VisualThemeContractTests(unittest.TestCase):
         self.assertIn('RegisterTheme(new("pas_void"', self.web_server)
 
 
+    def test_void_tokens_and_layout_primitives_do_not_leak_into_other_themes(self):
+        self.assertIn('html[data-theme="pas_void"] {', self.theme)
+        self.assertNotIn(":root {", self.theme)
+        self.assertIn('<html data-theme="@theme.ID">', self.layout)
+        for selector in (
+            'body[data-theme="pas_void"] .studio-page {',
+            'body[data-theme="pas_void"] .studio-page-header {',
+            'body[data-theme="pas_void"] .studio-toolbar {',
+            'body[data-theme="pas_void"] .studio-panel {',
+            'body[data-theme="pas_void"] .studio-form-field {',
+        ):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, self.theme)
+        self.assertIn('body[data-theme="pas_void"] .studio-toolbar > *', self.theme)
+
+
 if __name__ == "__main__":
     unittest.main()

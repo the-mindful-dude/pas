@@ -2,7 +2,7 @@
  * Void — default monochrome theme.
  * Keep component styling semantic: prefer these tokens over literal colors.
  */
-:root {
+html[data-theme="pas_void"] {
     color-scheme: dark;
 
     /* Semantic surfaces */
@@ -113,7 +113,7 @@
     --border-width: 1px;
 }
 
-html {
+html[data-theme="pas_void"] {
     background: var(--surface-canvas);
     scroll-behavior: smooth;
 }
@@ -231,14 +231,14 @@ body[data-theme="pas_void"] .splitter-bar:hover {
 }
 
 /* Reusable layout primitives for production pages and shared application surfaces. */
-.studio-page {
+body[data-theme="pas_void"] .studio-page {
     box-sizing: border-box;
     width: min(100%, 1600px);
     margin-inline: auto;
     padding: clamp(1rem, 2.2vw, 2rem);
 }
 
-.studio-page-header {
+body[data-theme="pas_void"] .studio-page-header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -247,7 +247,7 @@ body[data-theme="pas_void"] .splitter-bar:hover {
     margin-bottom: var(--space-5);
 }
 
-.studio-page-title {
+body[data-theme="pas_void"] .studio-page-title {
     margin: 0;
     color: var(--content-strong);
     font-size: clamp(1.35rem, 2vw, 1.8rem);
@@ -256,14 +256,14 @@ body[data-theme="pas_void"] .splitter-bar:hover {
     letter-spacing: -0.025em;
 }
 
-.studio-page-description {
+body[data-theme="pas_void"] .studio-page-description {
     max-width: 70ch;
     margin: var(--space-2) 0 0;
     color: var(--content-secondary);
     line-height: 1.55;
 }
 
-.studio-toolbar {
+body[data-theme="pas_void"] .studio-toolbar {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -274,7 +274,7 @@ body[data-theme="pas_void"] .splitter-bar:hover {
     border-radius: var(--radius-md);
 }
 
-.studio-panel {
+body[data-theme="pas_void"] .studio-panel {
     min-width: 0;
     padding: clamp(var(--space-3), 1.5vw, var(--space-5));
     background: var(--surface-primary);
@@ -283,7 +283,7 @@ body[data-theme="pas_void"] .splitter-bar:hover {
     box-shadow: var(--elevation-panel);
 }
 
-.studio-panel-header {
+body[data-theme="pas_void"] .studio-panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -292,41 +292,41 @@ body[data-theme="pas_void"] .splitter-bar:hover {
     margin-bottom: var(--space-3);
 }
 
-.studio-panel-title {
+body[data-theme="pas_void"] .studio-panel-title {
     margin: 0;
     color: var(--content-strong);
     font-size: 1rem;
     font-weight: 600;
 }
 
-.studio-form-grid,
-.studio-responsive-grid {
+body[data-theme="pas_void"] .studio-form-grid,
+body[data-theme="pas_void"] .studio-responsive-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: var(--space-4);
 }
 
-.studio-form-field {
+body[data-theme="pas_void"] .studio-form-field {
     display: grid;
     align-content: start;
     gap: var(--space-2);
     min-width: 0;
 }
 
-.studio-form-field > label {
+body[data-theme="pas_void"] .studio-form-field > label {
     color: var(--content-secondary);
     font-size: 0.875rem;
     font-weight: 550;
 }
 
-.studio-inline-actions {
+body[data-theme="pas_void"] .studio-inline-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
 }
 
-.studio-divider {
+body[data-theme="pas_void"] .studio-divider {
     height: 1px;
     margin-block: var(--space-4);
     border: 0;
@@ -334,19 +334,19 @@ body[data-theme="pas_void"] .splitter-bar:hover {
 }
 
 @media (max-width: 760px) {
-    .studio-page {
+    body[data-theme="pas_void"] .studio-page {
         padding: var(--space-3);
     }
 
-    .studio-page-header {
+    body[data-theme="pas_void"] .studio-page-header {
         margin-bottom: var(--space-4);
     }
 
-    .studio-toolbar {
+    body[data-theme="pas_void"] .studio-toolbar {
         align-items: stretch;
     }
 
-    .studio-toolbar > * {
+    body[data-theme="pas_void"] .studio-toolbar > * {
         max-width: 100%;
     }
 }
@@ -796,7 +796,7 @@ body[data-theme="pas_void"] :is(
     .dropdown-menu, .dropdown-item, .popover, .tooltip-inner, .toast,
     .backend-card, .backend-card .card-header, .backend-card .card-body,
     .sui_popover_model, .sui_popover_model_button,
-    .studio-toolbar, .studio-panel, .studio-form-field,
+    body[data-theme="pas_void"] .studio-toolbar, .studio-panel, .studio-form-field,
     .image-block, .model-block, .imageview_popup_modal_undertext,
     .image_fullview_modal_close, .image_fullview_extra_buttons .basic-button,
     .batch-gear-button, .alt_prompt_textbox, .alt-prompt-buttons

@@ -279,3 +279,8 @@ The Void theme applies a shared rounded-corner contract to interactive controls,
 ### Bootstrap extension compatibility
 
 The Void stylesheet supplies Bootstrap-compatible radius and border custom properties alongside the semantic token system. Bootstrap-backed extension controls and containers inherit the same rounded surfaces and low-contrast borders, while the registered-theme loader and extension CSS injection contracts remain unchanged.
+
+
+### Theme isolation boundary
+
+The selected theme ID is emitted on the document root. Void semantic and Bootstrap compatibility tokens are scoped to `html[data-theme="pas_void"]`; the reusable `studio-*` layout primitives are scoped to the matching body theme. This avoids leaking the default theme's colors, borders or rounded geometry into alternate registered themes.

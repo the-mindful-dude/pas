@@ -55,3 +55,8 @@ The Void theme does not use square-cornered UI surfaces. The radius scale is int
 ## Bootstrap and extension inheritance
 
 Void defines Bootstrap-compatible radius and border variables in addition to the semantic tokens. This lets extension UI built from Bootstrap buttons, forms, cards, alerts, accordions, pagination, dropdowns, modals and navigation inherit the same rounded geometry and restrained border palette without requiring extension-specific overrides. Keep the existing theme registration and extension CSS loading contract intact.
+
+
+## Theme isolation
+
+Semantic and Bootstrap compatibility variables are declared on `html[data-theme="pas_void"]`, with the selected theme ID emitted on the document root by the shared layout. This prevents Void's radius, border, surface and color variables from overriding other registered themes. Production `studio-*` layout primitives are likewise scoped to the Void body theme. When adding another theme, define its tokens on its own root selector rather than relying on global defaults.
