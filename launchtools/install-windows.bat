@@ -58,7 +58,8 @@ if errorlevel 1 (
 del "%tempfile%" >nul 2>&1
 
 echo Cloning PAS branch "%BRANCH%"...
-git clone --depth 1 --single-branch --branch "%BRANCH%" "%REPOSITORY_URL%" "%INSTALL_DIR%"
+rem Keep full Git history and tags because the application uses tags for update notices.
+git clone --branch "%BRANCH%" "%REPOSITORY_URL%" "%INSTALL_DIR%"
 if errorlevel 1 (
     echo PAS clone failed. Check your network connection and GitHub access.
     pause
