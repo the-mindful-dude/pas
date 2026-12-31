@@ -33,10 +33,10 @@ def tracked_entries() -> list[tuple[str, str, int]]:
         stdout=subprocess.PIPE,
     )
     entries: list[tuple[str, str, int]] = []
-    for record in result.stdout.split(b"\\0"):
+    for record in result.stdout.split(b"\0"):
         if not record:
             continue
-        metadata, raw_path = record.split(b"\\t", 1)
+        metadata, raw_path = record.split(b"\t", 1)
         _mode, object_id, stage = metadata.split()
         entries.append((raw_path.decode("utf-8"), object_id.decode("ascii"), int(stage)))
     return entries
@@ -59,7 +59,7 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
     assert process.stdout is not None
     assert process.stderr is not None
     try:
-        process.stdin.write(("".join(f"{object_id}\\n" for object_id in object_ids)).encode("ascii"))
+        process.stdin.write(("".join(f"{object_id}\n" for object_id in object_ids)).encode("ascii"))
         process.stdin.close()
     except BrokenPipeError:
         process.wait()
@@ -73,7 +73,7 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
         if stage != 0:
             continue
         header = process.stdout.readline()
-        fields = header.rstrip(b"\\n").split()
+        fields = header.rstrip(b"\n").split()
         if len(fields) != 3 or fields[0].decode("ascii") != object_id or fields[1] != b"blob":
             raise RuntimeError(f"unexpected Git object returned for {path}")
         remaining = int(fields[2])
@@ -96,7 +96,7 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
             encoding, skip = "utf-16-be", 2
         elif prefix.startswith(bytes.fromhex("efbbbf")):
             encoding, skip = "utf-8", 3
-        elif b"\\0" in prefix:
+        elif b"\0" in prefix:
             skip = prefix_size
 
         decoder = None
@@ -133,7 +133,7 @@ def scan_index_blobs(entries: list[tuple[str, str, int]]) -> list[str]:
             remaining -= len(chunk)
         inspect_chunk(b"", final=True)
 
-        if process.stdout.read(1) != b"\\n":
+        if process.stdout.read(1) != b"\n":
             raise RuntimeError(f"missing Git blob separator after {path}")
         if path not in HISTORICAL_ALLOWLIST:
             failures.extend(f"{path}: stale reference {token!r}" for token in found)
