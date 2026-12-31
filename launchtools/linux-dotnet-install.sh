@@ -3,7 +3,6 @@ set -Eeuo pipefail
 
 # First arg is the target install dir. The launcher auto-detects these user-local paths.
 INSTALL_DIR="${1:-$HOME/.dotnet}"
-SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 INSTALLER_TEMP_DIR=$(mktemp -d)
 INSTALLER_SCRIPT="$INSTALLER_TEMP_DIR/dotnet-install.sh"
 
@@ -27,7 +26,8 @@ fi
 
 install_sdk_if_missing() {
     local channel="$1"
-    if grep -Eq "^$channel\\." <<< "$installed_sdks"; then
+    local major="${channel%%.*}"
+    if grep -Eq "^${major}\\.0\\." <<< "$installed_sdks"; then
         echo ".NET SDK $channel is already installed in $INSTALL_DIR; skipping."
         return
     fi
