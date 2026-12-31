@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
 source "$SCRIPT_DIR/scripts/linux-path-fix.sh"
 if [[ "$DOTNET_ROOT" == "$SCRIPT_DIR/.dotnet" || "$DOTNET_ROOT" == "$HOME/.dotnet" ]] && ! dotnet --list-sdks 2>/dev/null | grep -q "^10\.0"; then
  echo "Installing required .NET 10 SDK..."; "$SCRIPT_DIR/scripts/linux-dotnet-install.sh" "$DOTNET_ROOT"

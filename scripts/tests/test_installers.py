@@ -85,7 +85,7 @@ launcher.chmod(0o755)
             installer = installer_dir / "install-linux.sh"
             installer.write_bytes(LINUX_INSTALLER.read_bytes())
             installer.chmod(0o755)
-            (installer_dir / "PAS").mkdir()
+            (root / "PAS").mkdir()
 
             marker = root / "git-was-called"
             git_stub = tools / "git"
@@ -225,7 +225,7 @@ chmod +x "$output"
                 self.assertIn("10.x", content)
                 self.assertNotIn("8.x", content)
 
-        linux_installer = (REPOSITORY_ROOT / "launchtools" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
+        linux_installer = (REPOSITORY_ROOT / "scripts" / "linux-dotnet-install.sh").read_text(encoding="utf-8")
         self.assertIn('install_sdk_if_missing "10.0"', linux_installer)
         self.assertNotIn('install_sdk_if_missing "8.0"', linux_installer)
 
