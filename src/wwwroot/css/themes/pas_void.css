@@ -1,0 +1,199 @@
+/*
+ * Void — default monochrome theme.
+ * Keep component styling semantic: prefer these tokens over literal colors.
+ */
+:root {
+    color-scheme: dark;
+
+    /* Semantic surfaces */
+    --surface-canvas: #09090b;
+    --surface-primary: #111113;
+    --surface-secondary: #18181b;
+    --surface-tertiary: #202024;
+    --surface-overlay: #141416;
+    --surface-hover: #27272a;
+    --surface-selected: #303034;
+
+    /* Semantic content */
+    --content-primary: #e4e4e7;
+    --content-strong: #fafafa;
+    --content-secondary: #a1a1aa;
+    --content-muted: #71717a;
+    --content-disabled: #52525b;
+
+    /* Semantic borders and interaction */
+    --border-subtle: #202024;
+    --border-default: #303036;
+    --border-strong: #45454d;
+    --focus-ring: #d4d4d8;
+    --state-success: #86a995;
+    --state-warning: #c4aa78;
+    --state-danger: #c47e7e;
+    --state-info: #9ca3af;
+
+    /* Layout and motion */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --radius-sm: 0.375rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.125rem;
+    --elevation-panel: 0 1px 2px rgb(0 0 0 / 28%);
+    --motion-fast: 120ms;
+    --motion-standard: 180ms;
+    --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Existing application theme contract */
+    --background: var(--surface-canvas);
+    --background-soft: var(--surface-secondary);
+    --background-gray: var(--surface-primary);
+    --background-gray-danger: color-mix(in srgb, var(--state-danger) 12%, var(--surface-primary));
+    --background-danger: color-mix(in srgb, var(--state-danger) 16%, var(--surface-canvas));
+    --background-panel: var(--surface-primary);
+    --background-panel-subtle: var(--surface-secondary);
+    --text: var(--content-primary);
+    --text-color: var(--content-primary);
+    --text-strong: var(--content-strong);
+    --text-soft: var(--content-secondary);
+    --shadow: var(--border-default);
+    --light-border: var(--border-subtle);
+    --border-color: var(--border-default);
+    --popup-back: var(--surface-overlay);
+    --popup-front: var(--content-primary);
+    --emphasis: #d4d4d8;
+    --emphasis-soft: #a1a1aa;
+    --emphasis-text: #09090b;
+    --button-background: #27272a;
+    --button-text: var(--content-primary);
+    --button-border: var(--border-default);
+    --button-background-hover: #3f3f46;
+    --button-foreground-hover: var(--content-strong);
+    --button-foreground-disabled: var(--content-disabled);
+    --button-background-disabled: var(--surface-tertiary);
+    --range-track-color: var(--border-strong);
+    --range-thumb-color: var(--content-secondary);
+    --scrollbar: rgb(161 161 170 / 38%);
+    --noise-image: none;
+    --panel-gap: 0.625rem;
+}
+
+html {
+    background: var(--surface-canvas);
+    scroll-behavior: smooth;
+}
+
+body[data-theme="pas_void"] {
+    background: var(--surface-canvas);
+    color: var(--content-primary);
+    letter-spacing: 0.005em;
+}
+
+body[data-theme="pas_void"] .card,
+body[data-theme="pas_void"] .modal-content,
+body[data-theme="pas_void"] .dropdown-menu,
+body[data-theme="pas_void"] .input-group,
+body[data-theme="pas_void"] .backend-card {
+    border-color: var(--border-subtle);
+    box-shadow: var(--elevation-panel);
+}
+
+body[data-theme="pas_void"] .card,
+body[data-theme="pas_void"] .modal-content,
+body[data-theme="pas_void"] .dropdown-menu {
+    border-radius: var(--radius-lg);
+}
+
+body[data-theme="pas_void"] .card-header,
+body[data-theme="pas_void"] .toast-header {
+    background: var(--surface-secondary);
+    border-color: var(--border-subtle);
+}
+
+body[data-theme="pas_void"] .card-body,
+body[data-theme="pas_void"] .modal-body {
+    background: var(--surface-primary);
+}
+
+body[data-theme="pas_void"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-theme="pas_void"] textarea,
+body[data-theme="pas_void"] select,
+body[data-theme="pas_void"] .select2-container--bootstrap-5 .select2-selection {
+    color: var(--content-primary);
+    background-color: var(--surface-secondary);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+}
+
+body[data-theme="pas_void"] input::placeholder,
+body[data-theme="pas_void"] textarea::placeholder {
+    color: var(--content-muted);
+    opacity: 1;
+}
+
+body[data-theme="pas_void"] .basic-button,
+body[data-theme="pas_void"] button.btn,
+body[data-theme="pas_void"] .btn:not(.btn-primary):not(.btn-danger) {
+    border-radius: var(--radius-sm);
+    transition: color var(--motion-fast) var(--motion-ease),
+                background-color var(--motion-fast) var(--motion-ease),
+                border-color var(--motion-fast) var(--motion-ease);
+}
+
+body[data-theme="pas_void"] .basic-button.btn-primary,
+body[data-theme="pas_void"] .btn-primary {
+    color: var(--emphasis-text);
+    background: var(--emphasis);
+    border-color: var(--emphasis);
+}
+
+body[data-theme="pas_void"] :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+body[data-theme="pas_void"] a {
+    text-underline-offset: 0.18em;
+}
+
+body[data-theme="pas_void"] .nav-tabs .nav-link.active,
+body[data-theme="pas_void"] .nav-tabs .nav-link:hover {
+    color: var(--content-strong);
+}
+
+body[data-theme="pas_void"] .nav-tabs .nav-link {
+    border-radius: var(--radius-sm);
+}
+
+body[data-theme="pas_void"] .splitter-bar:hover {
+    background-color: var(--surface-hover);
+}
+
+@media (max-width: 760px) {
+    body[data-theme="pas_void"] .modal-dialog {
+        margin: var(--space-2);
+    }
+
+    body[data-theme="pas_void"] .card,
+    body[data-theme="pas_void"] .input-group {
+        max-width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    body[data-theme="pas_void"] *,
+    body[data-theme="pas_void"] *::before,
+    body[data-theme="pas_void"] *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
