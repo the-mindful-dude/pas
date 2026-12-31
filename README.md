@@ -75,7 +75,7 @@ The repository already contains GitHub Actions workflows for:
 
 - Building and formatting the .NET solution.
 - Running application CI checks, including extension checks.
-- Running NUnit unit tests through `launchtools/run_tests.sh`.
+- Running NUnit unit tests through `scripts/run_tests.sh`.
 
 These workflows validate code paths that can run in a hosted CI environment. They do not prove that a local GPU, model, or complete generation workflow works.
 
@@ -92,7 +92,8 @@ Local installation and inference testing are intentionally deferred during the c
 | `src/Extensions/` | Externally installed extensions |
 | `Tests/` | NUnit tests |
 | `Desktop/` | Optional Avalonia/WebView desktop shell |
-| `launchtools/` | Build, launch, and test support scripts |
+| `scripts/` | Maintained launch, install, Docker, maintenance, and test scripts |
+| `launchtools/` | Legacy script compatibility shims and non-script runtime assets |
 | `.github/workflows/` | GitHub Actions automation |
 | `docs/` | Product, architecture, and usage documentation |
 | `Data/`, `Models/`, `Output/` | Runtime and user data; do not commit their contents |

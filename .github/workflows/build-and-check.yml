@@ -28,8 +28,8 @@ jobs:
             cache-dependency-path: |
                 **/*.csproj
                 src/SwarmUI.deps.props
-        - run: python3 -m unittest discover -s launchtools/tests -v
-        - run: python3 launchtools/audit_repository_names.py
+        - run: python3 -m unittest discover -s scripts/tests -v
+        - run: python3 scripts/audit_repository_names.py
         - run: dotnet build Studio.sln --configuration Release
         - run: dotnet test Tests/Tests.csproj --configuration Release --no-build
         - run: dotnet format --verify-no-changes
