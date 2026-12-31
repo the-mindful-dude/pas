@@ -98,6 +98,31 @@ class RepositoryNameAuditTests(unittest.TestCase):
         self.assertEqual(1, result)
         self.assertIn("retired tracked path", output)
 
+    def test_utf8_bom_text_is_scanned(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        content = f"Retired: {retired_reference}".encode("utf-8-sig")
+        self.add_tracked_file("docs/legacy.txt", content)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_utf16_big_endian_text_is_scanned(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        content = bytes.fromhex("feff") + f"Retired: {retired_reference}".encode("utf-16-be")
+        self.add_tracked_file("docs/legacy.txt", content)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+    def test_utf32_big_endian_text_is_scanned(self) -> None:
+        retired_reference = AUDIT.RETIRED_REFERENCES[0]
+        content = bytes.fromhex("0000feff") + f"Retired: {retired_reference}".encode("utf-32-be")
+        self.add_tracked_file("docs/legacy.txt", content)
+        result, output = self.run_audit()
+        self.assertEqual(1, result)
+        self.assertIn("stale reference", output)
+
+
 
 if __name__ == "__main__":
     unittest.main()

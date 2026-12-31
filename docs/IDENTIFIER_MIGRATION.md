@@ -47,6 +47,6 @@ The Phase 02 implementation completed the following path and test-structure chan
 2. Updated solution, project, workflow, script and documentation references to the new paths.
 3. Preserved the server output assembly/executable name `SwarmUI` and all extension-facing contracts listed in section 2.
 4. Kept the test project isolated under `Tests/` with the `Studio.Tests` namespace and `TestBase` fixture base class.
-5. Added `launchtools/audit_repository_names.py`. It scans Git-tracked paths and UTF-8 text files, rejects retired path references, and permits historical source-name mentions only in this manifest. The script is wired into the build workflow and NUnit test launcher.
+5. Added `launchtools/audit_repository_names.py`. It scans Git-tracked paths and UTF-8, BOM-marked UTF-16 and BOM-marked UTF-32 text, rejects retired path references, ignores binary assets, and permits historical source-name mentions only in this manifest. Its isolated regression suite covers clean trees, stale paths/content, the historical-manifest exemption, binary assets, UTF-16/UTF-32 endianness and UTF-8 BOM handling. The script is wired into the build workflow and Linux test launcher.
 6. GitHub Actions build, formatting and NUnit validation remain pending.
 7. Final tracked-tree verification and CI validation remain pending.

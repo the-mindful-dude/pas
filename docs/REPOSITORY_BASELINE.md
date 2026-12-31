@@ -8,18 +8,20 @@ This is an inventory of the current code, not a claim that the proposed producti
 
 ## 1. Tracked repository inventory
 
-The recursive Git tree contains **561 tracked entries** and was not truncated.
+The recursive Git tree at the current Phase 02 review contains **566 tracked entries (492 blobs)** and was not truncated.
 
 | Area | Entries | Responsibility |
 |---|---:|---|
-| `src/` | 340 | Main .NET application, browser assets, APIs, backends and built-in extensions |
-| `docs/` | 112 | Product, developer and feature documentation |
-| `.agents/` | 21 | Agent skills and project-specific agent material |
-| `launchtools/` | 28 | Cross-platform build, install, launch and test helpers |
-| `.github/` | 12 | GitHub workflows, templates and repository images |
-| `Desktop/` | 9 | Optional Avalonia/WebView desktop client |
-| `Tests/` | 6 | NUnit test project and four C# test/support files |
-| Other root files/directories | 33 | Solution, license, root documentation, launch scripts, language files and repository configuration |
+| `src/` | 339 | Main .NET application, browser assets, APIs, backends and built-in extensions |
+| `docs/` | 113 | Product, developer and feature documentation |
+| `.agents/` | 20 | Agent skills and project-specific agent material |
+| `launchtools/` | 30 | Cross-platform build, install, launch and test helpers |
+| `.github/` | 11 | GitHub workflows, templates and repository images |
+| `Desktop/` | 8 | Optional Avalonia/WebView desktop client |
+| `Tests/` | 5 | NUnit test project and test/support files |
+| `languages/` | 15 | Localization resources |
+| `colab/` | 2 | Colab launch/support files |
+| Other root files/directories | 23 | Solution, license, root documentation, launch scripts and repository configuration |
 
 ### Main source areas
 
@@ -130,7 +132,7 @@ Both workflows currently use Ubuntu and `actions/setup-dotnet` with .NET 8.x. Th
 
 ### Lightweight validation
 
-The repository naming guard has an isolated Python regression suite covering clean trees, stale tracked paths, stale content, the historical-manifest exemption and binary-file handling. Run it before the full repository audit:
+The repository naming guard has an isolated Python regression suite covering clean trees, stale tracked paths, stale content, historical-manifest exemption, binary assets, UTF-8 BOM text, and BOM-marked UTF-16/UTF-32 text in both endiannesses. Run it before the full repository audit:
 
 ```bash
 python3 -m unittest discover -s launchtools/tests -v
