@@ -262,6 +262,19 @@ test("creates scenes and shots, edits creative details, reorders and archives wi
     await app.nodes.create_scene_form.dispatch("submit", { preventDefault() {} });
     const scene = app.scenes.get(project.id)[0];
     assert.equal(app.nodes.selected_scene_name.textContent, "Opening");
+    app.nodes.new_scene_name.value = "Finale";
+    await app.nodes.create_scene_form.dispatch("submit", { preventDefault() {} });
+    assert.equal(app.scenes.get(project.id).length, 2);
+    await app.nodes.scene_list.children[0].children[1].children[1].dispatch("click");
+    assert.equal(app.scenes.get(project.id)[1].name, "Opening");
+
+    await app.nodes.scene_list.children[1].children[0].dispatch("click");
+    await app.nodes.edit_scene_button.dispatch("click");
+    app.nodes.edit_scene_name.value = "Opening sequence";
+    app.nodes.edit_scene_description.value = "Exterior at sunrise.";
+    await app.nodes.edit_scene_form.dispatch("submit", { preventDefault() {} });
+    assert.equal(scene.name, "Opening sequence");
+    assert.equal(scene.description, "Exterior at sunrise.");
 
     app.nodes.new_shot_name.value = "Establishing shot";
     await app.nodes.create_shot_form.dispatch("submit", { preventDefault() {} });
@@ -289,5 +302,9 @@ test("creates scenes and shots, edits creative details, reorders and archives wi
     await archive.dispatch("click");
     assert.equal(scene.shots[1].status, "Archived");
     assert(app.calls.some(call => call.url.includes("/scenes/") && call.url.endsWith("/archive")));
-    assert(app.calls.filter(call => call.options.headers?.["If-Match"]).length >= 6);
+    await app.nodes.archive_scene_button.dispatch("click");
+    assert.equal(scene.status, "Archived");
+    assert.equal(scene.shots[0].status, "Archived");
+    assert(app.calls.some(call => call.url.endsWith("/move") && call.url.includes("/scenes/")));
+    assert(app.calls.filter(call => call.options.headers?.["If-Match"]).length >= 9);
 });
