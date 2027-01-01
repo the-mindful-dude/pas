@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -71,6 +72,36 @@ public class ProductionApplicationTests
             LastExpectedVersion = expectedVersion;
             Items[project.Id] = project;
             Versions[project.Id] = checked(expectedVersion + 1);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeMediaStorage : IProductionMediaStorage
+    {
+        private readonly Dictionary<string, byte[]> _files = [];
+        public int DeleteCount { get; private set; }
+
+        public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken)
+        {
+            using MemoryStream buffer = new();
+            await source.CopyToAsync(buffer, cancellationToken);
+            string key = "media/" + Guid.NewGuid().ToString("N") + ".png";
+            _files[key] = buffer.ToArray();
+            return new StoredProductionMedia(key, "upload.png", "image/png", new string('a', 64), buffer.Length);
+        }
+
+        public Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!_files.TryGetValue(storageKey, out byte[] bytes))
+                throw new ProductionMediaStorageException("media.file.missing", "Missing test media.");
+            return Task.FromResult<Stream>(new MemoryStream(bytes, writable: false));
+        }
+
+        public Task DeleteAsync(string storageKey, CancellationToken cancellationToken)
+        {
+            DeleteCount++;
+            _files.Remove(storageKey);
             return Task.CompletedTask;
         }
     }
@@ -338,5 +369,41 @@ public class ProductionApplicationTests
             link.AssetId == output.Id && link.Usage == ShotAssetUsage.Output), Is.True);
         Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
     }
+
+    [Test]
+    public async Task MediaImportPersistsProjectOwnedAssetAndAttachesItToTheRequestedShot()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProjectService projects = new(repository, new FixedTimeProvider(Now));
+        ProductionProject project = await projects.CreateAsync("Media project", "", CancellationToken.None);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+        await repository.SaveAsync(project, 1, CancellationToken.None);
+
+        FakeMediaStorage storage = new();
+        ProductionAssetService assets = new(repository, storage, new FixedTimeProvider(Now.AddMinutes(1)));
+        byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2];
+        ProductionAsset imported = await assets.ImportAsync(project.Id, new MemoryStream(png), "reference.png",
+            scene.Id, shot.Id, ShotAssetUsage.Reference, 2, CancellationToken.None);
+
+        Assert.That(imported.Origin, Is.EqualTo(AssetOrigin.Imported));
+        Assert.That(imported.MediaKind, Is.EqualTo(AssetMediaKind.Image));
+        Assert.That(imported.SourceGenerationJobId, Is.Null);
+        Assert.That(repository.Versions[project.Id], Is.EqualTo(3));
+        ProductionProject persisted = await projects.GetAsync(project.Id, CancellationToken.None);
+        Assert.That(persisted.Assets, Has.Count.EqualTo(1));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets.Single().AssetId, Is.EqualTo(imported.Id));
+
+        await using Stream read = await assets.OpenReadAsync(project.Id, imported.Id, CancellationToken.None);
+        using MemoryStream copy = new();
+        await read.CopyToAsync(copy);
+        Assert.That(copy.ToArray(), Is.EqualTo(png));
+
+        ProductionProject foreign = await projects.CreateAsync("Other project", "", CancellationToken.None);
+        ProductionApplicationException isolated = Assert.ThrowsAsync<ProductionApplicationException>(async () =>
+            await assets.OpenReadAsync(foreign.Id, imported.Id, CancellationToken.None));
+        Assert.That(isolated.Code, Is.EqualTo("asset.not_found"));
+    }
+
 
 }
