@@ -1,0 +1,124 @@
+@page "/Production"
+@{
+    ViewData["Title"] = "Production Workspace";
+}
+@section Header {
+    <link rel="stylesheet" href="css/production-workspace.css?vary=@Utilities.VaryID" />
+}
+<main class="production-workspace studio-page" id="production_workspace">
+    <header class="production-header studio-page-header">
+        <div>
+            <p class="production-eyebrow">PAS / PRODUCTION</p>
+            <h1 class="studio-page-title">Project workspace</h1>
+            <p class="studio-page-description">Organize projects, review production progress and manage project lifecycle.</p>
+        </div>
+        <div class="production-header-actions">
+            <button type="button" class="production-button production-button-secondary" id="refresh_projects">Refresh</button>
+            <a class="production-button production-button-secondary" href="/">Back to generation</a>
+        </div>
+    </header>
+
+    <section class="production-create-panel" aria-labelledby="create_project_heading">
+        <div class="production-section-heading">
+            <div>
+                <h2 id="create_project_heading">Create a project</h2>
+                <p>Start a separate workspace for a production.</p>
+            </div>
+        </div>
+        <form id="create_project_form" class="production-create-form">
+            <label class="production-field production-field-name">
+                <span>Project name</span>
+                <input id="new_project_name" name="name" maxlength="160" required placeholder="e.g. Winter campaign" autocomplete="off" />
+            </label>
+            <label class="production-field production-field-description">
+                <span>Description <small>Optional</small></span>
+                <input id="new_project_description" name="description" maxlength="2000" placeholder="What are you producing?" autocomplete="off" />
+            </label>
+            <button type="submit" class="production-button production-button-primary" id="create_project_button">Create project</button>
+        </form>
+    </section>
+
+    <div class="production-status" id="workspace_status" role="status" aria-live="polite"></div>
+
+    <div class="production-workspace-grid">
+        <section class="production-projects-panel" aria-labelledby="projects_heading">
+            <div class="production-section-heading production-list-heading">
+                <div>
+                    <h2 id="projects_heading">Projects</h2>
+                    <p id="project_count">Loading projects…</p>
+                </div>
+                <label class="production-filter">
+                    <span class="visually-hidden">Filter projects</span>
+                    <input type="search" id="project_filter" placeholder="Filter projects…" />
+                </label>
+            </div>
+            <div class="production-project-list" id="project_list" aria-live="polite">
+                <div class="production-loading">Loading project workspaces…</div>
+            </div>
+        </section>
+
+        <section class="production-detail-panel" aria-labelledby="detail_heading" id="project_detail_panel">
+            <div class="production-empty-state" id="project_empty_state">
+                <div class="production-empty-mark" aria-hidden="true">P</div>
+                <h2 id="detail_heading">Select a project</h2>
+                <p>Create a project or select one from the list to inspect its workspace.</p>
+            </div>
+            <div class="production-project-detail" id="project_detail" hidden>
+                <div class="production-detail-header">
+                    <div>
+                        <p class="production-eyebrow" id="detail_status">DRAFT</p>
+                        <h2 id="detail_name"></h2>
+                        <p id="detail_description" class="production-detail-description"></p>
+                    </div>
+                    <div class="production-detail-actions">
+                        <button type="button" class="production-button production-button-secondary" id="edit_project_button">Edit details</button>
+                        <button type="button" class="production-button production-button-danger" id="archive_project_button">Archive</button>
+                        <button type="button" class="production-button production-button-secondary" id="activate_project_button" hidden>Activate</button>
+                    </div>
+                </div>
+
+                <div class="production-metrics" id="project_metrics">
+                    <article class="production-metric"><span>Scenes</span><strong id="metric_scenes">0</strong></article>
+                    <article class="production-metric"><span>Shots</span><strong id="metric_shots">0</strong></article>
+                    <article class="production-metric"><span>Assets</span><strong id="metric_assets">0</strong></article>
+                    <article class="production-metric"><span>Generations</span><strong id="metric_generations">0</strong></article>
+                </div>
+
+                <form id="edit_project_form" class="production-edit-form" hidden>
+                    <h3>Edit project details</h3>
+                    <label class="production-field">
+                        <span>Name</span>
+                        <input id="edit_project_name" maxlength="160" required />
+                    </label>
+                    <label class="production-field">
+                        <span>Description</span>
+                        <textarea id="edit_project_description" rows="3" maxlength="2000"></textarea>
+                    </label>
+                    <div class="production-form-actions">
+                        <button type="button" class="production-button production-button-secondary" id="cancel_edit_project">Cancel</button>
+                        <button type="submit" class="production-button production-button-primary" id="save_project_button">Save changes</button>
+                    </div>
+                </form>
+
+                <div class="production-scenes-section">
+                    <div class="production-section-heading">
+                        <div>
+                            <h3>Scenes</h3>
+                            <p>Scene organization will be available in the next workspace stage.</p>
+                        </div>
+                    </div>
+                    <div class="production-scene-list" id="scene_list"></div>
+                </div>
+
+                <footer class="production-detail-footer">
+                    <span id="detail_created"></span>
+                    <span id="detail_updated"></span>
+                    <span id="detail_version"></span>
+                </footer>
+            </div>
+        </section>
+    </div>
+</main>
+@section Scripts {
+    <script src="js/production/workspace.js?vary=@Utilities.VaryID"></script>
+}
