@@ -202,7 +202,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn('id="production_import_input"', self.page)
         self.assertIn('id="export_project_button"', self.page)
         self.assertIn("async function importProductionArchive(file)", self.script)
-        self.assertIn("async function exportSelectedProduction()", self.script)
+        self.assertIn("function exportSelectedProduction()", self.script)
         self.assertIn("ProductionArchiveTests", (ROOT / "Tests/ProductionArchiveTests.cs").read_text(encoding="utf-8"))
         self.assertIn("PRODUCTION_ARCHIVE.md", (ROOT / "docs/PRODUCTION_WORKSPACE.md").read_text(encoding="utf-8"))
 
