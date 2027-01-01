@@ -105,6 +105,9 @@ public sealed class ProductionArchiveService(
             if (!Guid.TryParse(document.Id, out _))
                 throw new ProductionArchiveException("archive.project.identity.invalid", "The production archive contains an invalid project ID.");
             document.Assets ??= [];
+            document.Scenes ??= [];
+            document.GenerationJobs ??= [];
+            ValidateDocument(document);
             if (document.Assets.Count > 10_000 || entries.Count != document.Assets.Count + 1)
                 throw new ProductionArchiveException("archive.asset_manifest.invalid", "The archive entries do not match the asset manifest.");
 
@@ -166,6 +169,48 @@ public sealed class ProductionArchiveService(
                 catch { /* Preserve the original import failure; orphan cleanup is reported by storage diagnostics. */ }
             }
             throw;
+        }
+    }
+
+    private static void ValidateDocument(ProductionProjectDocument document)
+    {
+        if (string.IsNullOrWhiteSpace(document.Name) || !Enum.IsDefined(typeof(ProjectStatus), document.Status)
+            || (document.StatusBeforeArchive.HasValue && !Enum.IsDefined(typeof(ProjectStatus), document.StatusBeforeArchive.Value)))
+            throw new ProductionArchiveException("archive.project.invalid", "The project metadata or lifecycle state is invalid.");
+        if (document.Scenes.Count > 10_000 || document.GenerationJobs.Count > 100_000)
+            throw new ProductionArchiveException("archive.project.size.invalid", "The project contains too many production records.");
+        int shotCount = 0;
+        foreach (ProductionSceneDocument scene in document.Scenes)
+        {
+            if (scene is null || !Guid.TryParse(scene.Id, out _) || !Enum.IsDefined(typeof(SceneStatus), scene.Status)
+                || (scene.StatusBeforeProjectArchive.HasValue && !Enum.IsDefined(typeof(SceneStatus), scene.StatusBeforeProjectArchive.Value)))
+                throw new ProductionArchiveException("archive.scene.invalid", "A scene has invalid identity or lifecycle metadata.");
+            scene.Shots ??= [];
+            shotCount = checked(shotCount + scene.Shots.Count);
+            if (shotCount > 100_000)
+                throw new ProductionArchiveException("archive.project.size.invalid", "The project contains too many shots.");
+            foreach (ProductionShotDocument shot in scene.Shots)
+            {
+                if (shot is null || !Guid.TryParse(shot.Id, out _) || !Enum.IsDefined(typeof(ShotStatus), shot.Status)
+                    || (shot.StatusBeforeProjectArchive.HasValue && !Enum.IsDefined(typeof(ShotStatus), shot.StatusBeforeProjectArchive.Value)))
+                    throw new ProductionArchiveException("archive.shot.invalid", "A shot has invalid identity or lifecycle metadata.");
+                foreach (ProductionShotAssetDocument link in shot.Assets ?? [])
+                {
+                    if (link is null || !Guid.TryParse(link.AssetId, out _) || !Enum.IsDefined(typeof(ShotAssetUsage), link.Usage))
+                        throw new ProductionArchiveException("archive.asset_link.invalid", "A shot contains an invalid asset association.");
+                }
+            }
+        }
+        foreach (ProductionAssetDocument asset in document.Assets)
+        {
+            if (asset is null || !Enum.IsDefined(typeof(AssetMediaKind), asset.MediaKind)
+                || !Enum.IsDefined(typeof(AssetOrigin), asset.Origin))
+                throw new ProductionArchiveException("archive.asset_metadata.invalid", "An asset has an unsupported media kind or origin.");
+        }
+        foreach (ProductionGenerationJobDocument job in document.GenerationJobs)
+        {
+            if (job is null || !Guid.TryParse(job.Id, out _) || !Enum.IsDefined(typeof(GenerationJobStatus), job.Status))
+                throw new ProductionArchiveException("archive.generation.invalid", "A generation job has invalid identity or lifecycle metadata.");
         }
     }
 }
