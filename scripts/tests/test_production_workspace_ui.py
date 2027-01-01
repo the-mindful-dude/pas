@@ -68,7 +68,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("border-radius: .9rem", self.styles)
         self.assertIn("@media (max-width: 680px)", self.styles)
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
-        self.assertNotRegex(self.styles, r"border-radius\\s*:\\s*0(?:px|rem|em)?\\s*[;}]")
+        self.assertNotRegex(self.styles, r"border-radius\s*:\s*0(?:px|rem|em)?\s*[;}]")
 
     def test_project_workspace_endpoints_keep_explicit_project_identity_and_version_checks(self):
         self.assertIn('endpoints.MapGroup("/api/production/projects")', self.endpoints)
