@@ -8,6 +8,7 @@ namespace Studio.Production.Application;
 /// <summary>Validated media bytes stored outside the production metadata database.</summary>
 public interface IProductionMediaStorage
 {
+    const long MaximumFileLength = 256L * 1024 * 1024;
     Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken);
     Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken);
     Task DeleteAsync(string storageKey, CancellationToken cancellationToken);
@@ -15,3 +16,11 @@ public interface IProductionMediaStorage
 
 /// <summary>Immutable metadata returned after a media file has been atomically committed.</summary>
 public sealed record StoredProductionMedia(string StorageKey, string FileName, string MediaType, string Sha256, long Length);
+
+/// <summary>Stable failure from media validation or managed storage.</summary>
+public sealed class ProductionMediaStorageException(string code, string message, Exception innerException = null) : Exception(message, innerException)
+{
+    public string Code { get; } = string.IsNullOrWhiteSpace(code)
+        ? throw new ArgumentException("A media storage error code is required.", nameof(code))
+        : code;
+}
