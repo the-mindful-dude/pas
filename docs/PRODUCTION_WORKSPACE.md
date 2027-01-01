@@ -4,7 +4,7 @@ The project workspace API is a separate application surface from the retained im
 
 ## Browser workspace
 
-The `/Production` Razor page is a separate project-management surface. It provides project creation, filtering, selection, detail summaries, metadata editing, archive confirmation and safe restoration when a recoverable lifecycle snapshot exists. Legacy archived records without a snapshot remain read-only. The page retains the host installation and login guards and links back to the generation page. Its client is isolated in `src/wwwroot/js/production/workspace.js`; layout and responsive styles live in `src/wwwroot/css/production-workspace.css`. The client uses DOM text nodes rather than HTML string injection, surfaces validation and concurrency errors, refreshes the selected aggregate after a stale write, and sends the selected project version with every mutation. Archived projects are read-only in the UI.
+The `/Production` Razor page is a unified project production workspace. Its hierarchy is Project → Scene → Shot: the project header and metrics establish context; a scene rail controls the ordered sequence; the selected scene workspace contains ordered shots; and a contextual shot editor captures creative brief, positive/negative prompts and optional duration. Project, scene and shot operations stay in the same workspace rather than navigating to disconnected CRUD pages. Legacy archived projects without lifecycle snapshots remain read-only. The page retains the host installation and login guards and links back to the generation page. Its client is isolated in `src/wwwroot/js/production/workspace.js`; layout and responsive styles live in `src/wwwroot/css/production-workspace.css`. The client uses DOM text nodes rather than HTML string injection, surfaces validation and concurrency errors, refreshes the selected aggregate after a stale write, and sends the selected project version with every mutation. Scene and shot cards expose ordering controls with contextual disabled states; archive actions explain retention. The hierarchy uses layered neutral surfaces, subtle hover elevation, active selection, rounded controls, focus-visible outlines, responsive stacking and reduced-motion behavior. Archived projects are read-only in the UI.
 
 ## Routes
 
@@ -16,8 +16,16 @@ The `/Production` Razor page is a separate project-management surface. It provid
 | PUT | `/api/production/projects/{id}` | Update name and/or description in one versioned save |
 | POST | `/api/production/projects/{id}/archive` | Archive a project using its current version and capture nested lifecycle snapshots |
 | POST | `/api/production/projects/{id}/restore` | Restore a project using its current version and exact pre-archive lifecycle states |
+| POST | `/api/production/projects/{id}/scenes` | Create an ordered scene |
+| PUT | `/api/production/projects/{id}/scenes/{sceneId}` | Update scene name and/or narrative description |
+| POST | `/api/production/projects/{id}/scenes/{sceneId}/move` | Reorder a scene within its project |
+| POST | `/api/production/projects/{id}/scenes/{sceneId}/archive` | Archive a scene and its shots without deleting references |
+| POST | `/api/production/projects/{id}/scenes/{sceneId}/shots` | Create an ordered shot within a scene |
+| PUT | `/api/production/projects/{id}/scenes/{sceneId}/shots/{shotId}` | Update shot name, creative brief, prompts and duration |
+| POST | `/api/production/projects/{id}/scenes/{sceneId}/shots/{shotId}/move` | Reorder a shot within its scene |
+| POST | `/api/production/projects/{id}/scenes/{sceneId}/shots/{shotId}/archive` | Archive a shot while retaining its history and asset references |
 
-Project IDs are stable GUIDs. Every mutation requires a positive version. The metadata `PUT` accepts the JSON `version` field or the `If-Match` header; the bodyless archive command requires `If-Match`. Successful responses return the incremented version. A stale write returns HTTP 409 with `project.concurrency_conflict`; malformed IDs and missing version tokens are rejected before mutation. Domain validation errors are returned as structured validation responses. A project that cannot be archived because generation is queued or running returns a conflict.
+Project IDs are stable GUIDs. Every mutation requires a positive version. Metadata and scene/shot `PUT` commands accept the JSON `version` field or the `If-Match` header; bodyless lifecycle and ordering commands require `If-Match`. All scene and shot commands include the project ID and validate nested ownership against that aggregate. Scene and shot ordering is zero-based and contiguous; archived records cannot be reordered or edited. Shot duration is optional and can be explicitly cleared. Successful responses return the incremented version. A stale write returns HTTP 409 with `project.concurrency_conflict`; malformed IDs and missing version tokens are rejected before mutation. Domain validation errors are returned as structured validation responses. A project that cannot be archived because generation is queued or running returns a conflict.
 
 List and detail summaries include counts derived from the aggregate; no media binary is returned. Scene summaries retain their explicit order. Project metadata updates apply name and description together in one aggregate save. No hard-delete route or delete button is exposed: project deletion is intentionally deferred until asset/history reference checks, media retention policy and explicit destructive confirmation are implemented. Archive is the supported reversible lifecycle operation; project records and media references are retained.
 
@@ -26,3 +34,15 @@ List and detail summaries include counts derived from the aggregate; no media bi
 Normal startup registers the LiteDB repository beneath the existing application data directory at `Production/production.db`. When the host is started with its existing no-persistence mode, the same application services and HTTP routes are registered against an in-memory repository. The in-memory adapter copies aggregates at every read/write boundary, preserves the same version semantics, and intentionally loses its contents when the process exits.
 
 The API is a local application boundary, not a multi-user authorization system. Project-scoped operations always resolve the supplied project ID through the repository; no project is implicitly selected or shared between requests.
+
+
+## Production hierarchy and interaction model
+
+- **Project context:** project identity, lifecycle, progress counts and project-level actions remain at the top of the selected workspace.
+- **Scene rail:** scenes are displayed in stable order, with shot counts and lifecycle labels. Selecting a scene updates the adjacent workspace without losing project context. Up/down controls persist ordering through versioned aggregate writes.
+- **Scene workspace:** scene notes and lifecycle actions are contextual to the selected scene. Its shot list is the production sequence for that scene.
+- **Shot editor:** selecting a shot opens its creative brief, positive prompt, negative prompt and optional duration in place. These fields are backend-neutral production intent; generation execution and settings association are handled in the later generation integration phase.
+- **Retention:** scene/shot archive is non-destructive. No hard-delete route is exposed; generation history and asset references remain attached to their stable IDs.
+- **Concurrency:** every mutation uses the aggregate's current version. A stale write returns 409 and the client reloads the selected project before another edit.
+
+The current workspace deliberately does not pretend to be a full timeline or media editor. Asset browsing, generation controls, output review and activity history will be integrated into this same project context in later phases, not implemented as unrelated top-level tools.
