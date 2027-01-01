@@ -70,6 +70,8 @@ public sealed class ProductionScene
         if (newOrder < 0 || newOrder >= _shots.Count)
             throw new ProductionDomainException("scene.shot.order.invalid", "Shot order must be within the current scene range.");
         ProductionShot shot = _shots[current];
+        if (shot.Status == ShotStatus.Archived)
+            throw new ProductionDomainException("shot.archived", "An archived shot cannot be reordered.");
         _shots.RemoveAt(current);
         _shots.Insert(newOrder, shot);
         NormalizeShotOrder();
