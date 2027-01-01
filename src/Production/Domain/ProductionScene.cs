@@ -17,6 +17,7 @@ public sealed class ProductionScene
     public string Description { get; private set; }
     public int Order { get; internal set; }
     public SceneStatus Status { get; private set; }
+    public SceneStatus? StatusBeforeProjectArchive { get; private set; }
     public IReadOnlyList<ProductionShot> Shots => _shotView;
 
     internal ProductionScene(SceneId id, ProjectId projectId, string name, int order)
@@ -97,6 +98,22 @@ public sealed class ProductionScene
         if (Status == SceneStatus.Archived) return;
         Status = SceneStatus.Archived;
         foreach (ProductionShot shot in _shots) shot.Archive();
+    }
+
+    internal void ArchiveByProject()
+    {
+        if (Status == SceneStatus.Archived) return;
+        StatusBeforeProjectArchive = Status;
+        Status = SceneStatus.Archived;
+        foreach (ProductionShot shot in _shots) shot.ArchiveByProject();
+    }
+
+    internal void RestoreFromProjectArchive()
+    {
+        foreach (ProductionShot shot in _shots) shot.RestoreFromProjectArchive();
+        if (!StatusBeforeProjectArchive.HasValue) return;
+        Status = StatusBeforeProjectArchive.Value;
+        StatusBeforeProjectArchive = null;
     }
 
     internal bool ContainsShot(ShotId shotId) => _shots.Any(shot => shot.Id == shotId);
