@@ -13,6 +13,8 @@ The `/Production` Razor page is a unified project production workspace. Its hier
 | GET | `/api/production/projects` | List projects with status, activity, scene/shot/asset/job counts and version |
 | POST | `/api/production/projects` | Create a project from a required name and optional description |
 | GET | `/api/production/projects/{id}` | Read project metadata, ordered scenes, generation history and newest-first asset summaries |
+| GET | `/api/production/projects/{projectId}/export` | Export the complete project aggregate and its registered media as a .pasprod archive |
+| POST | `/api/production/projects/import` | Import and validate a raw .pasprod/ZIP archive without overwriting an existing project |
 | PUT | `/api/production/projects/{id}` | Update name and/or description in one versioned save |
 | POST | `/api/production/projects/{id}/archive` | Archive a project using its current version and capture nested lifecycle snapshots |
 | POST | `/api/production/projects/{id}/restore` | Restore a project using its current version and exact pre-archive lifecycle states |
@@ -47,7 +49,7 @@ The API is a local application boundary, not a multi-user authorization system. 
 - **Retention:** scene/shot archive is non-destructive. No hard-delete route is exposed; generation history and asset references remain attached to their stable IDs.
 - **Concurrency:** every mutation uses the aggregate's current version. A stale write returns 409 and the client reloads the selected project before another edit.
 
-The current workspace deliberately does not pretend to be a full timeline or media editor. The project asset library and generation activity history are integrated into this same project context; the existing generator remains a separate execution surface until its concrete dispatcher adapter is connected.
+The current workspace deliberately does not pretend to be a full timeline or media editor. The project asset library and generation activity history are integrated into this same project context; the existing generator remains a separate execution surface until its concrete dispatcher adapter is connected. The selected project can be exported as a portable .pasprod archive, and an archive can be imported from the project list. Import validates the manifest, archive paths, media signatures and SHA-256 values, then restores the project and its media under the same stable IDs. See [PRODUCTION_ARCHIVE.md](PRODUCTION_ARCHIVE.md) for format, limits, exclusions and failure behavior.
 
 
 ## Shot-to-generation handoff
