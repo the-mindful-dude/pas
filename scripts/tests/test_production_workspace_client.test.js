@@ -173,6 +173,6 @@ test("refreshes the selected aggregate after an optimistic concurrency conflict"
 test("renders untrusted project names as text rather than HTML", async () => {
     const app = createHarness([makeProject("project-x", "<img src=x onerror=alert(1)>")]);
     await app.ready();
-    assert.equal(app.nodes.project_list.children[0].children[0].textContent, "<img src=x onerror=alert(1)>");
-    assert.equal(app.nodes.project_list.children[0].children[0].innerHTML, undefined);
+    assert.equal(app.nodes.project_list.children[0].children[0].children[0].textContent, "<img src=x onerror=alert(1)>");
+    assert.equal(app.nodes.project_list.children[0].children[0].children[0].innerHTML, undefined);
 });
