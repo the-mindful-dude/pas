@@ -357,8 +357,73 @@
         } finally { setBusy(false); }
     }
 
+    async function exportSelectedProduction() {
+        const project = state.selected?.project;
+        if (!project) return;
+        const button = byId("export_project_button");
+        button.disabled = true;
+        try {
+            const response = await fetch(apiBase + "/" + encodeURIComponent(project.id) + "/export", {
+                headers: { "Accept": "application/vnd.pas.production+zip" }
+            });
+            if (!response.ok) {
+                let detail = {};
+                try { detail = await response.json(); } catch { /* Keep the HTTP status fallback. */ }
+                throw new Error(detail.message || detail.detail || detail.code || "Production export failed (" + response.status + ").");
+            }
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = element("a", "", "");
+            link.href = url;
+            link.download = (project.name || "production").trim().replace(/[^a-z0-9._-]+/gi, "-") + ".pasprod";
+            link.click();
+            URL.revokeObjectURL(url);
+            setStatus("Production archive prepared for download.", "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function importProductionArchive(file) {
+        if (!file) return;
+        const input = byId("production_import_input");
+        input.disabled = true;
+        setStatus("Validating archive and restoring production data…", "info");
+        try {
+            const response = await fetch(apiBase + "/import", {
+                method: "POST",
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/vnd.pas.production+zip"
+                },
+                body: file
+            });
+            if (!response.ok) {
+                let detail = {};
+                try { detail = await response.json(); } catch { /* Keep the HTTP status fallback. */ }
+                throw new Error(detail.message || detail.detail || detail.code || "Production import failed (" + response.status + ").");
+            }
+            const imported = await response.json();
+            await loadProjects(imported.id);
+            setStatus("Production imported with its scenes, shots, media and generation history.", "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+        } finally {
+            input.value = "";
+            input.disabled = false;
+        }
+    }
+
     byId("archive_project_button").addEventListener("click", () =>
         archiveProject());
+
+    byId("export_project_button").addEventListener("click", exportSelectedProduction);
+    byId("production_import_input").addEventListener("change", event => {
+        const file = event.target.files?.[0];
+        if (file) importProductionArchive(file);
+    });
 
     byId("asset_filter").addEventListener("input", () => {
         if (state.selected) renderAssetLibrary(state.selected.assets, state.selected.project.status.toLowerCase() === "archived");
