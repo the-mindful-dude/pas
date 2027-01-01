@@ -438,7 +438,8 @@ public static class ProductionWorkspaceEndpoints
         => new(ToSummary(record), record.Project.Scenes.Select(scene =>
             new SceneSummary(scene.Id.ToString(), scene.Name, scene.Description, scene.Order, scene.Status.ToString(), scene.Shots.Select(shot =>
                 new ShotSummary(shot.Id.ToString(), shot.Name, shot.CreativeBrief, shot.Prompt, shot.NegativePrompt,
-                    shot.DurationMilliseconds, shot.Order, shot.Status.ToString())).ToArray())).ToArray());
+                    shot.DurationMilliseconds, shot.Order, shot.Status.ToString())).ToArray())).ToArray(),
+            record.Project.GenerationJobs.OrderByDescending(job => job.CreatedUtc).Select(job => ToJob(job, record.Version)).ToArray());
 
     public sealed record CreateProjectRequest(string Name, string? Description);
     public sealed record UpdateProjectRequest(string? Name, string? Description, long? Version);
@@ -464,7 +465,7 @@ public static class ProductionWorkspaceEndpoints
     public sealed record MoveItemRequest(int Order, long? Version);
     public sealed record ProjectSummary(string Id, string Name, string Description, string Status, DateTimeOffset CreatedUtc,
         DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version, bool CanRestore);
-    public sealed record ProjectDetails(ProjectSummary Project, SceneSummary[] Scenes);
+    public sealed record ProjectDetails(ProjectSummary Project, SceneSummary[] Scenes, GenerationJobSummary[] GenerationJobs);
     public sealed record SceneSummary(string Id, string Name, string Description, int Order, string Status, ShotSummary[] Shots)
     { public int ShotCount => Shots.Length; }
     public sealed record ShotSummary(string Id, string Name, string CreativeBrief, string Prompt, string NegativePrompt, int? DurationMilliseconds, int Order, string Status);
