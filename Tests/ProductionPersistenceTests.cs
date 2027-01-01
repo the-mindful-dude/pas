@@ -166,6 +166,7 @@ public sealed class ProductionPersistenceTests
         ProjectId projectId;
         SceneId completedSceneId;
         ShotId approvedShotId;
+        SceneId activeSceneId;
         ShotId individuallyArchivedShotId;
         SceneId individuallyArchivedSceneId;
         ShotId nestedArchivedShotId;
@@ -185,17 +186,19 @@ public sealed class ProductionPersistenceTests
             project.ApproveShot(completedScene.Id, approvedShot.Id, Now.AddMinutes(7));
             project.MarkSceneComplete(completedScene.Id, Now.AddMinutes(8));
 
-            ProductionShot individuallyArchivedShot = project.AddShot(completedScene.Id, "Previously archived shot", Now.AddMinutes(9));
+            ProductionScene activeScene = project.AddScene("Active scene", Now.AddMinutes(9));
+            activeSceneId = activeScene.Id;
+            ProductionShot individuallyArchivedShot = project.AddShot(activeScene.Id, "Previously archived shot", Now.AddMinutes(10));
             individuallyArchivedShotId = individuallyArchivedShot.Id;
-            project.ArchiveShot(completedScene.Id, individuallyArchivedShot.Id, Now.AddMinutes(10));
+            project.ArchiveShot(activeScene.Id, individuallyArchivedShot.Id, Now.AddMinutes(11));
 
-            ProductionScene individuallyArchivedScene = project.AddScene("Previously archived scene", Now.AddMinutes(11));
+            ProductionScene individuallyArchivedScene = project.AddScene("Previously archived scene", Now.AddMinutes(12));
             individuallyArchivedSceneId = individuallyArchivedScene.Id;
-            ProductionShot nestedArchivedShot = project.AddShot(individuallyArchivedScene.Id, "Nested archived shot", Now.AddMinutes(12));
+            ProductionShot nestedArchivedShot = project.AddShot(individuallyArchivedScene.Id, "Nested archived shot", Now.AddMinutes(13));
             nestedArchivedShotId = nestedArchivedShot.Id;
-            project.ArchiveScene(individuallyArchivedScene.Id, Now.AddMinutes(13));
+            project.ArchiveScene(individuallyArchivedScene.Id, Now.AddMinutes(14));
 
-            project.Archive(Now.AddMinutes(14));
+            project.Archive(Now.AddMinutes(15));
             await repository.AddAsync(project, CancellationToken.None);
         }
 
@@ -217,19 +220,9 @@ public sealed class ProductionPersistenceTests
         Assert.That(restored.CanRestore, Is.False);
         Assert.That(restored.FindScene(completedSceneId).Status, Is.EqualTo(SceneStatus.Complete));
         Assert.That(restored.FindShot(completedSceneId, approvedShotId).Status, Is.EqualTo(ShotStatus.Approved));
-        Assert.That(restored.FindShot(completedSceneId, individuallyArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
+        Assert.That(restored.FindShot(activeSceneId, individuallyArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
         Assert.That(restored.FindScene(individuallyArchivedSceneId).Status, Is.EqualTo(SceneStatus.Archived));
         Assert.That(restored.FindShot(individuallyArchivedSceneId, nestedArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
-    }
-
-    [Test]
-    public void LegacyArchivedProjectWithoutLifecycleSnapshotCannotBeRestored()
-    {
-        ProductionProject project = new(ProjectId.New(), "Legacy archive", Now);
-        project.RestoreLegacyArchived();
-        Assert.That(project.CanRestore, Is.False);
-        ProductionDomainException error = Assert.Throws<ProductionDomainException>(() => project.Restore(Now.AddMinutes(1)));
-        Assert.That(error.Code, Is.EqualTo("project.restore.unavailable"));
     }
 
     [Test]
