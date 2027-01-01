@@ -29,7 +29,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
     def test_workspace_exposes_create_list_detail_edit_and_lifecycle_controls(self):
         for element_id in (
             "create_project_form", "project_list", "project_filter", "project_detail",
-            "edit_project_form", "archive_project_button", "activate_project_button",
+            "edit_project_form", "archive_project_button",
             "scene_list", "refresh_projects",
         ):
             with self.subTest(element_id=element_id):
@@ -43,8 +43,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
             '"If-Match": String(project.version)',
             'project_concurrency_conflict',
             'await loadProjects(project.id)',
-            'changeLifecycle("archive"',
-            'changeLifecycle("activate"',
+            'async function archiveProject()',
+            '"/archive"',
         ):
             with self.subTest(contract=contract):
                 self.assertIn(contract, self.script)
@@ -61,6 +61,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("Its scenes, assets and generation history will be retained.", self.script)
         self.assertIn("archive_project_button", self.page)
         self.assertIn('"/{projectId}/archive"', self.endpoints)
+        self.assertNotIn('"/{projectId}/activate"', self.endpoints)
+        self.assertNotIn("activate_project_button", self.page)
 
     def test_workspace_geometry_is_rounded_responsive_and_reduced_motion_aware(self):
         self.assertIn("--pw-radius: 1rem", self.styles)
