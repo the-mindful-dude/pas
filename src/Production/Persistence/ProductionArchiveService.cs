@@ -94,9 +94,16 @@ public sealed class ProductionArchiveService(
                 throw new ProductionArchiveException("archive.manifest.invalid", "The production archive manifest is missing or exceeds the supported size.");
 
             ProjectArchiveManifest manifest;
-            await using (Stream manifestStream = manifestEntry.Open())
+            try
+            {
+                await using Stream manifestStream = manifestEntry.Open();
                 manifest = await JsonSerializer.DeserializeAsync<ProjectArchiveManifest>(manifestStream, JsonOptions, cancellationToken)
                     ?? throw new ProductionArchiveException("archive.manifest.invalid", "The production archive manifest is empty or invalid.");
+            }
+            catch (JsonException exception)
+            {
+                throw new ProductionArchiveException("archive.manifest.invalid", "The production archive manifest is not valid JSON.", exception);
+            }
 
             if (manifest.FormatVersion != CurrentFormatVersion)
                 throw new ProductionArchiveException("archive.version.unsupported", $"Production archive version {manifest.FormatVersion} is not supported.");
