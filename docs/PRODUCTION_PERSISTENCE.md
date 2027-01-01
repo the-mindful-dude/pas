@@ -58,7 +58,7 @@ The existing ASP.NET host supplies its established `Program.DataDir` during `Web
 services.AddProductionPersistence(existingDataDirectory);
 ```
 
-This registers the repository, file media storage and project, workspace, asset and generation application services. The current host integration is in place; `NoPersist` deliberately skips database creation/registration and uses process-local project/media adapters. It does not start ComfyUI, load models, or perform inference. User-facing API/page routes are completed with the project workspace phase.
+This registers the repository, file media storage and project, workspace, asset, generation and generation-output application services. The current host integration is in place; `NoPersist` deliberately skips database creation/registration and uses process-local project/media adapters. It does not start ComfyUI, load models, or perform inference. User-facing API/page routes are completed with the project workspace phase.
 
 ## Validation
 
