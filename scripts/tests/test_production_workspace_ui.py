@@ -92,7 +92,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn('"project.restore.unavailable"', domain)
         self.assertIn("StatusBeforeProjectArchive = Status", scene)
         self.assertIn("StatusBeforeProjectArchive = Status", shot)
-        self.assertIn("CurrentSchemaVersion = 2", persistence)
+        self.assertIn("CurrentSchemaVersion = 3", persistence)
         self.assertIn("RestoreLegacyArchived()", persistence)
         self.assertIn("StatusBeforeProjectArchive = scene.StatusBeforeProjectArchive", persistence)
         self.assertIn("StatusBeforeProjectArchive = shot.StatusBeforeProjectArchive", persistence)
@@ -174,6 +174,36 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn(".production-asset-card:hover", self.styles)
         self.assertIn(".production-asset-grid", self.styles)
         self.assertIn("@media (max-width: 680px)", self.styles)
+
+    def test_portable_production_archive_round_trips_metadata_and_validates_media(self):
+        archive = (ROOT / "src/Production/Persistence/ProductionArchiveService.cs").read_text(encoding="utf-8")
+        for route in (
+            'group.MapGet("/{projectId}/export", ExportArchiveAsync)',
+            'group.MapPost("/import", ImportArchiveAsync)',
+        ):
+            self.assertIn(route, self.endpoints)
+        for contract in (
+            "CurrentFormatVersion = 1",
+            "MaximumArchiveLength = 2L * 1024 * 1024 * 1024",
+            "MaximumManifestLength = 16L * 1024 * 1024",
+            "ProductionProjectDocumentMapper.FromDomain",
+            "ProductionProjectDocumentMapper.ToDomain",
+            "archive.asset_integrity_failed",
+            "archive.entry_duplicate",
+            "archive.unexpected_entry",
+            "project.duplicate",
+            "_mediaStorage.StoreAsync",
+            "_mediaStorage.DeleteAsync",
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, archive)
+        self.assertIn("ProductionArchiveService", (ROOT / "src/Production/Persistence/ProductionPersistenceServiceCollectionExtensions.cs").read_text(encoding="utf-8"))
+        self.assertIn('id="production_import_input"', self.page)
+        self.assertIn('id="export_project_button"', self.page)
+        self.assertIn("async function importProductionArchive(file)", self.script)
+        self.assertIn("async function exportSelectedProduction()", self.script)
+        self.assertIn("ProductionArchiveTests", (ROOT / "Tests/ProductionArchiveTests.cs").read_text(encoding="utf-8"))
+        self.assertIn("PRODUCTION_ARCHIVE.md", (ROOT / "docs/PRODUCTION_WORKSPACE.md").read_text(encoding="utf-8"))
 
     def test_hierarchy_interface_connects_scene_and_shot_authoring(self):
         for element_id in (
