@@ -310,6 +310,18 @@ public class ProductionApplicationTests
             "generated/jobs/backend-task-42/output-0", "hero.png", "image/png", "", job.Id, 6, CancellationToken.None);
         await generation.CompleteAsync(project.Id, job.Id, [output.Id], 7, CancellationToken.None);
 
+        // A backend retry after a lost acknowledgement must return the same asset,
+        // including after completion, without incrementing the aggregate version.
+        ProductionAsset retriedOutput = await generation.RegisterOutputAssetAsync(project.Id, AssetMediaKind.Image,
+            "generated/jobs/backend-task-42/output-0", "hero.png", "image/png", "", job.Id, 8, CancellationToken.None);
+        Assert.That(retriedOutput.Id, Is.EqualTo(output.Id));
+        await generation.CompleteAsync(project.Id, job.Id, [output.Id, output.Id], 8, CancellationToken.None);
+        Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
+        ProductionDomainException conflictingRetry = Assert.ThrowsAsync<ProductionDomainException>(async () =>
+            await generation.RegisterOutputAssetAsync(project.Id, AssetMediaKind.Image,
+                "generated/jobs/backend-task-42/output-0", "different.png", "image/png", "", job.Id, 8, CancellationToken.None));
+        Assert.That(conflictingRetry.Code, Is.EqualTo("generation.output.idempotency_conflict"));
+
         ProductionProject persisted = await projects.GetAsync(project.Id, CancellationToken.None);
         ProductionGenerationJob completed = persisted.FindJob(job.Id);
         Assert.That(completed.Status, Is.EqualTo(GenerationJobStatus.Succeeded));
