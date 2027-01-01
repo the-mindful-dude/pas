@@ -159,7 +159,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         for contract in (
             "ProjectAssetSummary[] Assets",
             "record.Project.Assets.OrderByDescending(asset => asset.CreatedUtc)",
-            "asset.ContentUrl",
+            "string ContentUrl",
             "renderAssetLibrary(details.assets, archived)",
             "async function uploadProjectAsset(file)",
             'form.append("file", file, file.name)',
