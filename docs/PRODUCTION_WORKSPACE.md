@@ -12,7 +12,7 @@ The `/Production` Razor page is a unified project production workspace. Its hier
 |---|---|---|
 | GET | `/api/production/projects` | List projects with status, activity, scene/shot/asset/job counts and version |
 | POST | `/api/production/projects` | Create a project from a required name and optional description |
-| GET | `/api/production/projects/{id}` | Read project metadata and ordered scene summaries |
+| GET | `/api/production/projects/{id}` | Read project metadata, ordered scenes, generation history and newest-first asset summaries |
 | PUT | `/api/production/projects/{id}` | Update name and/or description in one versioned save |
 | POST | `/api/production/projects/{id}/archive` | Archive a project using its current version and capture nested lifecycle snapshots |
 | POST | `/api/production/projects/{id}/restore` | Restore a project using its current version and exact pre-archive lifecycle states |
