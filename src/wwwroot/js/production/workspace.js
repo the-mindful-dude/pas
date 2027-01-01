@@ -72,7 +72,7 @@
             meta.append(status, element("span", "production-pill", `${project.sceneCount} scenes`), element("span", "production-pill", `${project.shotCount} shots`));
             main.append(meta);
             button.append(main, element("time", "", dateLabel(project.updatedUtc)));
-            button.addEventListener("click", () => selectProject(project.id));
+            button.addEventListener("click", () => { selectProject(project.id).catch(() => {}); });
             elements.list.append(button);
         }
     }
@@ -96,7 +96,6 @@
         const archived = project.status.toLowerCase() === "archived";
         byId("archive_project_button").hidden = archived;
         byId("edit_project_button").hidden = archived;
-        byId("activate_project_button").hidden = !archived;
         const scenes = byId("scene_list");
         scenes.replaceChildren();
         if (!details.scenes.length) {
@@ -197,18 +196,18 @@
         } finally { setBusy(false); }
     });
 
-    async function changeLifecycle(action, confirmation) {
+    async function archiveProject() {
         if (!state.selected || state.busy) return;
         const project = state.selected.project;
         if (!window.confirm(confirmation)) return;
         setBusy(true);
         try {
-            await request("/" + encodeURIComponent(project.id) + "/" + action, {
+            await request("/" + encodeURIComponent(project.id) + "/archive", {
                 method: "POST",
                 headers: { "If-Match": String(project.version) }
             });
             await loadProjects(project.id);
-            setStatus(action === "archive" ? "Project archived." : "Project activated.", "success");
+            setStatus("Project archived.", "success");
         } catch (error) {
             setStatus(error.message, "error");
             try { await loadProjects(project.id); } catch { /* Preserve the action error. */ }
@@ -216,9 +215,7 @@
     }
 
     byId("archive_project_button").addEventListener("click", () =>
-        changeLifecycle("archive", "Archive this project? Its scenes, assets and generation history will be retained."));
-    byId("activate_project_button").addEventListener("click", () =>
-        changeLifecycle("activate", "Reactivate this project?"));
+        archiveProject());
 
     byId("refresh_projects").addEventListener("click", async () => {
         try { await loadProjects(); setStatus("Project list refreshed.", "success"); }
