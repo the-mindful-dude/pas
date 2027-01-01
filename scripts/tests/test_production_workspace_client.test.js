@@ -33,6 +33,7 @@ class FakeElement {
     }
     focus() {}
     reset() { this.value = ""; }
+    querySelectorAll() { return []; }
 }
 
 const elementIds = [
@@ -56,6 +57,7 @@ function makeProject(id, name, version = 1, status = "Draft") {
 function createHarness(initialProjects = []) {
     const nodes = Object.fromEntries(elementIds.map(id => [id, new FakeElement(id)]));
     const projects = new Map(initialProjects.map(project => [project.id, { ...project }]));
+    const scenes = new Map(initialProjects.map(project => [project.id, []]));
     const calls = [];
     let nextId = 100;
     let rejectNextUpdate = false;
@@ -74,14 +76,14 @@ function createHarness(initialProjects = []) {
             const created = makeProject(String(nextId++), body.name);
             created.description = body.description;
             projects.set(created.id, created);
+            scenes.set(created.id, []);
             return jsonResponse({ ...created });
         }
-        const match = url.match(/^\/api\/production\/projects\/([^/]+)(?:\/(archive|restore))?$/);
-        if (!match) return jsonResponse({ message: "Unexpected route: " + url }, 404);
-        const [, id, action] = match;
-        const project = projects.get(decodeURIComponent(id));
+        const parts = url.replace("/api/production/projects/", "").split("/").map(decodeURIComponent);
+        const [id, resource, resourceId, child, childId, action] = parts;
+        const project = projects.get(id);
         if (!project) return jsonResponse({ code: "project.not_found" }, 404);
-        if (method === "GET") return jsonResponse({ project: { ...project }, scenes: [] });
+        if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []) });
         if (method === "PUT") {
             if (rejectNextUpdate) {
                 rejectNextUpdate = false;
@@ -96,7 +98,57 @@ function createHarness(initialProjects = []) {
             project.version++;
             return jsonResponse({ project: { ...project }, scenes: [] });
         }
-        if (method === "POST" && action === "archive") {
+        if (resource === "scenes" && method === "POST" && parts.length === 2) {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const body = JSON.parse(options.body);
+            const scene = { id: String(nextId++), name: body.name, description: "", order: scenes.get(id).length, status: "Planned", shots: [] };
+            scenes.get(id).push(scene); project.version++; project.sceneCount = scenes.get(id).length;
+            return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id)) });
+        }
+        if (resource === "scenes" && resourceId && method === "PUT" && parts.length === 3) {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const scene = scenes.get(id).find(item => item.id === resourceId);
+            if (!scene) return jsonResponse({ code: "scene.not_found" }, 404);
+            const body = JSON.parse(options.body); scene.name = body.name; scene.description = body.description; project.version++;
+            return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id)) });
+        }
+        if (resource === "scenes" && resourceId && child === "move" && method === "POST") {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const body = JSON.parse(options.body); const list = scenes.get(id); const at = list.findIndex(item => item.id === resourceId);
+            const item = list.splice(at, 1)[0]; list.splice(body.order, 0, item); list.forEach((value, index) => value.order = index); project.version++;
+            return jsonResponse({ project: { ...project }, scenes: structuredClone(list) });
+        }
+        if (resource === "scenes" && resourceId && child === "archive" && method === "POST") {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const scene = scenes.get(id).find(item => item.id === resourceId); scene.status = "Archived"; scene.shots.forEach(shot => shot.status = "Archived"); project.version++;
+            return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id)) });
+        }
+        if (resource === "scenes" && resourceId && child === "shots" && method === "POST" && parts.length === 4) {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const body = JSON.parse(options.body); const scene = scenes.get(id).find(item => item.id === resourceId);
+            const shot = { id: String(nextId++), name: body.name, creativeBrief: "", prompt: "", negativePrompt: "", durationMilliseconds: null, order: scene.shots.length, status: "Planned" };
+            scene.shots.push(shot); project.version++; project.shotCount = scenes.get(id).reduce((sum, item) => sum + item.shots.length, 0);
+            return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id)) });
+        }
+        if (resource === "scenes" && resourceId && child === "shots" && childId && method === "PUT") {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const scene = scenes.get(id).find(item => item.id === resourceId); const shot = scene.shots.find(item => item.id === childId);
+            const body = JSON.parse(options.body); Object.assign(shot, { name: body.name, creativeBrief: body.creativeBrief, prompt: body.prompt, negativePrompt: body.negativePrompt });
+            if (body.clearDuration || body.durationMilliseconds !== null) shot.durationMilliseconds = body.durationMilliseconds;
+            project.version++; return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id)) });
+        }
+        if (resource === "scenes" && resourceId && child === "shots" && childId && action === "move" && method === "POST") {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const scene = scenes.get(id).find(item => item.id === resourceId); const body = JSON.parse(options.body); const at = scene.shots.findIndex(item => item.id === childId);
+            const item = scene.shots.splice(at, 1)[0]; scene.shots.splice(body.order, 0, item); scene.shots.forEach((value, index) => value.order = index); project.version++;
+            return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id)) });
+        }
+        if (resource === "scenes" && resourceId && child === "shots" && childId && action === "archive" && method === "POST") {
+            if (options.headers?.["If-Match"] !== String(project.version)) return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const scene = scenes.get(id).find(item => item.id === resourceId); scene.shots.find(item => item.id === childId).status = "Archived"; project.version++;
+            return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id)) });
+        }
+        if (method === "POST" && resource === "archive") {
             if (options.headers?.["If-Match"] !== String(project.version))
                 return jsonResponse({ code: "project.concurrency_conflict" }, 409);
             project.previousStatus = project.status;
@@ -105,7 +157,7 @@ function createHarness(initialProjects = []) {
             project.version++;
             return jsonResponse({ project: { ...project }, scenes: [] });
         }
-        if (method === "POST" && action === "restore") {
+        if (method === "POST" && resource === "restore") {
             if (options.headers?.["If-Match"] !== String(project.version))
                 return jsonResponse({ code: "project.concurrency_conflict" }, 409);
             project.status = project.previousStatus || "Draft";
@@ -191,4 +243,46 @@ test("renders untrusted project names as text rather than HTML", async () => {
     await app.ready();
     assert.equal(app.nodes.project_list.children[0].children[0].children[0].textContent, "<img src=x onerror=alert(1)>");
     assert.equal(app.nodes.project_list.children[0].children[0].children[0].innerHTML, undefined);
+});
+
+
+test("creates scenes and shots, edits creative details, reorders and archives without leaving the project", async () => {
+    const app = createHarness();
+    await app.ready();
+    app.nodes.new_project_name.value = "Feature film";
+    await app.nodes.create_project_form.dispatch("submit", { preventDefault() {} });
+    const project = [...app.projects.values()][0];
+
+    app.nodes.new_scene_name.value = "Opening";
+    await app.nodes.create_scene_form.dispatch("submit", { preventDefault() {} });
+    const scene = app.scenes.get(project.id)[0];
+    assert.equal(app.nodes.selected_scene_name.textContent, "Opening");
+
+    app.nodes.new_shot_name.value = "Establishing shot";
+    await app.nodes.create_shot_form.dispatch("submit", { preventDefault() {} });
+    app.nodes.new_shot_name.value = "Close-up";
+    await app.nodes.create_shot_form.dispatch("submit", { preventDefault() {} });
+    assert.equal(scene.shots.length, 2);
+
+    await app.nodes.shot_list.children[0].children[0].dispatch("click");
+    app.nodes.edit_shot_name.value = "Wide exterior";
+    app.nodes.edit_shot_brief.value = "Reveal the location at sunrise.";
+    app.nodes.edit_shot_prompt.value = "cinematic sunrise wide shot";
+    app.nodes.edit_shot_negative_prompt.value = "text, artifacts";
+    app.nodes.edit_shot_duration.value = "8000";
+    await app.nodes.edit_shot_form.dispatch("submit", { preventDefault() {} });
+    assert.equal(scene.shots[0].name, "Wide exterior");
+    assert.equal(scene.shots[0].durationMilliseconds, 8000);
+    assert.equal(scene.shots[0].creativeBrief, "Reveal the location at sunrise.");
+
+    const down = app.nodes.shot_list.children[0].children[1].children[1];
+    await down.dispatch("click");
+    assert.equal(scene.shots[1].name, "Wide exterior");
+    assert.equal(scene.shots[1].order, 1);
+
+    const archive = app.nodes.shot_list.children[1].children[1].children[2];
+    await archive.dispatch("click");
+    assert.equal(scene.shots[1].status, "Archived");
+    assert(app.calls.some(call => call.url.includes("/scenes/") && call.url.endsWith("/archive")));
+    assert(app.calls.filter(call => call.options.headers?.["If-Match"]).length >= 6);
 });
