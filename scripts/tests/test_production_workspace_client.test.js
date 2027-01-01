@@ -71,7 +71,14 @@ function createHarness(initialProjects = []) {
         getElementById(id) { return nodes[id] ||= new FakeElement(id); },
         createElement(tag) { const node = new FakeElement(); node.tagName = tag; return node; }
     };
-    const window = { confirm: () => true };
+    const sessionValues = new Map();
+    const navigation = [];
+    const window = { confirm: () => true, location: { assign: url => navigation.push(url) } };
+    const sessionStorage = {
+        getItem: key => sessionValues.get(key) ?? null,
+        setItem: (key, value) => sessionValues.set(key, String(value)),
+        removeItem: key => sessionValues.delete(key)
+    };
     const fetch = async (url, options = {}) => {
         calls.push({ url, options });
         const method = options.method || "GET";
@@ -176,9 +183,9 @@ function createHarness(initialProjects = []) {
     function jsonResponse(body, status = 200) {
         return { ok: status >= 200 && status < 300, status, json: async () => body };
     }
-    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone });
+    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone, sessionStorage });
     return {
-        nodes, projects, scenes, calls,
+        nodes, projects, scenes, calls, sessionValues, navigation,
         async ready() { await new Promise(resolve => setImmediate(resolve)); },
         rejectNextUpdate() { rejectNextUpdate = true; }
     };
@@ -309,4 +316,31 @@ test("creates scenes and shots, edits creative details, reorders and archives wi
     assert.equal(scene.shots[0].status, "Archived");
     assert(app.calls.some(call => call.url.endsWith("/move") && call.url.includes("/scenes/")));
     assert(app.calls.filter(call => call.options.headers?.["If-Match"]).length >= 9);
+});
+
+
+
+test("hands the selected shot prompts to the existing generator and preserves return identity", async () => {
+    const app = createHarness();
+    await app.ready();
+    app.nodes.new_project_name.value = "Campaign";
+    await app.nodes.create_project_form.dispatch("submit", { preventDefault() {} });
+    const project = [...app.projects.values()][0];
+    app.nodes.new_scene_name.value = "Opening";
+    await app.nodes.create_scene_form.dispatch("submit", { preventDefault() {} });
+    app.nodes.new_shot_name.value = "Hero reveal";
+    await app.nodes.create_shot_form.dispatch("submit", { preventDefault() {} });
+    await app.nodes.shot_list.children[0].children[0].dispatch("click");
+    app.nodes.edit_shot_prompt.value = "cinematic hero reveal at sunrise";
+    app.nodes.edit_shot_negative_prompt.value = "blur, artifacts";
+    await app.nodes.edit_shot_form.dispatch("submit", { preventDefault() {} });
+    await app.nodes.generate_shot_button.dispatch("click");
+
+    const context = JSON.parse(app.sessionValues.get("pas.production.generation-context"));
+    assert.equal(context.projectId, project.id);
+    assert.equal(context.sceneId, app.scenes.get(project.id)[0].id);
+    assert.equal(context.shotName, "Hero reveal");
+    assert.equal(context.prompt, "cinematic hero reveal at sunrise");
+    assert.equal(context.negativePrompt, "blur, artifacts");
+    assert.deepEqual(app.navigation, ["/Text2Image?productionShot=1"]);
 });
