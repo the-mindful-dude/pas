@@ -16,6 +16,8 @@ The `/Production` Razor page is a unified project production workspace. Its hier
 | PUT | `/api/production/projects/{id}` | Update name and/or description in one versioned save |
 | POST | `/api/production/projects/{id}/archive` | Archive a project using its current version and capture nested lifecycle snapshots |
 | POST | `/api/production/projects/{id}/restore` | Restore a project using its current version and exact pre-archive lifecycle states |
+| POST | `/api/production/projects/{id}/media` | Import validated media and optionally attach it to a shot |
+| GET | `/api/production/projects/{id}/assets/{assetId}/content` | Stream an asset only when it belongs to the supplied project |
 | POST | `/api/production/projects/{id}/scenes` | Create an ordered scene |
 | PUT | `/api/production/projects/{id}/scenes/{sceneId}` | Update scene name and/or narrative description |
 | POST | `/api/production/projects/{id}/scenes/{sceneId}/move` | Reorder a scene within its project |
@@ -31,7 +33,7 @@ List and detail summaries include counts derived from the aggregate; no media bi
 
 ## Persistence modes
 
-Normal startup registers the LiteDB repository beneath the existing application data directory at `Production/production.db`. When the host is started with its existing no-persistence mode, the same application services and HTTP routes are registered against an in-memory repository. The in-memory adapter copies aggregates at every read/write boundary, preserves the same version semantics, and intentionally loses its contents when the process exits.
+Normal startup registers the LiteDB repository beneath the existing application data directory at `Production/production.db`. When the host is started with its existing no-persistence mode, the same application services and HTTP routes are registered against in-memory project and media adapters. They preserve project version semantics and intentionally lose project records and uploaded media when the process exits.
 
 The API is a local application boundary, not a multi-user authorization system. Project-scoped operations always resolve the supplied project ID through the repository; no project is implicitly selected or shared between requests.
 
@@ -74,7 +76,7 @@ The deterministic application tests cover queue, dispatch reference, start, mono
 
 The workspace exposes project-scoped media upload and content routes:
 
-- `POST /api/production/projects/{projectId}/media` accepts multipart form data with a required `file`, the current project version in `If-Match`, and optional `sceneId`, `shotId` and `usage` fields. A shot association requires both IDs. Imported assets default to `Reference` usage.
+- `POST /api/production/projects/{projectId}/media` accepts multipart form data with a required `file`, the current project version in `If-Match`, and optional paired `sceneId` and `shotId` fields plus `usage`. A shot association requires both IDs; supply neither for a project-level asset. Imported assets default to `Reference` usage.
 - `GET /api/production/projects/{projectId}/assets/{assetId}/content` streams the stored bytes only after resolving the asset through the supplied project aggregate. Range requests are supported for video playback and seeking.
 - The response records the stable asset ID, detected media kind/type, sanitized filename, SHA-256 digest, opaque storage key and new aggregate version. Client-supplied MIME types and extensions are not trusted.
 
