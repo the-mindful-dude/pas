@@ -161,12 +161,20 @@ public sealed class ProductionArchiveService(
             newlyStoredKeys.Clear();
             return await _projects.GetVersionedAsync(project.Id, cancellationToken);
         }
-        catch
+        catch (Exception importException)
         {
+            List<Exception> cleanupFailures = [];
             foreach (string storageKey in newlyStoredKeys)
             {
                 try { await _mediaStorage.DeleteAsync(storageKey, CancellationToken.None); }
-                catch { /* Preserve the original import failure; orphan cleanup is reported by storage diagnostics. */ }
+                catch (Exception cleanupException) { cleanupFailures.Add(cleanupException); }
+            }
+            if (cleanupFailures.Count > 0)
+            {
+                cleanupFailures.Insert(0, importException);
+                throw new ProductionArchiveException("archive.rollback.failed",
+                    "Production import failed and one or more newly stored media files could not be removed.",
+                    new AggregateException(cleanupFailures));
             }
             throw;
         }
@@ -211,6 +219,17 @@ public sealed class ProductionArchiveService(
         {
             if (job is null || !Guid.TryParse(job.Id, out _) || !Enum.IsDefined(typeof(GenerationJobStatus), job.Status))
                 throw new ProductionArchiveException("archive.generation.invalid", "A generation job has invalid identity or lifecycle metadata.");
+            HashSet<string> settingKeys = new(StringComparer.Ordinal);
+            foreach (ProductionSettingDocument setting in job.Settings ?? [])
+            {
+                if (setting is null || string.IsNullOrWhiteSpace(setting.Key) || !settingKeys.Add(setting.Key))
+                    throw new ProductionArchiveException("archive.generation.settings.invalid", "A generation job contains invalid or duplicate setting keys.");
+            }
+            foreach (string outputId in job.OutputAssetIds ?? [])
+            {
+                if (!Guid.TryParse(outputId, out _))
+                    throw new ProductionArchiveException("archive.generation.output.invalid", "A generation job contains an invalid output asset ID.");
+            }
         }
     }
 }
