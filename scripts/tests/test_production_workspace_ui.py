@@ -170,7 +170,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         ):
             with self.subTest(contract=contract):
                 self.assertIn(contract, self.endpoints + self.script)
-        self.assertIn('POST | /api/production/projects/{projectId}/media', self.page + self.endpoints)
+        self.assertIn('MapPost("/{projectId}/media", ImportMediaAsync)', self.endpoints)
         self.assertIn(".production-asset-card:hover", self.styles)
         self.assertIn(".production-asset-grid", self.styles)
         self.assertIn("@media (max-width: 680px)", self.styles)
