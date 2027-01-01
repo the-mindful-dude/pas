@@ -87,16 +87,16 @@ public static class ProductionWorkspaceEndpoints
         }
     }
 
-    private static Task<IResult> ArchiveAsync(string projectId, VersionRequest request, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
-        => ChangeStatusAsync(projectId, request.Version, httpRequest, service, archive: true, cancellationToken);
+    private static Task<IResult> ArchiveAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
+        => ChangeStatusAsync(projectId, httpRequest, service, archive: true, cancellationToken);
 
-    private static Task<IResult> ActivateAsync(string projectId, VersionRequest request, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
-        => ChangeStatusAsync(projectId, request.Version, httpRequest, service, archive: false, cancellationToken);
+    private static Task<IResult> ActivateAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
+        => ChangeStatusAsync(projectId, httpRequest, service, archive: false, cancellationToken);
 
-    private static async Task<IResult> ChangeStatusAsync(string projectId, long? requestedVersion, HttpRequest httpRequest, ProductionProjectService service, bool archive, CancellationToken cancellationToken)
+    private static async Task<IResult> ChangeStatusAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, bool archive, CancellationToken cancellationToken)
     {
         if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
-        if (!TryGetVersion(httpRequest, requestedVersion, out long version))
+        if (!TryGetVersion(httpRequest, null, out long version))
             return Results.BadRequest(new { code = "project.version.required" });
         try
         {
