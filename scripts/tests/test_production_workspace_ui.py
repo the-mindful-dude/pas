@@ -98,5 +98,44 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("StatusBeforeProjectArchive = shot.StatusBeforeProjectArchive", persistence)
 
 
+    def test_scene_and_shot_routes_are_project_scoped_and_versioned(self):
+        for route in (
+            'MapPost("/{projectId}/scenes", CreateSceneAsync)',
+            'MapPut("/{projectId}/scenes/{sceneId}", UpdateSceneAsync)',
+            'MapPost("/{projectId}/scenes/{sceneId}/move", MoveSceneAsync)',
+            'MapPost("/{projectId}/scenes/{sceneId}/archive", ArchiveSceneAsync)',
+            'MapPost("/{projectId}/scenes/{sceneId}/shots", CreateShotAsync)',
+            'MapPut("/{projectId}/scenes/{sceneId}/shots/{shotId}", UpdateShotAsync)',
+            'MapPost("/{projectId}/scenes/{sceneId}/shots/{shotId}/move", MoveShotAsync)',
+            'MapPost("/{projectId}/scenes/{sceneId}/shots/{shotId}/archive", ArchiveShotAsync)',
+        ):
+            with self.subTest(route=route):
+                self.assertIn(route, self.endpoints)
+        self.assertIn('TryGetVersion(httpRequest, request.Version, out long version)', self.endpoints)
+        self.assertIn('new SceneSummary(scene.Id.ToString(), scene.Name, scene.Description', self.endpoints)
+        self.assertIn('new ShotSummary(shot.Id.ToString(), shot.Name, shot.CreativeBrief', self.endpoints)
+
+    def test_hierarchy_interface_connects_scene_and_shot_authoring(self):
+        for element_id in (
+            "create_scene_form", "scene_list", "scene_workspace", "edit_scene_form",
+            "create_shot_form", "shot_list", "edit_shot_form", "edit_shot_brief",
+            "edit_shot_prompt", "edit_shot_negative_prompt", "edit_shot_duration",
+        ):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', self.page)
+        for behavior in (
+            "async function moveScene(scene, order)",
+            "async function moveShot(shot, order)",
+            '"/archive"',
+            "clearDuration: durationValue === \"\"",
+            "project.concurrency_conflict",
+        ):
+            with self.subTest(behavior=behavior):
+                self.assertIn(behavior, self.script)
+        self.assertIn(".production-shot-card:hover", self.styles)
+        self.assertIn(".production-scene-row:hover", self.styles)
+        self.assertIn(".production-shot-editor", self.styles)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
+
 if __name__ == "__main__":
     unittest.main()
