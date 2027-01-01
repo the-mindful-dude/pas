@@ -50,6 +50,12 @@ Stop PAS cleanly before copying the complete `Production` directory. Restore it 
 
 The repository does not delete archived projects, asset files or generation outputs. Retention and deletion safeguards belong to later project and asset lifecycle phases.
 
+## Portable production archives
+
+The Production workspace provides a versioned .pasprod ZIP archive for moving one complete project between PAS installations. Its manifest preserves the full project aggregate and maps each owned asset to a media entry. Import revalidates archive paths, format signatures, lengths and SHA-256 digests before adding the project. Media storage keys are regenerated for the destination; project, scene, shot, asset and generation-job IDs remain stable. Existing project IDs are rejected rather than overwritten. If import fails before the aggregate is committed, newly stored media is removed as compensating cleanup.
+
+The archive is not a replacement for a full application data backup: it excludes global settings, accounts, backend secrets, ComfyUI installations, custom nodes and model weights. See [PRODUCTION_ARCHIVE.md](PRODUCTION_ARCHIVE.md) for the exact contract and limits.
+
 ## Host registration
 
 The existing ASP.NET host supplies its established `Program.DataDir` during `WebServer.Prep` and registers the services unless the inherited `NoPersist` mode is enabled:
