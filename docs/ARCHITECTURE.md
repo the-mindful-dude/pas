@@ -128,7 +128,7 @@ The product direction is a local-first AI media production studio. The existing 
 
 ### 6.1 Production domain
 
-The initial production domain baseline is implemented in `src/Production/Domain` and the application ports/use cases in `src/Production/Application`. `ProductionProject` owns its ordered scenes, project-scoped asset catalog and generation history; each scene owns ordered shots. Typed GUID IDs, lifecycle validation, asset reuse links, backend-neutral generation snapshots and repository/dispatcher ports are in place. LiteDB persistence, versioned project lifecycle API endpoints and the initial `/Production` browser workspace are implemented. Scene/shot editing UI, backend dispatch implementation, timelines and exports remain future work.
+The initial production domain baseline is implemented in `src/Production/Domain` and the application ports/use cases in `src/Production/Application`. `ProductionProject` owns its ordered scenes, project-scoped asset catalog and generation history; each scene owns ordered shots. Typed GUID IDs, lifecycle validation, asset reuse links, backend-neutral generation snapshots and repository/dispatcher ports are in place. LiteDB persistence, versioned project lifecycle API endpoints and the `/Production` browser workspace are implemented. The workspace now supports ordered scene and shot creation, editing, reordering and non-destructive archival through project-scoped versioned endpoints. Backend dispatch implementation, asset ingestion, timelines and exports remain future work.
 
 Do not implement these responsibilities in one project manager or one database record. Keep the aggregate root responsible for ownership and invariant enforcement. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the implemented model and its explicit boundaries.
 
@@ -148,7 +148,7 @@ Choose persistence based on actual consistency and query requirements. Keep doma
 
 ### 6.5 User interface
 
-The UI should present production concepts and application state, not own domain rules. Keep components focused, isolate reusable interactions, and avoid duplicating validation or workflow logic in browser code.
+The UI should present production concepts and application state, not own domain rules. Keep components focused, isolate reusable interactions, and avoid duplicating validation or workflow logic in browser code. Keep one connected hierarchy (Project → Scene → Shot): a persistent project context, scene navigation rail, ordered shot list and contextual shot editor. Generation, assets and history should be reachable in this same context as later phases connect their workflows; avoid separate CRUD destinations that force users to re-establish context.
 
 #### Theme and visual system
 
