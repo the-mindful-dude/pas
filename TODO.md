@@ -184,7 +184,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Define deletion safeguards: expose no hard-delete endpoint or UI until asset/history reference checks, media retention policy and explicit destructive confirmation exist; archive retains project records and media references.
 - [x] Resolve every project-scoped query and command by stable project ID; no ambient project selection is used by the API.
 - [x] Implement browser project switching by stable project ID and fetch the selected aggregate on every switch.
-- [ ] Execute the authored HTTP-host integration test against the durable LiteDB repository and verify multi-project isolation in a full .NET 10 checkout.
+- [ ] Execute the authored Kestrel HTTP-host integration tests against the durable LiteDB repository and verify multi-project isolation in a full .NET 10 checkout.
 - [x] Expose scene/shot/asset/generation counts and recent aggregate update time in project summaries.
 - [x] Apply semantic surfaces, responsive layout, visible focus states, reduced-motion handling and rounded geometry to the browser workspace.
 - [x] Add application/repository regression tests for detached aggregate isolation, nested ID preservation, cancellation and optimistic concurrency.
