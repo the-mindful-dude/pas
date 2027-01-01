@@ -49,7 +49,8 @@ const elementIds = [
     "archive_scene_button", "edit_scene_form", "edit_scene_name", "edit_scene_description", "cancel_edit_scene",
     "edit_scene_button", "create_shot_form", "new_shot_name", "create_shot_button", "shot_list", "edit_shot_form",
     "shot_editor_title", "shot_editor_status", "edit_shot_name", "edit_shot_brief", "edit_shot_prompt",
-    "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button", "generate_shot_button"
+    "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button", "generate_shot_button",
+    "generation_history_list", "generation_history_count"
 ];
 
 function makeProject(id, name, version = 1, status = "Draft") {
