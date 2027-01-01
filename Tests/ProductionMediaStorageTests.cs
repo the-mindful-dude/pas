@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using Studio.Production.Application;
 using Studio.Production.Persistence;
+using Studio.Production.Domain;
 
 namespace Studio.Tests;
 
@@ -84,6 +85,28 @@ public sealed class ProductionMediaStorageTests
         ProductionMediaStorageException missing = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
             await storage.OpenReadAsync(stored.StorageKey, CancellationToken.None));
         Assert.That(missing.Code, Is.EqualTo("media.file.missing"));
+    }
+
+    [Test]
+    public async Task FailedAggregateCommitCompensatesByDeletingTheNewlyStoredMedia()
+    {
+        using ProductionProjectRepository repository = new(_dataDirectory);
+        ProductionProject project = new(ProjectId.New(), "Rollback", DateTimeOffset.UtcNow);
+        ProductionScene scene = project.AddScene("Scene", DateTimeOffset.UtcNow);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", DateTimeOffset.UtcNow);
+        await repository.AddAsync(project, CancellationToken.None);
+        FileProductionMediaStorage storage = new(_dataDirectory);
+        ProductionAssetService assets = new(repository, storage, TimeProvider.System);
+
+        ProductionConcurrencyException conflict = Assert.ThrowsAsync<ProductionConcurrencyException>(async () =>
+            await assets.ImportAsync(project.Id, new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10]),
+                "reference.png", scene.Id, shot.Id, ShotAssetUsage.Reference, 2, CancellationToken.None));
+
+        Assert.That(conflict, Is.Not.Null);
+        string mediaDirectory = Path.Combine(_dataDirectory, "Production", "Media");
+        Assert.That(Directory.GetFiles(mediaDirectory), Is.Empty);
+        ProductionProject restored = await repository.GetAsync(project.Id, CancellationToken.None);
+        Assert.That(restored.Assets, Is.Empty);
     }
 
     [Test]
