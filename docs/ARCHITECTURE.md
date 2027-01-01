@@ -128,7 +128,7 @@ The product direction is a local-first AI media production studio. The existing 
 
 ### 6.1 Production domain
 
-The initial production domain baseline is implemented in `src/Production/Domain` and the application ports/use cases in `src/Production/Application`. `ProductionProject` owns its ordered scenes, project-scoped asset catalog and generation history; each scene owns ordered shots. Typed GUID IDs, lifecycle validation, asset reuse links, backend-neutral generation snapshots and repository/dispatcher ports are in place. LiteDB persistence, versioned project lifecycle API endpoints and the `/Production` browser workspace are implemented. The workspace now supports ordered scene and shot creation, editing, reordering and non-destructive archival through project-scoped versioned endpoints. Managed project media ingestion and project-scoped content streaming are implemented behind `IProductionMediaStorage`; backend output bytes can be ingested through `ProductionGenerationOutputService` with deterministic retry identities. The concrete adapter from the existing ComfyUI generation lifecycle remains pending, as do the asset-library UI, timelines and exports.
+The initial production domain baseline is implemented in `src/Production/Domain` and the application ports/use cases in `src/Production/Application`. `ProductionProject` owns its ordered scenes, project-scoped asset catalog and generation history; each scene owns ordered shots. Typed GUID IDs, lifecycle validation, asset reuse links, backend-neutral generation snapshots and repository/dispatcher ports are in place. LiteDB persistence, versioned project lifecycle API endpoints and the `/Production` browser workspace are implemented. The workspace now supports ordered scene and shot creation, editing, reordering and non-destructive archival through project-scoped versioned endpoints. Managed project media ingestion and project-scoped content streaming are implemented behind `IProductionMediaStorage`; backend output bytes can be ingested through `ProductionGenerationOutputService` with deterministic retry identities. The workspace also provides a versioned .pasprod export/import path that packages the complete project aggregate and registered media, validates archive integrity, and preserves stable production IDs while regenerating destination-local storage keys. The concrete adapter from the existing ComfyUI generation lifecycle remains pending, as do timelines and richer media assembly tools.
 
 Do not implement these responsibilities in one project manager or one database record. Keep the aggregate root responsible for ownership and invariant enforcement. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the implemented model and its explicit boundaries.
 
@@ -164,6 +164,11 @@ Keep customization simple and centralized:
 - Restrict hover and focus motion to short, subtle transitions; preserve visible keyboard focus and honor `prefers-reduced-motion`.
 - Let registered extension UI inherit semantic tokens and shared base styles without requiring extension-specific theme rewrites.
 - Keep theme-specific overrides limited to tokens and genuine visual differences, not duplicated component implementations.
+
+
+### Production ownership and future organizations
+
+The current ownership boundary is one local production project, containing scenes, shots, assets and generation history. The product-facing term “production” maps to this project aggregate. Do not add an organization table as an empty wrapper while the application is local-first and does not implement team authentication. When collaboration is introduced, extend the model to Organization → Production → Scene → Shot. Organization should own membership, roles, shared settings and authorization policy; every production should have one owning organization, and project/media access must be scoped through that owner. Introduce this with authentication and authorization as a cohesive boundary.
 
 ## 7. Dependency and module rules
 
