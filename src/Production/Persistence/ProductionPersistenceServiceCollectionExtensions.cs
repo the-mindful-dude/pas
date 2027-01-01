@@ -30,6 +30,7 @@ public static class ProductionPersistenceServiceCollectionExtensions
         services.AddSingleton<IProductionProjectRepository>(_ => new ProductionProjectRepository(dataDirectory));
         services.AddSingleton<IProductionMediaStorage>(_ => new FileProductionMediaStorage(dataDirectory));
         services.AddSingleton<ProductionAssetService>();
+        services.AddSingleton<ProductionGenerationOutputService>();
         services.AddSingleton<ProductionProjectService>();
         services.AddSingleton<ProductionWorkspaceService>();
         services.AddSingleton<ProductionGenerationService>();
