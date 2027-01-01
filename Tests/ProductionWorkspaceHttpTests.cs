@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -153,6 +154,96 @@ public sealed class ProductionWorkspaceHttpTests
         {
             await app.StopAsync();
         }
+    }
+
+
+    [Test]
+    public async Task ProductionHierarchySurvivesHttpHostRestartWithDurableLiteDb()
+    {
+        string dataDirectory = Path.Combine(Path.GetTempPath(), "pas-production-http-" + Guid.NewGuid().ToString("N"));
+        string projectId = null;
+        string sceneId = null;
+        string shotId = null;
+        try
+        {
+            await using (WebApplication app = CreateDurableApplication(dataDirectory))
+            {
+                await app.StartAsync();
+                string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>().Addresses.Single();
+                using HttpClient client = new() { BaseAddress = new Uri(address) };
+
+                HttpResponseMessage create = await client.PostAsJsonAsync("/api/production/projects",
+                    new { name = "Durable production", description = "Restart verification" });
+                JsonDocument project = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+                projectId = project.RootElement.GetProperty("id").GetString();
+                long version = project.RootElement.GetProperty("version").GetInt64();
+
+                HttpResponseMessage createScene = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/scenes", HttpMethod.Post, version, new { name = "Persisted scene" });
+                JsonDocument sceneDetails = JsonDocument.Parse(await createScene.Content.ReadAsStringAsync());
+                version = sceneDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+                sceneId = sceneDetails.RootElement.GetProperty("scenes")[0].GetProperty("id").GetString();
+
+                HttpResponseMessage editScene = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/scenes/{sceneId}", HttpMethod.Put, version,
+                    new { name = "Persisted scene", description = "A description stored in LiteDB." });
+                JsonDocument editedScene = JsonDocument.Parse(await editScene.Content.ReadAsStringAsync());
+                version = editedScene.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+
+                HttpResponseMessage createShot = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/scenes/{sceneId}/shots", HttpMethod.Post, version, new { name = "Persisted shot" });
+                JsonDocument shotDetails = JsonDocument.Parse(await createShot.Content.ReadAsStringAsync());
+                version = shotDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+                shotId = FindScene(shotDetails, sceneId).GetProperty("shots")[0].GetProperty("id").GetString();
+
+                HttpResponseMessage editShot = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}", HttpMethod.Put, version,
+                    new { name = "Persisted hero shot", creativeBrief = "Keep the lead in frame.", prompt = "cinematic close-up", negativePrompt = "blur", durationMilliseconds = 6000, clearDuration = false });
+                JsonDocument updatedShot = JsonDocument.Parse(await editShot.Content.ReadAsStringAsync());
+                version = updatedShot.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+
+                HttpResponseMessage archiveShot = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}/archive", HttpMethod.Post, version);
+                Assert.That(archiveShot.IsSuccessStatusCode, Is.True);
+            }
+
+            await using (WebApplication restarted = CreateDurableApplication(dataDirectory))
+            {
+                await restarted.StartAsync();
+                string address = restarted.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>().Addresses.Single();
+                using HttpClient client = new() { BaseAddress = new Uri(address) };
+                HttpResponseMessage response = await client.GetAsync($"/api/production/projects/{projectId}");
+                Assert.That(response.IsSuccessStatusCode, Is.True);
+                JsonDocument restored = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                Assert.That(restored.RootElement.GetProperty("project").GetProperty("version").GetInt64(), Is.EqualTo(6));
+                JsonElement scene = FindScene(restored, sceneId);
+                Assert.That(scene.GetProperty("description").GetString(), Is.EqualTo("A description stored in LiteDB."));
+                JsonElement shot = scene.GetProperty("shots").EnumerateArray().Single(item => item.GetProperty("id").GetString() == shotId);
+                Assert.That(shot.GetProperty("name").GetString(), Is.EqualTo("Persisted hero shot"));
+                Assert.That(shot.GetProperty("creativeBrief").GetString(), Is.EqualTo("Keep the lead in frame."));
+                Assert.That(shot.GetProperty("prompt").GetString(), Is.EqualTo("cinematic close-up"));
+                Assert.That(shot.GetProperty("durationMilliseconds").GetInt32(), Is.EqualTo(6000));
+                Assert.That(shot.GetProperty("status").GetString(), Is.EqualTo("Archived"));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(dataDirectory)) Directory.Delete(dataDirectory, recursive: true);
+        }
+    }
+
+    private static WebApplication CreateDurableApplication(string dataDirectory)
+    {
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Development",
+            ApplicationName = typeof(ProductionWorkspaceEndpoints).Assembly.FullName
+        });
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddProductionPersistence(dataDirectory);
+        WebApplication app = builder.Build();
+        app.MapProductionWorkspaceEndpoints();
+        return app;
     }
 
     private static JsonElement FindScene(JsonDocument document, string sceneId)
