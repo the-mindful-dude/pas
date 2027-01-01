@@ -509,7 +509,11 @@ public static class ProductionWorkspaceEndpoints
             new SceneSummary(scene.Id.ToString(), scene.Name, scene.Description, scene.Order, scene.Status.ToString(), scene.Shots.Select(shot =>
                 new ShotSummary(shot.Id.ToString(), shot.Name, shot.CreativeBrief, shot.Prompt, shot.NegativePrompt,
                     shot.DurationMilliseconds, shot.Order, shot.Status.ToString())).ToArray())).ToArray(),
-            record.Project.GenerationJobs.OrderByDescending(job => job.CreatedUtc).Select(job => ToJob(job, record.Version)).ToArray());
+            record.Project.GenerationJobs.OrderByDescending(job => job.CreatedUtc).Select(job => ToJob(job, record.Version)).ToArray(),
+            record.Project.Assets.OrderByDescending(asset => asset.CreatedUtc).Select(asset =>
+                new ProjectAssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(), asset.Origin.ToString(),
+                    asset.FileName, asset.MediaType, asset.Sha256, asset.SourceGenerationJobId?.ToString(),
+                    asset.CreatedUtc, $"/api/production/projects/{record.Project.Id}/assets/{asset.Id}/content")).ToArray());
 
     public sealed record CreateProjectRequest(string Name, string? Description);
     public sealed record UpdateProjectRequest(string? Name, string? Description, long? Version);
@@ -535,7 +539,9 @@ public static class ProductionWorkspaceEndpoints
     public sealed record MoveItemRequest(int Order, long? Version);
     public sealed record ProjectSummary(string Id, string Name, string Description, string Status, DateTimeOffset CreatedUtc,
         DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version, bool CanRestore);
-    public sealed record ProjectDetails(ProjectSummary Project, SceneSummary[] Scenes, GenerationJobSummary[] GenerationJobs);
+    public sealed record ProjectDetails(ProjectSummary Project, SceneSummary[] Scenes, GenerationJobSummary[] GenerationJobs, ProjectAssetSummary[] Assets);
+    public sealed record ProjectAssetSummary(string Id, string MediaKind, string Origin, string FileName,
+        string MediaType, string Sha256, string? SourceGenerationJobId, DateTimeOffset CreatedUtc, string ContentUrl);
     public sealed record SceneSummary(string Id, string Name, string Description, int Order, string Status, ShotSummary[] Shots)
     { public int ShotCount => Shots.Length; }
     public sealed record ShotSummary(string Id, string Name, string CreativeBrief, string Prompt, string NegativePrompt, int? DurationMilliseconds, int Order, string Status);
