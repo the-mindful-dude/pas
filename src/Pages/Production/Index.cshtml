@@ -2,8 +2,21 @@
 @{
     ViewData["Title"] = "Production Workspace";
 }
+@{
+    GeneratePageModel pageModel = new(HttpContext);
+}
 @section Header {
     <link rel="stylesheet" href="css/production-workspace.css?vary=@Utilities.VaryID" />
+}
+@if (!Program.ServerSettings.IsInstalled)
+{
+    <script>window.location.href = "Install";</script>
+    return;
+}
+@if (pageModel.IsLoginEnabled && pageModel.User is null)
+{
+    <script>window.location.href = "Login";</script>
+    return;
 }
 <main class="production-workspace studio-page" id="production_workspace">
     <header class="production-header studio-page-header">
