@@ -22,6 +22,7 @@ public static class ProductionWorkspaceEndpoints
         group.MapGet("/{projectId}", GetAsync);
         group.MapPut("/{projectId}", UpdateAsync);
         group.MapPost("/{projectId}/archive", ArchiveAsync);
+        group.MapPost("/{projectId}/restore", RestoreAsync);
         return endpoints;
     }
 
@@ -86,6 +87,31 @@ public static class ProductionWorkspaceEndpoints
         }
     }
 
+
+    private static async Task<IResult> RestoreAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        if (!TryGetVersion(httpRequest, null, out long version))
+            return Results.BadRequest(new { code = "project.version.required" });
+        try
+        {
+            await service.RestoreAsync(id, version, cancellationToken);
+            return Results.Ok(ToDetails(await service.GetVersionedAsync(id, cancellationToken)));
+        }
+        catch (ProductionConcurrencyException exception)
+        {
+            return Results.Conflict(new { code = "project.concurrency_conflict", message = exception.Message });
+        }
+        catch (ProductionApplicationException exception) when (exception.Code == "project.not_found")
+        {
+            return Results.NotFound(new { code = exception.Code, message = exception.Message });
+        }
+        catch (ProductionDomainException exception)
+        {
+            return Results.Conflict(new { code = exception.Code, message = exception.Message });
+        }
+    }
+
     private static Task<IResult> ArchiveAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
         => ChangeStatusAsync(projectId, httpRequest, service, cancellationToken);
 
@@ -131,7 +157,7 @@ public static class ProductionWorkspaceEndpoints
     private static ProjectSummary ToSummary(ProductionProjectRecord record)
         => new(record.Project.Id.ToString(), record.Project.Name, record.Project.Description, record.Project.Status.ToString(),
             record.Project.CreatedUtc, record.Project.UpdatedUtc, record.Project.Scenes.Count,
-            record.Project.Scenes.Sum(scene => scene.Shots.Count), record.Project.Assets.Count, record.Project.GenerationJobs.Count, record.Version);
+            record.Project.Scenes.Sum(scene => scene.Shots.Count), record.Project.Assets.Count, record.Project.GenerationJobs.Count, record.Version, record.Project.CanRestore);
 
     private static ProjectDetails ToDetails(ProductionProjectRecord record)
         => new(ToSummary(record), record.Project.Scenes.Select(scene =>
@@ -141,7 +167,7 @@ public static class ProductionWorkspaceEndpoints
     public sealed record UpdateProjectRequest(string? Name, string? Description, long? Version);
     public sealed record VersionRequest(long? Version);
     public sealed record ProjectSummary(string Id, string Name, string Description, string Status, DateTimeOffset CreatedUtc,
-        DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version);
+        DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version, bool CanRestore);
     public sealed record ProjectDetails(ProjectSummary Project, SceneSummary[] Scenes);
     public sealed record SceneSummary(string Id, string Name, int Order, string Status, int ShotCount);
 }
