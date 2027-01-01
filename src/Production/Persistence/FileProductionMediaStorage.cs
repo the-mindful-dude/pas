@@ -37,7 +37,7 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
         if (stableId.HasValue && stableId.Value == Guid.Empty)
             throw new ProductionMediaStorageException("media.storage_key.invalid", "A stable media ID cannot be empty.");
         string id = (stableId ?? Guid.NewGuid()).ToString("N");
-        string temporaryPath = Path.Combine(_root, "." + id + ".tmp");
+        string temporaryPath = Path.Combine(_root, "." + Guid.NewGuid().ToString("N") + ".tmp");
         string storageKey = null;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
         try
@@ -55,7 +55,7 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
                     if (read == 0) break;
                     length = checked(length + read);
                     if (length > _maximumFileLength)
-                        throw new ProductionMediaStorageException("media.file.too_large", $"Media files cannot exceed {MaximumFileLength} bytes.");
+                        throw new ProductionMediaStorageException("media.file.too_large", $"Media files cannot exceed {_maximumFileLength} bytes.");
                     if (prefixLength < prefix.Length)
                     {
                         int take = Math.Min(prefix.Length - prefixLength, read);
