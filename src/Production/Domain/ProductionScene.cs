@@ -100,6 +100,14 @@ public sealed class ProductionScene
         foreach (ProductionShot shot in _shots) shot.Archive();
     }
 
+
+    internal void RestoreLifecycleStatus(SceneStatus status)
+    {
+        if (!Enum.IsDefined(status))
+            throw new ProductionDomainException("scene.status.invalid", "The stored scene lifecycle state is not supported.");
+        Status = status;
+    }
+
     internal void ArchiveByProject()
     {
         if (Status == SceneStatus.Archived) return;
