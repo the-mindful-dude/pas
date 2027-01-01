@@ -316,8 +316,8 @@ public class ProductionApplicationTests
         Assert.That(completed.Progress, Is.EqualTo(100));
         Assert.That(completed.DispatchReference, Is.EqualTo("backend-task-42"));
         Assert.That(completed.OutputAssetIds, Is.EquivalentTo(new[] { output.Id }));
-        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets,
-            Has.Some.Matches<ShotAssetLink>(link => link.AssetId == output.Id && link.Usage == ShotAssetUsage.Output));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets.Any(link =>
+            link.AssetId == output.Id && link.Usage == ShotAssetUsage.Output), Is.True);
         Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
     }
 
