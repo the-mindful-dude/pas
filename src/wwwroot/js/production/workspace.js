@@ -98,6 +98,7 @@
         byId("detail_version").textContent = "Version " + project.version;
         const archived = project.status.toLowerCase() === "archived";
         byId("archive_project_button").hidden = archived;
+        byId("restore_project_button").hidden = !archived || !project.canRestore;
         byId("edit_project_button").hidden = archived;
         const scenes = byId("scene_list");
         scenes.replaceChildren();
@@ -219,6 +220,28 @@
 
     byId("archive_project_button").addEventListener("click", () =>
         archiveProject());
+
+    async function restoreProject() {
+        if (!state.selected || state.busy) return;
+        const project = state.selected.project;
+        if (!project.canRestore) { setStatus("This legacy archived project has no recoverable lifecycle snapshot.", "error"); return; }
+        if (!window.confirm("Restore this project and return its scenes and shots to their previous lifecycle states?")) return;
+        setBusy(true);
+        try {
+            await request("/" + encodeURIComponent(project.id) + "/restore", {
+                method: "POST",
+                headers: { "If-Match": String(project.version) }
+            });
+            await loadProjects(project.id);
+            setStatus("Project restored with its previous lifecycle states.", "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+            try { await loadProjects(project.id); } catch { /* Preserve the action error. */ }
+        } finally { setBusy(false); }
+    }
+
+    byId("restore_project_button").addEventListener("click", () => restoreProject());
+
 
     byId("refresh_projects").addEventListener("click", async () => {
         try { await loadProjects(); setStatus("Project list refreshed.", "success"); }
