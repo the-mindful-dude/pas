@@ -260,13 +260,16 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [ ] Keep backend-specific request translation inside the existing adapter boundary.
 - [ ] Preserve the existing generation interface and workflows.
 - [ ] Capture reproducibility metadata where available: prompt, settings, backend/model identifiers and timestamps.
-- [ ] Track job lifecycle, progress, cancellation, failure details and completion.
-- [ ] Associate generated outputs with asset records and their originating job.
+- [x] Implement project-scoped durable job lifecycle APIs for dispatch reference, start, monotonic progress, cancellation, failure and completion.
+- [ ] Connect the existing generation backend to the production job dispatcher so UI generation creates and advances these records automatically.
+- [x] Register generated output asset metadata and atomically attach completed job outputs to their originating shot.
+- [ ] Persist backend output provenance (job ID) directly on each asset record and implement storage-backed media ingestion.
 - [ ] Support history views at project, scene and shot levels.
 - [ ] Handle jobs completing after the user navigates away or closes a workspace.
 - [ ] Define behavior for jobs without project/shot context and for legacy generation records.
 - [ ] Make retries idempotent so duplicate asset/history records are not created unintentionally.
-- [ ] Add fake-backed tests for lifecycle, association, cancellation and idempotency without real inference.
+- [x] Add fake-backed application and domain coverage for job lifecycle, project-owned output registration and shot association without real inference.
+- [ ] Add HTTP endpoint integration tests, dispatcher idempotency/retry tests and duplicate callback protection.
 - [ ] Document the generation-to-production lifecycle and backend limitations.
 
 **Exit criteria:** Generation can be initiated from or explicitly associated with a production shot; jobs have clear ownership and lifecycle state; outputs are discoverable assets linked to their source job; existing generation remains usable; CI tests require no GPU or model downloads.
