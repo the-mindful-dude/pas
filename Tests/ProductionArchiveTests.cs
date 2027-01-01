@@ -91,11 +91,13 @@ public sealed class ProductionArchiveTests
             await exporter.ExportAsync(project.Id, archive, CancellationToken.None);
             Assert.That(archive.Length, Is.GreaterThan(ReferencePng.Length + OutputPng.Length));
 
-            using ProductionProjectRepository destinationRepository = new(_destinationDirectory);
-            FileProductionMediaStorage destinationStorage = new(_destinationDirectory);
-            ProductionArchiveService importer = new(destinationRepository, destinationStorage);
-            archive.Position = 0;
-            ProductionProjectRecord imported = await importer.ImportAsync(archive, CancellationToken.None);
+            ProductionProjectRecord imported;
+            using (ProductionProjectRepository destinationRepository = new(_destinationDirectory))
+            {
+                FileProductionMediaStorage destinationStorage = new(_destinationDirectory);
+                ProductionArchiveService importer = new(destinationRepository, destinationStorage);
+                archive.Position = 0;
+                imported = await importer.ImportAsync(archive, CancellationToken.None);
 
             Assert.That(imported.Version, Is.EqualTo(1));
             Assert.That(imported.Project.Id, Is.EqualTo(projectId));
@@ -129,10 +131,13 @@ public sealed class ProductionArchiveTests
                 Assert.That(copy.ToArray(), Is.EqualTo(expected));
             }
 
-            using ProductionProjectRepository restarted = new(_destinationDirectory);
-            ProductionProject restoredAfterRestart = await restarted.GetAsync(projectId, CancellationToken.None);
-            Assert.That(restoredAfterRestart.FindJob(jobId).OutputAssetIds, Is.EquivalentTo(new[] { outputId }));
-            Assert.That(restoredAfterRestart.FindShot(sceneId, shotId).Assets, Has.Count.EqualTo(2));
+            }
+            using (ProductionProjectRepository restarted = new(_destinationDirectory))
+            {
+                ProductionProject restoredAfterRestart = await restarted.GetAsync(projectId, CancellationToken.None);
+                Assert.That(restoredAfterRestart.FindJob(jobId).OutputAssetIds, Is.EquivalentTo(new[] { outputId }));
+                Assert.That(restoredAfterRestart.FindShot(sceneId, shotId).Assets, Has.Count.EqualTo(2));
+            }
         }
     }
 
