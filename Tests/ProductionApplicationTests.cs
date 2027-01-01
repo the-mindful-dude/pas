@@ -311,9 +311,13 @@ public class ProductionApplicationTests
         ProductionScene foreignScene = await workspace.AddSceneAsync(foreign.Id, "Foreign scene", 1, CancellationToken.None);
 
         Assert.ThrowsAsync<ProductionConcurrencyException>(async () =>
-            await workspace.AddSceneAsync(owner.Id, "Stale scene", 0, CancellationToken.None));
+        {
+            await workspace.AddSceneAsync(owner.Id, "Stale scene", 0, CancellationToken.None);
+        });
         Assert.ThrowsAsync<ProductionDomainException>(async () =>
-            await workspace.AddShotAsync(owner.Id, foreignScene.Id, "Cross-project shot", 1, CancellationToken.None));
+        {
+            await workspace.AddShotAsync(owner.Id, foreignScene.Id, "Cross-project shot", 1, CancellationToken.None);
+        });
         ProductionProjectRecord ownerRecord = await projects.GetVersionedAsync(owner.Id, CancellationToken.None);
         Assert.That(ownerRecord.Project.Scenes, Is.Empty);
         Assert.That(ownerRecord.Version, Is.EqualTo(1));
@@ -355,8 +359,10 @@ public class ProductionApplicationTests
         await generation.CompleteAsync(project.Id, job.Id, [output.Id, output.Id], 8, CancellationToken.None);
         Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
         ProductionDomainException conflictingRetry = Assert.ThrowsAsync<ProductionDomainException>(async () =>
+        {
             await generation.RegisterOutputAssetAsync(project.Id, AssetMediaKind.Image,
-                "generated/jobs/backend-task-42/output-0", "different.png", "image/png", "", job.Id, 8, CancellationToken.None));
+                "generated/jobs/backend-task-42/output-0", "different.png", "image/png", "", job.Id, 8, CancellationToken.None);
+        });
         Assert.That(conflictingRetry.Code, Is.EqualTo("generation.output.idempotency_conflict"));
 
         ProductionProject persisted = await projects.GetAsync(project.Id, CancellationToken.None);
@@ -384,8 +390,10 @@ public class ProductionApplicationTests
         ProductionAssetService assets = new(repository, storage, new FixedTimeProvider(Now));
 
         ProductionDomainException invalid = Assert.ThrowsAsync<ProductionDomainException>(async () =>
+        {
             await assets.ImportAsync(project.Id, new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10]),
-                "reference.png", scene.Id, null, ShotAssetUsage.Reference, 2, CancellationToken.None));
+                "reference.png", scene.Id, null, ShotAssetUsage.Reference, 2, CancellationToken.None);
+        });
 
         Assert.That(invalid.Code, Is.EqualTo("asset.shot.association_incomplete"));
         Assert.That(storage.StoreCount, Is.Zero);
@@ -422,7 +430,9 @@ public class ProductionApplicationTests
 
         ProductionProject foreign = await projects.CreateAsync("Other project", "", CancellationToken.None);
         ProductionApplicationException isolated = Assert.ThrowsAsync<ProductionApplicationException>(async () =>
-            await assets.OpenReadAsync(foreign.Id, imported.Id, CancellationToken.None));
+        {
+            await assets.OpenReadAsync(foreign.Id, imported.Id, CancellationToken.None);
+        });
         Assert.That(isolated.Code, Is.EqualTo("asset.not_found"));
     }
 
