@@ -29,7 +29,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
     def test_workspace_exposes_create_list_detail_edit_and_lifecycle_controls(self):
         for element_id in (
             "create_project_form", "project_list", "project_filter", "project_detail",
-            "edit_project_form", "archive_project_button",
+            "edit_project_form", "archive_project_button", "restore_project_button",
             "scene_list", "refresh_projects",
         ):
             with self.subTest(element_id=element_id):
@@ -45,6 +45,9 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
             'await loadProjects(project.id)',
             'async function archiveProject()',
             '"/archive"',
+            'async function restoreProject()',
+            '"/restore"',
+            'project.canRestore',
         ):
             with self.subTest(contract=contract):
                 self.assertIn(contract, self.script)
@@ -61,6 +64,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("Its scenes, assets and generation history will be retained.", self.script)
         self.assertIn("archive_project_button", self.page)
         self.assertIn('"/{projectId}/archive"', self.endpoints)
+        self.assertIn('"/{projectId}/restore"', self.endpoints)
+        self.assertIn('group.MapPost("/{projectId}/restore", RestoreAsync)', self.endpoints)
         self.assertNotIn('"/{projectId}/activate"', self.endpoints)
         self.assertNotIn("activate_project_button", self.page)
 
