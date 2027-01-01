@@ -153,7 +153,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Preserve archive as a retained lifecycle state; do not delete projects or media through this repository.
 - [x] Keep media binaries outside the database and store only project-owned metadata and opaque storage keys.
 - [x] Surface stable errors for unsupported schema, unavailable storage, failed reads/writes, duplicate projects and stale versions.
-- [x] Add migration tests for an empty/version-zero schema and rejection of a newer schema.
+- [x] Add migration tests for an empty/version-zero schema, version-1 additive upgrade with legacy archived records, and rejection of a newer schema.
 - [x] Add persistence integration tests using isolated temporary directories, including restart/re-hydration, full nested aggregate state, project isolation, duplicate IDs and stale-write conflicts.
 - [x] Document backup, restore and data-directory behavior.
 - [ ] Execute persistence tests and full .NET build in a usable checkout/CI run; validate real LiteDB behavior before closing the phase.
@@ -177,7 +177,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Implement rename and description editing as one atomic expected-version update.
 - [x] Implement project archival with expected-version validation, retention of nested records and exact nested lifecycle snapshots.
 - [x] Implement versioned project restoration in the application service, HTTP API and browser workspace; hide restore for legacy archived records without recoverable snapshots.
-- [x] Add persistence regression coverage for restart-safe restoration of active projects, completed scenes, approved shots and independently archived nested records; add browser-client restore coverage.
+- [x] Add persistence regression coverage for restart-safe restoration of active projects, completed scenes, approved shots, shots whose lifecycle changed after scene completion, and independently archived nested records; verify version-1 archived projects remain non-restorable rather than inventing state.
+- [x] Add browser-client restore coverage with optimistic version headers and refreshed project details.
 - [x] Define and implement safe restoration with persisted pre-archive project, scene and shot lifecycle snapshots; independently archived nested records remain archived, and legacy records without snapshots cannot be restored.
 - [x] Implement a dedicated `/Production` browser workspace with loading, empty, error and populated states.
 - [ ] Define deletion safeguards and confirmation; retain assets and generation history by default.
