@@ -130,7 +130,7 @@
                     <div class="production-hierarchy">
                         <aside class="production-scene-rail" aria-label="Scenes">
                             <div class="production-rail-heading"><span>SCENES</span><span id="scene_count">0</span></div>
-                            <div class="production-scene-list" id="scene_list"></div>
+                            <div class="production-scene-list" id="scene_list" aria-live="polite"></div>
                         </aside>
                         <section class="production-scene-workspace" id="scene_workspace" hidden aria-label="Selected scene">
                             <div class="production-scene-workspace-header">
@@ -160,7 +160,7 @@
                                 <input id="new_shot_name" maxlength="160" required placeholder="e.g. Wide establishing shot…" autocomplete="off" />
                                 <button type="submit" class="production-button production-button-primary" id="create_shot_button">Add shot</button>
                             </form>
-                            <div class="production-shot-list" id="shot_list"></div>
+                            <div class="production-shot-list" id="shot_list" aria-live="polite"></div>
                             <form id="edit_shot_form" class="production-shot-editor" hidden>
                                 <div class="production-shot-editor-heading">
                                     <div><p class="production-eyebrow">SHOT DESIGN</p><h5 id="shot_editor_title">Edit shot</h5></div>
