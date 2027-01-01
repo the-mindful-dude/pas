@@ -230,18 +230,18 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Define supported asset categories and metadata fields based on actual production requirements.
-- [ ] Implement safe media ingestion with file type/size validation and path normalization.
-- [ ] Define storage layout, stable asset identifiers and collision-safe filenames.
-- [ ] Implement asset metadata persistence and project ownership rules.
+- [x] Define supported initial asset categories and metadata fields: image/video/audio classification, detected MIME type, sanitized filename, SHA-256, opaque key and source-job provenance.
+- [x] Implement streamed media ingestion with signature-based format validation, a 256 MiB limit, generated storage keys and path traversal protection.
+- [x] Define storage layout under `Production/Media`, stable asset IDs and collision-safe random filenames.
+- [x] Implement asset metadata persistence and project ownership through the existing versioned project aggregate.
 - [ ] Implement asset listing, filtering, sorting and detail inspection.
 - [ ] Add previews/thumbnails where existing tooling supports them; justify any heavyweight dependency before adding it.
-- [ ] Support associations between assets, projects, scenes and shots.
+- [x] Support project-owned asset registration and optional scene/shot association; shot usage is explicit.
 - [ ] Define duplicate detection without destructive automatic deduplication.
 - [ ] Implement safe archive/removal behavior and check references from shots and generation history.
-- [ ] Handle missing files, unreadable media, interrupted imports and disk-full conditions.
-- [ ] Add tests for path traversal, unsupported formats, ownership, duplicate names and reference integrity.
-- [ ] Document media storage, backup and cleanup behavior.
+- [ ] Handle missing files, unreadable media and interrupted imports; explicit disk-full recovery/diagnostics remain pending.
+- [x] Add regression coverage for traversal keys, unsupported/empty formats, detected media types, hash/readback, project isolation and rollback after stale metadata commits; duplicate-name policy tests remain pending.
+- [x] Document media storage, backup boundary and cleanup behavior.
 
 **Exit criteria:** Assets are discoverable within the correct project; binaries and metadata are separated; paths cannot escape managed storage; references remain valid; multiple projects remain isolated; CI does not require large media or model files.
 
@@ -264,7 +264,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [ ] Connect the existing generation backend to the production job dispatcher so UI generation creates and advances these records automatically.
 - [x] Register generated output asset metadata and atomically attach completed job outputs to their originating shot.
 - [x] Persist backend output provenance (job ID) directly on each asset record (schema v3).
-- [ ] Implement storage-backed media ingestion with safe paths, atomic writes and media validation.
+- [x] Implement storage-backed media ingestion with safe paths, atomic writes, signature validation and project-scoped content retrieval.
 - [x] Support project-level generation history with scene/shot context and navigation back to the originating shot; scene/shot-specific history filtering remains pending.
 - [x] Preserve durable job history when users navigate away or close the workspace; lifecycle updates are persisted independently of browser state.
 - [x] Define behavior for jobs without project/shot context and for legacy generation records.
