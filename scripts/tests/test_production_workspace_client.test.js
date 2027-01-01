@@ -40,7 +40,7 @@ const elementIds = [
     "project_detail", "create_project_form", "create_project_button", "edit_project_form",
     "save_project_button", "new_project_name", "new_project_description", "edit_project_button",
     "edit_project_name", "edit_project_description", "cancel_edit_project", "archive_project_button",
-    "refresh_projects", "detail_status", "detail_name", "detail_description", "metric_scenes",
+    "refresh_projects", "restore_project_button", "detail_status", "detail_name", "detail_description", "metric_scenes",
     "metric_shots", "metric_assets", "metric_generations", "detail_created", "detail_updated",
     "detail_version", "scene_list"
 ];
@@ -49,7 +49,7 @@ function makeProject(id, name, version = 1, status = "Draft") {
     return {
         id, name, description: "Description for " + name, status,
         createdUtc: "2027-01-01T00:00:00Z", updatedUtc: "2027-01-01T00:00:00Z", version,
-        sceneCount: 0, shotCount: 0, assetCount: 0, generationCount: 0
+        sceneCount: 0, shotCount: 0, assetCount: 0, generationCount: 0, canRestore: false
     };
 }
 
@@ -99,7 +99,17 @@ function createHarness(initialProjects = []) {
         if (method === "POST" && action === "archive") {
             if (options.headers?.["If-Match"] !== String(project.version))
                 return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            project.previousStatus = project.status;
             project.status = "Archived";
+            project.canRestore = true;
+            project.version++;
+            return jsonResponse({ project: { ...project }, scenes: [] });
+        }
+        if (method === "POST" && action === "restore") {
+            if (options.headers?.["If-Match"] !== String(project.version))
+                return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            project.status = project.previousStatus || "Draft";
+            project.canRestore = false;
             project.version++;
             return jsonResponse({ project: { ...project }, scenes: [] });
         }
@@ -139,6 +149,12 @@ test("creates, selects, edits and archives a project with exact version tokens",
     assert.equal(app.nodes.archive_project_button.hidden, true);
     assert(app.calls.some(call => call.options.method === "PUT" && call.options.headers["If-Match"] === "1"));
     assert(app.calls.some(call => call.url.endsWith("/archive") && call.options.headers["If-Match"] === "2"));
+    assert.equal(app.nodes.restore_project_button.hidden, false);
+    await app.nodes.restore_project_button.dispatch("click");
+    assert.equal(project.status, "Draft");
+    assert.equal(project.canRestore, false);
+    assert.equal(project.version, 4);
+    assert(app.calls.some(call => call.url.endsWith("/restore") && call.options.headers["If-Match"] === "3"));
 });
 
 test("switches between independent project IDs without retaining the previous detail", async () => {
