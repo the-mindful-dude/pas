@@ -33,12 +33,13 @@ class FakeElement {
         return await result;
     }
     focus() {}
+    click() { this.wasClicked = true; }
     reset() { this.value = ""; }
     querySelectorAll() { return []; }
 }
 
 const elementIds = [
-    "workspace_status", "project_list", "project_count", "project_filter", "project_empty_state",
+    "workspace_status", "project_list", "project_count", "project_filter", "project_empty_state", "production_import_input", "export_project_button",
     "project_detail", "create_project_form", "create_project_button", "edit_project_form",
     "save_project_button", "new_project_name", "new_project_description", "edit_project_button",
     "edit_project_name", "edit_project_description", "cancel_edit_project", "archive_project_button",
@@ -85,6 +86,15 @@ function createHarness(initialProjects = []) {
         const method = options.method || "GET";
         if (method === "GET" && url === "/api/production/projects")
             return jsonResponse([...projects.values()].sort((a, b) => b.updatedUtc.localeCompare(a.updatedUtc)));
+        if (method === "POST" && url === "/api/production/projects/import") {
+            const imported = makeProject("imported-project", "Imported production");
+            projects.set(imported.id, imported);
+            scenes.set(imported.id, []);
+            return jsonResponse({ ...imported });
+        }
+        if (method === "GET" && url.endsWith("/export")) {
+            return { ok: true, status: 200, blob: async () => ({ archive: true }) };
+        }
         if (method === "POST" && url === "/api/production/projects") {
             const body = JSON.parse(options.body);
             const created = makeProject(String(nextId++), body.name);
@@ -184,7 +194,8 @@ function createHarness(initialProjects = []) {
     function jsonResponse(body, status = 200) {
         return { ok: status >= 200 && status < 300, status, json: async () => body };
     }
-    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone, sessionStorage });
+    const URL = { createObjectURL: () => "blob:pas-archive", revokeObjectURL: () => {} };
+    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone, sessionStorage, URL });
     return {
         nodes, projects, scenes, calls, sessionValues, navigation,
         async ready() { await new Promise(resolve => setImmediate(resolve)); },
@@ -320,6 +331,28 @@ test("creates scenes and shots, edits creative details, reorders and archives wi
 });
 
 
+
+test("exports the selected production as a downloadable archive", async () => {
+    const app = createHarness([makeProject("project-export", "Export campaign")]);
+    await app.ready();
+    await app.nodes.project_list.children[0].dispatch("click");
+    await app.nodes.export_project_button.dispatch("click");
+    const call = app.calls.find(item => item.url.endsWith("/project-export/export"));
+    assert(call);
+    assert.equal(call.options.headers.Accept, "application/vnd.pas.production+zip");
+    assert.match(app.nodes.workspace_status.textContent, /archive prepared for download/);
+});
+
+test("imports a production archive and opens the restored project", async () => {
+    const app = createHarness();
+    await app.ready();
+    app.nodes.production_import_input.value = "campaign.pasprod";
+    await app.nodes.production_import_input.dispatch("change", { target: { files: [{ name: "campaign.pasprod" }] } });
+    assert(app.calls.some(item => item.url === "/api/production/projects/import" && item.options.method === "POST"));
+    assert.equal(app.nodes.detail_name.textContent, "Imported production");
+    assert.match(app.nodes.workspace_status.textContent, /Production imported/);
+    assert.equal(app.nodes.production_import_input.value, "");
+});
 
 test("renders project-owned media previews and filters the asset library", async () => {
     const project = makeProject("project-media", "Media production");
