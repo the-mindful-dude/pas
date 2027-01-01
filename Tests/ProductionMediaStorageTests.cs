@@ -55,11 +55,15 @@ public sealed class ProductionMediaStorageTests
         FileProductionMediaStorage storage = new(_dataDirectory);
 
         ProductionMediaStorageException unsupported = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
-            await storage.StoreAsync(new MemoryStream([1, 2, 3, 4, 5, 6]), "fake.png", CancellationToken.None));
+        {
+            await storage.StoreAsync(new MemoryStream([1, 2, 3, 4, 5, 6]), "fake.png", CancellationToken.None);
+        });
         Assert.That(unsupported.Code, Is.EqualTo("media.file.unsupported"));
 
         ProductionMediaStorageException empty = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
-            await storage.StoreAsync(new MemoryStream(Array.Empty<byte>()), "empty.png", CancellationToken.None));
+        {
+            await storage.StoreAsync(new MemoryStream(Array.Empty<byte>()), "empty.png", CancellationToken.None);
+        });
         Assert.That(empty.Code, Is.EqualTo("media.file.empty"));
         Assert.That(Directory.GetFiles(Path.Combine(_dataDirectory, "Production", "Media")), Is.Empty);
     }
@@ -69,8 +73,10 @@ public sealed class ProductionMediaStorageTests
     {
         FileProductionMediaStorage storage = new(_dataDirectory, maximumFileLength: 8);
         ProductionMediaStorageException tooLarge = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
+        {
             await storage.StoreAsync(new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10, 1]),
-                "large.png", CancellationToken.None));
+                "large.png", CancellationToken.None);
+        });
 
         Assert.That(tooLarge.Code, Is.EqualTo("media.file.too_large"));
         Assert.That(Directory.GetFiles(Path.Combine(_dataDirectory, "Production", "Media")), Is.Empty);
@@ -81,7 +87,9 @@ public sealed class ProductionMediaStorageTests
     {
         FileProductionMediaStorage storage = new(_dataDirectory);
         ProductionMediaStorageException invalid = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
-            await storage.OpenReadAsync("media/../../outside.png", CancellationToken.None));
+        {
+            await storage.OpenReadAsync("media/../../outside.png", CancellationToken.None);
+        });
         Assert.That(invalid.Code, Is.EqualTo("media.storage_key.invalid"));
     }
 
@@ -95,7 +103,9 @@ public sealed class ProductionMediaStorageTests
         await storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
 
         ProductionMediaStorageException missing = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
-            await storage.OpenReadAsync(stored.StorageKey, CancellationToken.None));
+        {
+            await storage.OpenReadAsync(stored.StorageKey, CancellationToken.None);
+        });
         Assert.That(missing.Code, Is.EqualTo("media.file.missing"));
     }
 
@@ -111,8 +121,10 @@ public sealed class ProductionMediaStorageTests
         ProductionAssetService assets = new(repository, storage, TimeProvider.System);
 
         ProductionConcurrencyException conflict = Assert.ThrowsAsync<ProductionConcurrencyException>(async () =>
+        {
             await assets.ImportAsync(project.Id, new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10]),
-                "reference.png", scene.Id, shot.Id, ShotAssetUsage.Reference, 2, CancellationToken.None));
+                "reference.png", scene.Id, shot.Id, ShotAssetUsage.Reference, 2, CancellationToken.None);
+        });
 
         Assert.That(conflict, Is.Not.Null);
         string mediaDirectory = Path.Combine(_dataDirectory, "Production", "Media");
