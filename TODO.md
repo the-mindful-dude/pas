@@ -213,6 +213,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Persist stable zero-based contiguous scene and shot ordering through expected-version aggregate saves.
 - [x] Prevent shots from being attached to scenes in another project; validate all nested identifiers through the supplied project aggregate.
 - [x] Keep shot prompts, briefs and duration backend-neutral; defer generation engine settings to Phase 09.
+- [x] Add a contextual shot-to-existing-generator handoff that pre-fills positive/negative prompts, retains project/scene/shot identity for return navigation, and requires explicit user confirmation before generation.
 - [x] Preserve stable scene/shot IDs and existing asset/history references when records are archived or reordered.
 - [x] Add domain/application regression coverage for ownership, ordering, lifecycle and archive restrictions; add a real HTTP-host integration test covering create/edit/reorder/archive, stale versions and cross-project references (authored; execution pending).
 - [x] Update production workspace and architecture documentation with the connected information architecture and route contracts.
@@ -255,7 +256,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 ### Tasks
 
 - [ ] Map the existing generation request and job lifecycle to a backend-neutral application contract.
-- [ ] Implement production-aware orchestration associating jobs with selected projects, scenes and shots.
+- [ ] Implement durable production-aware orchestration associating generation jobs and outputs with selected projects, scenes and shots; the initial shot-to-generator prompt handoff is implemented, but job persistence and output association remain pending.
 - [ ] Keep backend-specific request translation inside the existing adapter boundary.
 - [ ] Preserve the existing generation interface and workflows.
 - [ ] Capture reproducibility metadata where available: prompt, settings, backend/model identifiers and timestamps.
