@@ -104,7 +104,7 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
     private string ResolvePath(string storageKey)
     {
         if (string.IsNullOrWhiteSpace(storageKey) || !storageKey.StartsWith("media/", StringComparison.Ordinal)
-            || storageKey.Length != 6 + 32 + 4)
+            || storageKey.Length < 6 + 32 + 4 || storageKey.Length > 6 + 32 + 5)
             throw new ProductionMediaStorageException("media.storage_key.invalid", "The media storage key is invalid.");
         string id = storageKey.Substring(6, 32);
         string extension = storageKey.Substring(38);
@@ -126,7 +126,7 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
         return name.Length <= 120 ? name : name.Substring(name.Length - 120);
     }
 
-    private static (string MediaType, string Extension) DetectMedia(byte[] bytes, int length)
+    internal static (string MediaType, string Extension) DetectMedia(byte[] bytes, int length)
     {
         bool Starts(byte[] signature) => length >= signature.Length && bytes.AsSpan(0, signature.Length).SequenceEqual(signature);
         if (Starts([137, 80, 78, 71, 13, 10, 26, 10])) return ("image/png", ".png");
