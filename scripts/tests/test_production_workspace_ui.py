@@ -115,6 +115,28 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn('new SceneSummary(scene.Id.ToString(), scene.Name, scene.Description', self.endpoints)
         self.assertIn('new ShotSummary(shot.Id.ToString(), shot.Name, shot.CreativeBrief', self.endpoints)
 
+    def test_generation_api_tracks_jobs_and_associates_outputs_with_originating_shots(self):
+        domain = (ROOT / "src/Production/Domain/ProductionProject.cs").read_text(encoding="utf-8")
+        service = (ROOT / "src/Production/Application/ProductionGenerationService.cs").read_text(encoding="utf-8")
+        for route in (
+            'MapPost("/{projectId}/assets", RegisterOutputAssetAsync)',
+            'MapPost("/{projectId}/generation-jobs", CreateGenerationJobAsync)',
+            'MapGet("/{projectId}/generation-jobs/{jobId}", GetGenerationJobAsync)',
+            'MapPost("/{projectId}/generation-jobs/{jobId}/dispatch", SetDispatchReferenceAsync)',
+            'MapPost("/{projectId}/generation-jobs/{jobId}/start", StartGenerationJobAsync)',
+            'MapPost("/{projectId}/generation-jobs/{jobId}/progress", ReportGenerationProgressAsync)',
+            'MapPost("/{projectId}/generation-jobs/{jobId}/complete", CompleteGenerationJobAsync)',
+            'MapPost("/{projectId}/generation-jobs/{jobId}/fail", FailGenerationJobAsync)',
+            'MapPost("/{projectId}/generation-jobs/{jobId}/cancel", CancelGenerationJobAsync)',
+        ):
+            with self.subTest(route=route):
+                self.assertIn(route, self.endpoints)
+        self.assertIn("RegisterOutputAssetAsync", service)
+        self.assertIn("associatedShot.AttachAsset", domain)
+        self.assertIn("ShotAssetUsage.Output", domain)
+        self.assertIn("TryGetVersion(httpRequest, null, out long version)", self.endpoints)
+        self.assertIn("project.concurrency_conflict", self.endpoints)
+
     def test_hierarchy_interface_connects_scene_and_shot_authoring(self):
         for element_id in (
             "create_scene_form", "scene_list", "scene_workspace", "edit_scene_form",
