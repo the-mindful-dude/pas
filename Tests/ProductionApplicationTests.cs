@@ -308,6 +308,10 @@ public class ProductionApplicationTests
 
         ProductionAsset output = await generation.RegisterOutputAssetAsync(project.Id, AssetMediaKind.Image,
             "generated/jobs/backend-task-42/output-0", "hero.png", "image/png", "", job.Id, 6, CancellationToken.None);
+        ProductionAsset inFlightRetry = await generation.RegisterOutputAssetAsync(project.Id, AssetMediaKind.Image,
+            "generated/jobs/backend-task-42/output-0", "hero.png", "image/png", "", job.Id, 7, CancellationToken.None);
+        Assert.That(inFlightRetry.Id, Is.EqualTo(output.Id));
+        Assert.That(repository.Versions[project.Id], Is.EqualTo(7));
         await generation.CompleteAsync(project.Id, job.Id, [output.Id], 7, CancellationToken.None);
 
         // A backend retry after a lost acknowledgement must return the same asset,
@@ -328,6 +332,8 @@ public class ProductionApplicationTests
         Assert.That(completed.Progress, Is.EqualTo(100));
         Assert.That(completed.DispatchReference, Is.EqualTo("backend-task-42"));
         Assert.That(completed.OutputAssetIds, Is.EquivalentTo(new[] { output.Id }));
+        Assert.That(persisted.Assets, Has.Count.EqualTo(1));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets, Has.Count.EqualTo(1));
         Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets.Any(link =>
             link.AssetId == output.Id && link.Usage == ShotAssetUsage.Output), Is.True);
         Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
