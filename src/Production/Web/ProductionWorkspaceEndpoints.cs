@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using Studio.Production.Application;
 using Studio.Production.Domain;
@@ -124,6 +125,9 @@ public static class ProductionWorkspaceEndpoints
     {
         if (request.ContentLength is > ProductionArchiveService.MaximumArchiveLength)
             return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        IHttpMaxRequestBodySizeFeature sizeFeature = request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (sizeFeature is { IsReadOnly: false })
+            sizeFeature.MaxRequestBodySize = ProductionArchiveService.MaximumArchiveLength;
         if (!string.IsNullOrWhiteSpace(request.ContentType)
             && !request.ContentType.StartsWith("application/zip", StringComparison.OrdinalIgnoreCase)
             && !request.ContentType.StartsWith("application/vnd.pas.production+zip", StringComparison.OrdinalIgnoreCase))
