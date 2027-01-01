@@ -181,7 +181,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Add browser-client restore coverage with optimistic version headers and refreshed project details.
 - [x] Define and implement safe restoration with persisted pre-archive project, scene and shot lifecycle snapshots; independently archived nested records remain archived, and legacy records without snapshots cannot be restored.
 - [x] Implement a dedicated `/Production` browser workspace with loading, empty, error and populated states.
-- [ ] Define deletion safeguards and confirmation; retain assets and generation history by default.
+- [x] Define deletion safeguards: expose no hard-delete endpoint or UI until asset/history reference checks, media retention policy and explicit destructive confirmation exist; archive retains project records and media references.
 - [x] Resolve every project-scoped query and command by stable project ID; no ambient project selection is used by the API.
 - [x] Implement browser project switching by stable project ID and fetch the selected aggregate on every switch.
 - [ ] Add end-to-end multi-project isolation tests against the HTTP API and durable repository.
