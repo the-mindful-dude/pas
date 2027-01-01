@@ -92,7 +92,7 @@ public class ProductionDomainTests
         project.ReportGenerationProgress(job.Id, 35, Now.AddMinutes(2));
         Assert.Throws<ProductionDomainException>(() => project.ReportGenerationProgress(job.Id, 20, Now.AddMinutes(3)));
 
-        ProductionAsset output = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Generated, "generated/output-1", Now);
+        ProductionAsset output = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Generated, "generated/output-1", Now, sourceGenerationJobId: job.Id);
         project.AddAsset(output, Now.AddMinutes(3));
         project.CompleteGenerationJob(job.Id, [output.Id], Now.AddMinutes(4));
 
