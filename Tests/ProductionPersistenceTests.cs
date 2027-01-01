@@ -166,6 +166,7 @@ public sealed class ProductionPersistenceTests
         ProjectId projectId;
         SceneId completedSceneId;
         ShotId approvedShotId;
+        ShotId postCompletionGeneratingShotId;
         SceneId activeSceneId;
         ShotId individuallyArchivedShotId;
         SceneId individuallyArchivedSceneId;
@@ -185,20 +186,24 @@ public sealed class ProductionPersistenceTests
             project.MarkShotGenerated(completedScene.Id, approvedShot.Id, Now.AddMinutes(6));
             project.ApproveShot(completedScene.Id, approvedShot.Id, Now.AddMinutes(7));
             project.MarkSceneComplete(completedScene.Id, Now.AddMinutes(8));
+            ProductionShot postCompletionGeneratingShot = project.AddShot(completedScene.Id, "Post-completion edit", Now.AddMinutes(9));
+            postCompletionGeneratingShotId = postCompletionGeneratingShot.Id;
+            project.MarkShotReady(completedScene.Id, postCompletionGeneratingShot.Id, Now.AddMinutes(10));
+            project.MarkShotGenerating(completedScene.Id, postCompletionGeneratingShot.Id, Now.AddMinutes(11));
 
-            ProductionScene activeScene = project.AddScene("Active scene", Now.AddMinutes(9));
+            ProductionScene activeScene = project.AddScene("Active scene", Now.AddMinutes(12));
             activeSceneId = activeScene.Id;
-            ProductionShot individuallyArchivedShot = project.AddShot(activeScene.Id, "Previously archived shot", Now.AddMinutes(10));
+            ProductionShot individuallyArchivedShot = project.AddShot(activeScene.Id, "Previously archived shot", Now.AddMinutes(13));
             individuallyArchivedShotId = individuallyArchivedShot.Id;
-            project.ArchiveShot(activeScene.Id, individuallyArchivedShot.Id, Now.AddMinutes(11));
+            project.ArchiveShot(activeScene.Id, individuallyArchivedShot.Id, Now.AddMinutes(14));
 
-            ProductionScene individuallyArchivedScene = project.AddScene("Previously archived scene", Now.AddMinutes(12));
+            ProductionScene individuallyArchivedScene = project.AddScene("Previously archived scene", Now.AddMinutes(15));
             individuallyArchivedSceneId = individuallyArchivedScene.Id;
-            ProductionShot nestedArchivedShot = project.AddShot(individuallyArchivedScene.Id, "Nested archived shot", Now.AddMinutes(13));
+            ProductionShot nestedArchivedShot = project.AddShot(individuallyArchivedScene.Id, "Nested archived shot", Now.AddMinutes(16));
             nestedArchivedShotId = nestedArchivedShot.Id;
-            project.ArchiveScene(individuallyArchivedScene.Id, Now.AddMinutes(14));
+            project.ArchiveScene(individuallyArchivedScene.Id, Now.AddMinutes(17));
 
-            project.Archive(Now.AddMinutes(15));
+            project.Archive(Now.AddMinutes(18));
             await repository.AddAsync(project, CancellationToken.None);
         }
 
@@ -220,6 +225,7 @@ public sealed class ProductionPersistenceTests
         Assert.That(restored.CanRestore, Is.False);
         Assert.That(restored.FindScene(completedSceneId).Status, Is.EqualTo(SceneStatus.Complete));
         Assert.That(restored.FindShot(completedSceneId, approvedShotId).Status, Is.EqualTo(ShotStatus.Approved));
+        Assert.That(restored.FindShot(completedSceneId, postCompletionGeneratingShotId).Status, Is.EqualTo(ShotStatus.Generating));
         Assert.That(restored.FindShot(activeSceneId, individuallyArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
         Assert.That(restored.FindScene(individuallyArchivedSceneId).Status, Is.EqualTo(SceneStatus.Archived));
         Assert.That(restored.FindShot(individuallyArchivedSceneId, nestedArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
