@@ -2,7 +2,11 @@
 
 The project workspace API is a separate application surface from the retained image/video generation page. It exposes project lifecycle and metadata without coupling the domain to ASP.NET or a generation backend.
 
-## Browser workspace\n\nThe `/Production` Razor page is a separate project-management surface. It provides project creation, filtering, selection, detail summaries, metadata editing and archive confirmation. The page retains the host installation and login guards and links back to the generation page. Its client is isolated in `src/wwwroot/js/production/workspace.js`; layout and responsive styles live in `src/wwwroot/css/production-workspace.css`. The client uses DOM text nodes rather than HTML string injection, surfaces validation and concurrency errors, refreshes the selected aggregate after a stale write, and sends the selected project version with every mutation. Archived projects are read-only in the UI.\n\n## Routes
+## Browser workspace
+
+The `/Production` Razor page is a separate project-management surface. It provides project creation, filtering, selection, detail summaries, metadata editing and archive confirmation. The page retains the host installation and login guards and links back to the generation page. Its client is isolated in `src/wwwroot/js/production/workspace.js`; layout and responsive styles live in `src/wwwroot/css/production-workspace.css`. The client uses DOM text nodes rather than HTML string injection, surfaces validation and concurrency errors, refreshes the selected aggregate after a stale write, and sends the selected project version with every mutation. Archived projects are read-only in the UI.
+
+## Routes
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -20,4 +24,4 @@ List and detail summaries include counts derived from the aggregate; no media bi
 
 Normal startup registers the LiteDB repository beneath the existing application data directory at `Production/production.db`. When the host is started with its existing no-persistence mode, the same application services and HTTP routes are registered against an in-memory repository. The in-memory adapter copies aggregates at every read/write boundary, preserves the same version semantics, and intentionally loses its contents when the process exits.
 
-The API is a local application boundary, not a multi-user authorization system. Project-scoped operations always resolve the supplied project ID through the repository; no project is implicitly selected or shared between requests. The browser workspace is available at `/Production` and is linked from the retained generation navigation. It supports project creation, filtering, selection, metadata editing and archival. Archived projects remain readable but are intentionally immutable. Restoration is not exposed yet: project archival currently cascades into scene/shot archival, and safe restoration must preserve pre-archive lifecycle states rather than resetting them.
+The API is a local application boundary, not a multi-user authorization system. Project-scoped operations always resolve the supplied project ID through the repository; no project is implicitly selected or shared between requests.
