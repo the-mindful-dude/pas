@@ -68,3 +68,18 @@ Completion requires at least one output asset already registered to the same pro
 Output registration is retry-safe: the source job ID plus opaque storage key identifies one output. A repeated callback with matching metadata returns the existing asset ID, including after the job has completed, without writing another aggregate version. Reusing that identity with different media metadata returns `generation.output.idempotency_conflict`. Completion callbacks are also idempotent when the already-succeeded job has the same output set; duplicate IDs in a callback are normalized before comparison. This prevents timeout/retry delivery from creating duplicate asset records or shot links.
 
 The deterministic application tests cover queue, dispatch reference, start, monotonic progress, output registration, repeated output callbacks, conflicting retries, duplicate completion, optimistic versions and shot output attachment without starting inference or downloading model weights.
+
+
+## Project media import and retrieval
+
+The workspace exposes project-scoped media upload and content routes:
+
+- `POST /api/production/projects/{projectId}/media` accepts multipart form data with a required `file`, the current project version in `If-Match`, and optional `sceneId`, `shotId` and `usage` fields. A shot association requires both IDs. Imported assets default to `Reference` usage.
+- `GET /api/production/projects/{projectId}/assets/{assetId}/content` streams the stored bytes only after resolving the asset through the supplied project aggregate. Range requests are supported for video playback and seeking.
+- The response records the stable asset ID, detected media kind/type, sanitized filename, SHA-256 digest, opaque storage key and new aggregate version. Client-supplied MIME types and extensions are not trusted.
+
+The local file adapter stores media beneath `Program.DataDir/Production/Media`. It currently accepts PNG, JPEG, GIF, WebP, MP4, WebM, WAV and MP3 by inspecting their file signatures, with a 256 MiB per-file limit. Each upload is streamed to a same-directory temporary file while hashing; it is renamed to a random collision-resistant key only after validation and flush. User filenames never become path components. Storage keys are restricted to the generated `media/{guid}.{extension}` format, and content access resolves metadata within the requested project before opening a file.
+
+The application service writes media bytes before the aggregate metadata. If the expected-version save or shot association fails, it compensates by deleting the newly written file, preventing normal failed imports from leaving orphaned media. In `NoPersist` mode the host uses a process-local media store alongside its in-memory project repository. The media adapter contract remains separate from the domain and can later support additional storage backends without changing project or shot contracts.
+
+This initial ingestion path deliberately does not perform transcoding, thumbnail generation, codec-level decoding or content scanning. Signature checks establish the supported container family, not that every uploaded file is fully decodable. Missing files are surfaced as not found; no hard-delete or automatic deduplication endpoint is exposed.
