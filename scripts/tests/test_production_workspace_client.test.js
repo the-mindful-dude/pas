@@ -89,7 +89,7 @@ function createHarness(initialProjects = []) {
         const project = projects.get(id);
         if (!project) return jsonResponse({ code: "project.not_found" }, 404);
         if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []) });
-        if (method === "PUT") {
+        if (method === "PUT" && parts.length === 1) {
             if (rejectNextUpdate) {
                 rejectNextUpdate = false;
                 project.version++;
