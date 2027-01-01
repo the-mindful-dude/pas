@@ -247,6 +247,7 @@
         byId("scene_count").textContent = String(details.scenes.length).padStart(2, "0");
         const projectArchived = details.project.status.toLowerCase() === "archived";
         byId("create_scene_form").hidden = projectArchived;
+        if (projectArchived) byId("edit_scene_form").hidden = true;
         byId("scene_placeholder").hidden = false;
         byId("scene_workspace").hidden = true;
         if (!details.scenes.length) {
@@ -270,6 +271,7 @@
             button.addEventListener("click", () => {
                 state.selectedSceneId = scene.id;
                 state.selectedShotId = null;
+                byId("edit_scene_form").hidden = true;
                 renderProductionOutline(state.selected);
             });
             const actions = element("div", "production-scene-actions");
