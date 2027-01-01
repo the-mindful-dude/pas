@@ -152,6 +152,29 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn(".production-history-open-shot:hover", self.styles)
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
 
+    def test_project_asset_library_lists_previews_filters_and_imports_media(self):
+        for element_id in ("asset_library_heading", "asset_library_count", "asset_filter", "asset_upload_input", "asset_library_list"):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', self.page)
+        for contract in (
+            "ProjectAssetSummary[] Assets",
+            "record.Project.Assets.OrderByDescending(asset => asset.CreatedUtc)",
+            "asset.ContentUrl",
+            "renderAssetLibrary(details.assets, archived)",
+            "async function uploadProjectAsset(file)",
+            'form.append("file", file, file.name)',
+            '"If-Match": String(project.version)',
+            'video.controls = true',
+            'image.loading = "lazy"',
+            'byId("asset_filter").addEventListener("input"',
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, self.endpoints + self.script)
+        self.assertIn('POST | /api/production/projects/{projectId}/media', self.page + self.endpoints)
+        self.assertIn(".production-asset-card:hover", self.styles)
+        self.assertIn(".production-asset-grid", self.styles)
+        self.assertIn("@media (max-width: 680px)", self.styles)
+
     def test_hierarchy_interface_connects_scene_and_shot_authoring(self):
         for element_id in (
             "create_scene_form", "scene_list", "scene_workspace", "edit_scene_form",
