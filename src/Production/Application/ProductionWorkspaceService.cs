@@ -12,6 +12,72 @@ public sealed class ProductionWorkspaceService(IProductionProjectRepository proj
     private readonly IProductionProjectRepository _projects = projects ?? throw new ArgumentNullException(nameof(projects));
     private readonly TimeProvider _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 
+
+    public async Task<ProductionScene> AddSceneAsync(ProjectId projectId, string name, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        ProductionScene scene = project.AddScene(name, _timeProvider.GetUtcNow());
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+        return scene;
+    }
+
+    public async Task UpdateSceneAsync(ProjectId projectId, SceneId sceneId, string? name, string? description, long expectedVersion, CancellationToken cancellationToken)
+    {
+        if (name is null && description is null)
+            throw new ProductionDomainException("scene.update.empty", "Supply a scene name or description.");
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        if (name is not null) project.RenameScene(sceneId, name, now);
+        if (description is not null) project.UpdateSceneDescription(sceneId, description, now);
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
+    public async Task MoveSceneAsync(ProjectId projectId, SceneId sceneId, int order, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        project.MoveScene(sceneId, order, _timeProvider.GetUtcNow());
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
+    public async Task ArchiveSceneAsync(ProjectId projectId, SceneId sceneId, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        project.ArchiveScene(sceneId, _timeProvider.GetUtcNow());
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
+    public async Task UpdateShotAsync(ProjectId projectId, SceneId sceneId, ShotId shotId, string? name, string? brief,
+        string? prompt, string? negativePrompt, int? durationMilliseconds, long expectedVersion, CancellationToken cancellationToken)
+    {
+        if (name is null && brief is null && prompt is null && negativePrompt is null && durationMilliseconds is null)
+            throw new ProductionDomainException("shot.update.empty", "Supply at least one shot field to update.");
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        if (name is not null) project.RenameShot(sceneId, shotId, name, now);
+        if (brief is not null) project.UpdateShotBrief(sceneId, shotId, brief, now);
+        if (prompt is not null || negativePrompt is not null)
+        {
+            ProductionShot shot = project.FindShot(sceneId, shotId);
+            project.UpdateShotPrompts(sceneId, shotId, prompt ?? shot.Prompt, negativePrompt ?? shot.NegativePrompt, now);
+        }
+        if (durationMilliseconds.HasValue) project.SetShotDuration(sceneId, shotId, durationMilliseconds, now);
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
+    public async Task MoveShotAsync(ProjectId projectId, SceneId sceneId, ShotId shotId, int order, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        project.MoveShot(sceneId, shotId, order, _timeProvider.GetUtcNow());
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
+    public async Task ArchiveShotAsync(ProjectId projectId, SceneId sceneId, ShotId shotId, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        project.ArchiveShot(sceneId, shotId, _timeProvider.GetUtcNow());
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
     public async Task<ProductionShot> AddShotAsync(ProjectId projectId, SceneId sceneId, string name, long expectedVersion, CancellationToken cancellationToken)
     {
         ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
