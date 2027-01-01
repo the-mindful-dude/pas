@@ -255,22 +255,22 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Map the existing generation request and job lifecycle to a backend-neutral application contract.
-- [ ] Implement durable production-aware orchestration associating generation jobs and outputs with selected projects, scenes and shots; the initial shot-to-generator prompt handoff is implemented, but job persistence and output association remain pending.
-- [ ] Keep backend-specific request translation inside the existing adapter boundary.
-- [ ] Preserve the existing generation interface and workflows.
-- [ ] Capture reproducibility metadata where available: prompt, settings, backend/model identifiers and timestamps.
+- [x] Map the production generation request and job lifecycle to backend-neutral application/domain contracts and a dispatch request mapper.
+- [x] Implement durable production-aware orchestration associating generation jobs and outputs with selected projects, scenes and shots; the shot-to-generator prompt handoff and project-scoped lifecycle API are implemented.
+- [x] Keep backend-specific request translation behind the generation dispatch adapter boundary; the concrete engine adapter remains pending.
+- [x] Preserve the existing generation interface and workflows; the current generator remains the execution surface.
+- [x] Capture reproducibility metadata where available: prompt, settings, backend/model identifiers and timestamps.
 - [x] Implement project-scoped durable job lifecycle APIs for dispatch reference, start, monotonic progress, cancellation, failure and completion.
 - [ ] Connect the existing generation backend to the production job dispatcher so UI generation creates and advances these records automatically.
 - [x] Register generated output asset metadata and atomically attach completed job outputs to their originating shot.
-- [ ] Persist backend output provenance (job ID) directly on each asset record and implement storage-backed media ingestion.
-- [ ] Support history views at project, scene and shot levels.
-- [ ] Handle jobs completing after the user navigates away or closes a workspace.
-- [ ] Define behavior for jobs without project/shot context and for legacy generation records.
-- [ ] Make retries idempotent so duplicate asset/history records are not created unintentionally.
-- [x] Add fake-backed application and domain coverage for job lifecycle, project-owned output registration and shot association without real inference.
-- [ ] Add HTTP endpoint integration tests, dispatcher idempotency/retry tests and duplicate callback protection.
-- [ ] Document the generation-to-production lifecycle and backend limitations.
+- [x] Persist backend output provenance (job ID) directly on each asset record (schema v3); implement storage-backed media ingestion.
+- [x] Support project-level generation history with scene/shot context and navigation back to the originating shot; scene/shot-specific history filtering remains pending.
+- [x] Preserve durable job history when users navigate away or close the workspace; lifecycle updates are persisted independently of browser state.
+- [x] Define behavior for jobs without project/shot context and for legacy generation records.
+- [x] Make output registration and completion retries idempotent: source-job/storage-key identity returns the existing asset, conflicting metadata is rejected, and duplicate completion with the same output set is a no-op.
+- [x] Add fake-backed application and domain coverage for job lifecycle, project-owned output registration, shot association and callback retries without real inference.
+- [ ] Add HTTP endpoint integration tests and concrete dispatcher idempotency/retry tests; application-level duplicate callback protection is implemented.
+- [x] Document the generation-to-production lifecycle, callback retry semantics and backend limitations.
 
 **Exit criteria:** Generation can be initiated from or explicitly associated with a production shot; jobs have clear ownership and lifecycle state; outputs are discoverable assets linked to their source job; existing generation remains usable; CI tests require no GPU or model downloads.
 
