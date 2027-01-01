@@ -31,7 +31,7 @@ public sealed class ProductionGenerationService(IProductionProjectRepository pro
         ProductionAsset asset = new(
             AssetId.New(), projectId, mediaKind, AssetOrigin.Generated, storageKey,
             now, fileName, mediaType, sha256, sourceJobId);
-        project.AddAsset(asset, _timeProvider.GetUtcNow());
+        project.AddAsset(asset, now);
         await _projects.SaveAsync(project, expectedVersion, cancellationToken);
         return asset;
     }
