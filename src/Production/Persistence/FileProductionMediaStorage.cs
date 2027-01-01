@@ -29,12 +29,14 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
         Directory.CreateDirectory(_root);
     }
 
-    public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken)
+    public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken, Guid? stableId = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ProductionMediaStorageException("media.stream.unreadable", "The supplied media stream cannot be read.");
         string safeName = SanitizeFileName(originalFileName);
-        string id = Guid.NewGuid().ToString("N");
+        if (stableId.HasValue && stableId.Value == Guid.Empty)
+            throw new ProductionMediaStorageException("media.storage_key.invalid", "A stable media ID cannot be empty.");
+        string id = (stableId ?? Guid.NewGuid()).ToString("N");
         string temporaryPath = Path.Combine(_root, "." + id + ".tmp");
         string storageKey = null;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
@@ -69,9 +71,40 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
                 storageKey = "media/" + id + extension;
                 string finalPath = ResolvePath(storageKey);
                 output.Close();
-                File.Move(temporaryPath, finalPath, overwrite: false);
                 string digest = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
                 string normalizedName = Path.GetFileNameWithoutExtension(safeName) + extension;
+
+                if (stableId.HasValue)
+                {
+                    foreach (string existingPath in Directory.EnumerateFiles(_root, id + ".*"))
+                    {
+                        if (!string.Equals(Path.GetExtension(existingPath), extension, StringComparison.Ordinal))
+                            throw new ProductionMediaStorageException("media.storage.idempotency_conflict",
+                                "The stable media identity was already stored with a different detected media format.");
+                    }
+                }
+
+                if (File.Exists(finalPath))
+                {
+                    if (!stableId.HasValue || !ExistingFileMatches(finalPath, length, digest))
+                        throw new ProductionMediaStorageException("media.storage.idempotency_conflict",
+                            "The stable media identity was already stored with different media bytes.");
+                    File.Delete(temporaryPath);
+                    return new StoredProductionMedia(storageKey, normalizedName, mediaType, digest, length, AlreadyExisted: true);
+                }
+
+                try
+                {
+                    File.Move(temporaryPath, finalPath, overwrite: false);
+                }
+                catch (IOException) when (stableId.HasValue && File.Exists(finalPath))
+                {
+                    if (!ExistingFileMatches(finalPath, length, digest))
+                        throw new ProductionMediaStorageException("media.storage.idempotency_conflict",
+                            "The stable media identity was concurrently stored with different media bytes.");
+                    File.Delete(temporaryPath);
+                    return new StoredProductionMedia(storageKey, normalizedName, mediaType, digest, length, AlreadyExisted: true);
+                }
                 return new StoredProductionMedia(storageKey, normalizedName, mediaType, digest, length);
             }
         }
@@ -102,6 +135,14 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
         string path = ResolvePath(storageKey);
         if (File.Exists(path)) File.Delete(path);
         return Task.CompletedTask;
+    }
+
+    private static bool ExistingFileMatches(string path, long expectedLength, string expectedSha256)
+    {
+        using FileStream existing = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+        if (existing.Length != expectedLength) return false;
+        string existingHash = Convert.ToHexString(SHA256.HashData(existing)).ToLowerInvariant();
+        return string.Equals(existingHash, expectedSha256, StringComparison.Ordinal);
     }
 
     private string ResolvePath(string storageKey)
