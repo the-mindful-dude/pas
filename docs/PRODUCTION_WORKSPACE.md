@@ -46,3 +46,8 @@ The API is a local application boundary, not a multi-user authorization system. 
 - **Concurrency:** every mutation uses the aggregate's current version. A stale write returns 409 and the client reloads the selected project before another edit.
 
 The current workspace deliberately does not pretend to be a full timeline or media editor. Asset browsing, generation controls, output review and activity history will be integrated into this same project context in later phases, not implemented as unrelated top-level tools.
+
+
+## Shot-to-generation handoff
+
+The shot editor exposes **Use in Generate** for an editable project/scene/shot. The action stores a short-lived, same-origin handoff object in session storage and opens the existing /Text2Image generator. It pre-fills the existing positive and negative prompt controls, triggers their normal input events, and adds a contextual banner with project/scene/shot identity and a return link. It does not submit a generation automatically: the user reviews model, dimensions, seed, batch and other generator settings and explicitly starts generation. The handoff payload is removed from session storage when consumed; prompts are not placed in the URL. Returning to the production workspace restores the selected project, scene and shot using stable IDs. The generator remains independent of the production domain and can still be used normally without a handoff.
