@@ -69,7 +69,16 @@ public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
             }
         }
         if (!_files.TryAdd(key, bytes))
-            throw new ProductionMediaStorageException("media.storage.collision", "A media storage key collision occurred.");
+        {
+            if (stableId.HasValue && _files.TryGetValue(key, out byte[] concurrentBytes)
+                && concurrentBytes.AsSpan().SequenceEqual(bytes))
+            {
+                string retryName = Path.GetFileNameWithoutExtension(FileProductionMediaStorage.SanitizeFileName(originalFileName)) + extension;
+                return new StoredProductionMedia(key, retryName, mediaType,
+                    Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.LongLength, AlreadyExisted: true);
+            }
+            throw new ProductionMediaStorageException("media.storage.idempotency_conflict", "A stable media storage key was concurrently written with different bytes.");
+        }
         string safeName = FileProductionMediaStorage.SanitizeFileName(originalFileName);
         string normalizedName = Path.GetFileNameWithoutExtension(safeName) + extension;
         return new StoredProductionMedia(key, normalizedName, mediaType,
