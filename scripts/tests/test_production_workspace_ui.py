@@ -141,6 +141,17 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("TryGetVersion(httpRequest, null, out long version)", self.endpoints)
         self.assertIn("project.concurrency_conflict", self.endpoints)
 
+    def test_generation_history_is_project_scoped_and_links_back_to_originating_shots(self):
+        for element_id in ("generation_history_heading", "generation_history_count", "generation_history_list"):
+            self.assertIn(f'id="{element_id}"', self.page)
+        self.assertIn("renderGenerationHistory(details.generationJobs)", self.script)
+        self.assertIn('state.selectedShotId = job.shotId', self.script)
+        self.assertIn("GenerationJobSummary[] GenerationJobs", self.endpoints)
+        self.assertIn("OrderByDescending(job => job.CreatedUtc)", self.endpoints)
+        self.assertIn(".production-generation-job:hover", self.styles)
+        self.assertIn(".production-history-open-shot:hover", self.styles)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
+
     def test_hierarchy_interface_connects_scene_and_shot_authoring(self):
         for element_id in (
             "create_scene_form", "scene_list", "scene_workspace", "edit_scene_form",
