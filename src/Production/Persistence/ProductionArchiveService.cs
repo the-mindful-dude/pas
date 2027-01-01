@@ -47,6 +47,20 @@ public sealed class ProductionArchiveService(
         foreach (ProductionAssetDocument asset in document.Assets)
             asset.StorageKey = "media/" + asset.Id + ".bin";
 
+        using ZipArchive archive = new(destination, ZipArchiveMode.Create, leaveOpen: true);
+        long totalMediaLength = 0;
+        foreach (ProductionAsset asset in record.Project.Assets)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ZipArchiveEntry mediaEntry = archive.CreateEntry("media/" + asset.Id + ".bin", CompressionLevel.NoCompression);
+            await using Stream source = await _mediaStorage.OpenReadAsync(asset.StorageKey, cancellationToken);
+            await using Stream target = mediaEntry.Open();
+            ProductionAssetDocument archiveAsset = document.Assets.First(item => item.Id == asset.Id.ToString());
+            totalMediaLength = checked(totalMediaLength + await CopyAndVerifyMediaAsync(source, target, asset, archiveAsset, cancellationToken));
+            if (totalMediaLength > MaximumArchiveLength - MaximumManifestLength)
+                throw new ProductionArchiveException("archive.size.invalid", "The production media exceeds the supported total archive size.");
+        }
+
         ProjectArchiveManifest manifest = new()
         {
             FormatVersion = CurrentFormatVersion,
@@ -57,25 +71,10 @@ public sealed class ProductionArchiveService(
         await JsonSerializer.SerializeAsync(manifestBuffer, manifest, JsonOptions, cancellationToken);
         if (manifestBuffer.Length > MaximumManifestLength)
             throw new ProductionArchiveException("archive.manifest.too_large", "The project metadata exceeds the supported portable manifest size.");
-
-        using ZipArchive archive = new(destination, ZipArchiveMode.Create, leaveOpen: true);
         ZipArchiveEntry manifestEntry = archive.CreateEntry(ManifestEntryName, CompressionLevel.Fastest);
         manifestBuffer.Position = 0;
         await using (Stream manifestStream = manifestEntry.Open())
             await manifestBuffer.CopyToAsync(manifestStream, 81920, cancellationToken);
-
-        long totalMediaLength = 0;
-        foreach (ProductionAsset asset in record.Project.Assets)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            ZipArchiveEntry mediaEntry = archive.CreateEntry("media/" + asset.Id + ".bin", CompressionLevel.NoCompression);
-            await using Stream source = await _mediaStorage.OpenReadAsync(asset.StorageKey, cancellationToken);
-            await using Stream target = mediaEntry.Open();
-            ProductionAssetDocument archiveAsset = document.Assets.First(item => item.Id == asset.Id.ToString());
-            totalMediaLength = checked(totalMediaLength + await CopyAndVerifyMediaAsync(source, target, asset, archiveAsset, cancellationToken));
-            if (totalMediaLength > MaximumArchiveLength)
-                throw new ProductionArchiveException("archive.size.invalid", "The production media exceeds the supported total archive size.");
-        }
     }
 
     public async Task<ProductionProjectRecord> ImportAsync(Stream source, CancellationToken cancellationToken)
@@ -228,13 +227,15 @@ public sealed class ProductionArchiveService(
         }
         if (length == 0)
             throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media is empty for '{asset.FileName}'.");
-        (string detectedMediaType, _) = FileProductionMediaStorage.DetectMedia(prefix, prefixLength);
+        (string detectedMediaType, string detectedExtension) = FileProductionMediaStorage.DetectMedia(prefix, prefixLength);
         string digest = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
         if ((!string.IsNullOrWhiteSpace(asset.Sha256) && !string.Equals(digest, asset.Sha256, StringComparison.OrdinalIgnoreCase))
             || (!string.IsNullOrWhiteSpace(asset.MediaType) && !string.Equals(detectedMediaType, asset.MediaType, StringComparison.OrdinalIgnoreCase)))
             throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media integrity validation failed for '{asset.FileName}'.");
         archiveAsset.Sha256 = digest;
         archiveAsset.MediaType = detectedMediaType;
+        if (string.IsNullOrWhiteSpace(archiveAsset.FileName))
+            archiveAsset.FileName = "upload" + detectedExtension;
         return length;
     }
 
