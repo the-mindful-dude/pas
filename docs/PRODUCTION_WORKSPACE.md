@@ -19,7 +19,7 @@ The `/Production` Razor page is a separate project-management surface. It provid
 
 Project IDs are stable GUIDs. Every mutation requires a positive version. The metadata `PUT` accepts the JSON `version` field or the `If-Match` header; the bodyless archive command requires `If-Match`. Successful responses return the incremented version. A stale write returns HTTP 409 with `project.concurrency_conflict`; malformed IDs and missing version tokens are rejected before mutation. Domain validation errors are returned as structured validation responses. A project that cannot be archived because generation is queued or running returns a conflict.
 
-List and detail summaries include counts derived from the aggregate; no media binary is returned. Scene summaries retain their explicit order. Project metadata updates apply name and description together in one aggregate save.
+List and detail summaries include counts derived from the aggregate; no media binary is returned. Scene summaries retain their explicit order. Project metadata updates apply name and description together in one aggregate save. No hard-delete route or delete button is exposed: project deletion is intentionally deferred until asset/history reference checks, media retention policy and explicit destructive confirmation are implemented. Archive is the supported reversible lifecycle operation; project records and media references are retained.
 
 ## Persistence modes
 
