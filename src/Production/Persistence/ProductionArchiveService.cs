@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Studio.Production.Application;
+using Studio.Production.Domain;
+
+namespace Studio.Production.Persistence;
+
+/// <summary>
+/// Portable, versioned production archive. The manifest contains the complete aggregate;
+/// media binaries are separate ZIP entries and are revalidated by the media storage adapter on import.
+/// </summary>
+public sealed class ProductionArchiveService(
+    IProductionProjectRepository projects,
+    IProductionMediaStorage mediaStorage)
+{
+    public const int CurrentFormatVersion = 1;
+    public const long MaximumArchiveLength = 2L * 1024 * 1024 * 1024;
+    private const long MaximumManifestLength = 16L * 1024 * 1024;
+    private const string ManifestEntryName = "manifest.json";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = false
+    };
+
+    private readonly IProductionProjectRepository _projects = projects ?? throw new ArgumentNullException(nameof(projects));
+    private readonly IProductionMediaStorage _mediaStorage = mediaStorage ?? throw new ArgumentNullException(nameof(mediaStorage));
+
+    public async Task ExportAsync(ProjectId projectId, Stream destination, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (!destination.CanWrite) throw new ArgumentException("The archive destination must be writable.", nameof(destination));
+        ProductionProjectRecord record = await _projects.GetVersionedAsync(projectId, cancellationToken)
+            ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
+        if (record.Project.Assets.Count > 10_000)
+            throw new ProductionArchiveException("archive.asset_count.invalid", "The project contains too many assets for one portable archive.");
+
+        ProductionProjectDocument document = ProductionProjectDocumentMapper.FromDomain(record.Project, record.Version);
+        foreach (ProductionAssetDocument asset in document.Assets)
+            asset.StorageKey = "media/" + asset.Id + ".bin";
+
+        ProjectArchiveManifest manifest = new()
+        {
+            FormatVersion = CurrentFormatVersion,
+            ExportedUtc = DateTimeOffset.UtcNow,
+            Project = document
+        };
+
+        using ZipArchive archive = new(destination, ZipArchiveMode.Create, leaveOpen: true);
+        ZipArchiveEntry manifestEntry = archive.CreateEntry(ManifestEntryName, CompressionLevel.Fastest);
+        await using (Stream manifestStream = manifestEntry.Open())
+            await JsonSerializer.SerializeAsync(manifestStream, manifest, JsonOptions, cancellationToken);
+
+        foreach (ProductionAsset asset in record.Project.Assets)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ZipArchiveEntry mediaEntry = archive.CreateEntry("media/" + asset.Id + ".bin", CompressionLevel.NoCompression);
+            await using Stream source = await _mediaStorage.OpenReadAsync(asset.StorageKey, cancellationToken);
+            await using Stream target = mediaEntry.Open();
+            await source.CopyToAsync(target, 81920, cancellationToken);
+        }
+    }
+
+    public async Task<ProductionProjectRecord> ImportAsync(Stream source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (!source.CanRead || !source.CanSeek)
+            throw new ArgumentException("The archive source must be readable and seekable.", nameof(source));
+
+        Dictionary<string, ZipArchiveEntry> entries = new(StringComparer.Ordinal);
+        List<string> newlyStoredKeys = [];
+        try
+        {
+            using ZipArchive archive = new(source, ZipArchiveMode.Read, leaveOpen: true);
+            if (archive.Entries.Count is < 1 or > 10_001)
+                throw new ProductionArchiveException("archive.entries.invalid", "The production archive contains an invalid number of entries.");
+            foreach (ZipArchiveEntry entry in archive.Entries)
+            {
+                if (string.IsNullOrWhiteSpace(entry.Name) || entry.FullName.StartsWith("/", StringComparison.Ordinal)
+                    || entry.FullName.Contains('\\') || entry.FullName.Split('/').Any(segment => segment is "." or ".."))
+                    throw new ProductionArchiveException("archive.entry_path.invalid", "The production archive contains an unsafe entry path.");
+                if (!entries.TryAdd(entry.FullName, entry))
+                    throw new ProductionArchiveException("archive.entry_duplicate", "The production archive contains duplicate entry names.");
+            }
+
+            if (!entries.TryGetValue(ManifestEntryName, out ZipArchiveEntry manifestEntry)
+                || manifestEntry.Length <= 0 || manifestEntry.Length > MaximumManifestLength)
+                throw new ProductionArchiveException("archive.manifest.invalid", "The production archive manifest is missing or exceeds the supported size.");
+
+            ProjectArchiveManifest manifest;
+            await using (Stream manifestStream = manifestEntry.Open())
+                manifest = await JsonSerializer.DeserializeAsync<ProjectArchiveManifest>(manifestStream, JsonOptions, cancellationToken)
+                    ?? throw new ProductionArchiveException("archive.manifest.invalid", "The production archive manifest is empty or invalid.");
+
+            if (manifest.FormatVersion != CurrentFormatVersion)
+                throw new ProductionArchiveException("archive.version.unsupported", $"Production archive version {manifest.FormatVersion} is not supported.");
+            ProductionProjectDocument document = manifest.Project
+                ?? throw new ProductionArchiveException("archive.project.missing", "The production archive does not contain a project aggregate.");
+            if (!Guid.TryParse(document.Id, out _))
+                throw new ProductionArchiveException("archive.project.identity.invalid", "The production archive contains an invalid project ID.");
+            document.Assets ??= [];
+            if (document.Assets.Count > 10_000 || entries.Count != document.Assets.Count + 1)
+                throw new ProductionArchiveException("archive.asset_manifest.invalid", "The archive entries do not match the asset manifest.");
+
+            if (await _projects.GetAsync(new ProjectId(Guid.Parse(document.Id)), cancellationToken) is not null)
+                throw new ProductionApplicationException("project.duplicate", "A project with this ID already exists. Import was cancelled without replacing it.");
+
+            long totalMediaLength = 0;
+            HashSet<string> expectedEntries = new(StringComparer.Ordinal) { ManifestEntryName };
+            foreach (ProductionAssetDocument asset in document.Assets)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!Guid.TryParse(asset.Id, out _) || string.IsNullOrWhiteSpace(asset.Sha256) || asset.Sha256.Length != 64)
+                    throw new ProductionArchiveException("archive.asset_metadata.invalid", "An asset in the archive has invalid identity or integrity metadata.");
+                string entryName = "media/" + asset.Id + ".bin";
+                if (!expectedEntries.Add(entryName) || !entries.TryGetValue(entryName, out ZipArchiveEntry mediaEntry))
+                    throw new ProductionArchiveException("archive.asset_missing", "A media file referenced by the manifest is missing.");
+                if (mediaEntry.Length <= 0 || mediaEntry.Length > IProductionMediaStorage.MaximumFileLength)
+                    throw new ProductionArchiveException("archive.asset_size.invalid", "An archived media file is empty or exceeds the per-file size limit.");
+                totalMediaLength = checked(totalMediaLength + mediaEntry.Length);
+                if (totalMediaLength > MaximumArchiveLength)
+                    throw new ProductionArchiveException("archive.size.invalid", "The uncompressed production archive exceeds the supported total size.");
+
+                StoredProductionMedia stored;
+                await using (Stream mediaStream = mediaEntry.Open())
+                    stored = await _mediaStorage.StoreAsync(mediaStream, asset.FileName, cancellationToken);
+                newlyStoredKeys.Add(stored.StorageKey);
+                if (stored.Length != mediaEntry.Length
+                    || !string.Equals(stored.Sha256, asset.Sha256, StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrWhiteSpace(asset.MediaType) && !string.Equals(stored.MediaType, asset.MediaType, StringComparison.OrdinalIgnoreCase)))
+                    throw new ProductionArchiveException("archive.asset_integrity_failed", $"Media integrity validation failed for '{asset.FileName}'.");
+                asset.StorageKey = stored.StorageKey;
+                asset.FileName = stored.FileName;
+                asset.MediaType = stored.MediaType;
+                asset.Sha256 = stored.Sha256;
+            }
+
+            if (expectedEntries.Count != entries.Count)
+                throw new ProductionArchiveException("archive.unexpected_entry", "The production archive contains files not declared by its manifest.");
+
+            ProductionProject project;
+            try
+            {
+                project = ProductionProjectDocumentMapper.ToDomain(document);
+            }
+            catch (Exception exception) when (exception is ProductionDomainException or FormatException or ArgumentException or InvalidOperationException)
+            {
+                throw new ProductionArchiveException("archive.project.invalid", "The production archive contains a project aggregate that violates production data invariants.", exception);
+            }
+
+            await _projects.AddAsync(project, cancellationToken);
+            newlyStoredKeys.Clear();
+            return await _projects.GetVersionedAsync(project.Id, cancellationToken);
+        }
+        catch
+        {
+            foreach (string storageKey in newlyStoredKeys)
+            {
+                try { await _mediaStorage.DeleteAsync(storageKey, CancellationToken.None); }
+                catch { /* Preserve the original import failure; orphan cleanup is reported by storage diagnostics. */ }
+            }
+            throw;
+        }
+    }
+}
+
+public sealed class ProjectArchiveManifest
+{
+    public int FormatVersion { get; set; }
+    public DateTimeOffset ExportedUtc { get; set; }
+    public ProductionProjectDocument Project { get; set; }
+}
+
+public sealed class ProductionArchiveException(string code, string message, Exception innerException = null)
+    : Exception(message, innerException)
+{
+    public string Code { get; } = string.IsNullOrWhiteSpace(code)
+        ? throw new ArgumentException("An archive error code is required.", nameof(code))
+        : code;
+}
