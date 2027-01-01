@@ -390,7 +390,19 @@ public sealed class ProductionProject
         List<AssetId> outputs = outputAssetIds?.Distinct().ToList() ?? [];
         if (outputs.Any(id => !_assets.Any(asset => asset.Id == id)))
             throw new ProductionDomainException("project.generation.output_not_owned", "Generation outputs must be registered in the same project asset library.");
+        ProductionShot associatedShot = job.ShotId.HasValue
+            ? FindShot(job.SceneId.Value, job.ShotId.Value)
+            : null;
+        if (associatedShot is not null && outputs.Any(id =>
+            associatedShot.Assets.Any(link => link.AssetId == id && link.Usage == ShotAssetUsage.Output)))
+            throw new ProductionDomainException("project.generation.output.duplicate", "A generation output is already attached to the associated shot.");
+
         job.Complete(outputs, now);
+        if (associatedShot is not null)
+        {
+            foreach (AssetId outputId in outputs)
+                associatedShot.AttachAsset(_assets.First(asset => asset.Id == outputId), ShotAssetUsage.Output);
+        }
         UpdatedUtc = now;
     }
 
