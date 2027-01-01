@@ -31,7 +31,10 @@
             let detail = {};
             try { detail = await response.json(); } catch { /* Non-JSON error body. */ }
             const validation = detail.errors ? Object.values(detail.errors).flat().join(" ") : "";
-            throw new Error(validation || detail.message || detail.code || `Request failed (${response.status}).`);
+            const error = new Error(validation || detail.message || detail.code || `Request failed (${response.status}).`);
+            error.code = detail.code;
+            error.status = response.status;
+            throw error;
         }
         if (response.status === 204) return null;
         return response.json();
@@ -190,7 +193,7 @@
             setStatus("Project details saved.", "success");
         } catch (error) {
             setStatus(error.message, "error");
-            if (error.message.includes("concurrency_conflict") || error.message.includes("changed after")) {
+            if (error.code === "project.concurrency_conflict" || error.message.includes("changed after")) {
                 try { await loadProjects(project.id); } catch { /* Keep the original conflict visible. */ }
             }
         } finally { setBusy(false); }
