@@ -28,7 +28,7 @@ PAS is in its foundation and initial production-workspace implementation phase.
 | Generation integration | Existing backend and extension architecture, including ComfyUI |
 | Desktop | Optional Avalonia native shell that embeds the web UI |
 | Automated checks | Existing GitHub Actions build/check and NUnit workflows |
-| PAS production workflows | Project domain, LiteDB persistence, versioned APIs, project lifecycle management and a connected Project → Scene → Shot browser workspace (create, edit, reorder and archive) implemented; asset ingestion and production-aware generation integration remain planned. .NET/HTTP integration validation is pending |
+| PAS production workflows | Project domain, LiteDB persistence, versioned APIs, scene/shot workspace, managed asset ingestion and project asset library implemented; versioned .pasprod export/import preserves the complete project aggregate and registered media. Automatic ComfyUI job dispatch integration and .NET/HTTP runtime validation remain pending |
 | Local installation | Deferred until the project owner is ready to download runtime dependencies |
 
 The repository does not include model weights. Running the AI generation stack may require substantial downloads for Python packages, PyTorch, backend code, and models. Those downloads are separate from source-code development and GitHub Actions validation.
@@ -43,7 +43,7 @@ PAS currently uses a **modular monolithic architecture**, not microservices:
 4. **Execution:** External or managed backends such as ComfyUI perform model execution using Python and their own dependencies.
 5. **Desktop shell:** The optional Avalonia application embeds the web interface in a native window. It is a client shell, not a separate generation engine.
 
-See [scripts/README.md](scripts/README.md) for the script catalogue and usage instructions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure and module boundaries, and [docs/PRODUCTION_DOMAIN.md](docs/PRODUCTION_DOMAIN.md) for the initial project/scene/shot/asset/generation domain contracts. See [docs/THEMING.md](docs/THEMING.md) for the theme registration and semantic token contract. See [Installation Footprint](docs/INSTALLATION_FOOTPRINT.md) for the distinction between the PAS server, optional ComfyUI execution stack, model storage, and potential dependency reductions.
+See [scripts/README.md](scripts/README.md) for the script catalogue and usage instructions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current structure and module boundaries, and [docs/PRODUCTION_DOMAIN.md](docs/PRODUCTION_DOMAIN.md) for the initial project/scene/shot/asset/generation domain contracts. See [docs/PRODUCTION_ARCHIVE.md](docs/PRODUCTION_ARCHIVE.md) for the portable production export/import format, its contents and exclusions, and the future organization ownership model. See [docs/THEMING.md](docs/THEMING.md) for the theme registration and semantic token contract. See [Installation Footprint](docs/INSTALLATION_FOOTPRINT.md) for the distinction between the PAS server, optional ComfyUI execution stack, model storage, and potential dependency reductions.
 
 ## Development
 
