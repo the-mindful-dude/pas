@@ -170,19 +170,22 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Define project workspace navigation and route structure using existing application conventions.
-- [ ] Implement project creation with validated name and optional descriptive metadata.
-- [ ] Implement project listing with empty, loading, error and populated states.
-- [ ] Implement a project detail/workspace landing page.
-- [ ] Implement rename and metadata editing.
-- [ ] Implement archive and restore behavior.
-- [ ] Define deletion safeguards and confirmation; respect asset/history retention rules.
-- [ ] Enforce project ownership in every project-scoped query and command.
-- [ ] Implement project switching without leaking state between projects.
-- [ ] Show useful project summaries such as scene count, shot count and recent activity when available.
-- [ ] Reuse the shared theme/layout system.
-- [ ] Add service, API/page and UI tests at appropriate boundaries.
-- [ ] Document project lifecycle and data location.
+- [x] Define the initial project workspace API route structure under `/api/production/projects`, separate from the retained generation page.
+- [x] Implement project creation with required-name domain validation and optional description.
+- [x] Implement versioned project listing with scene, shot, asset and generation-history counts.
+- [x] Implement project detail reads with ordered scene summaries.
+- [x] Implement rename and description editing as one atomic expected-version update.
+- [x] Implement archive and draft/active activation operations with lifecycle validation.
+- [ ] Implement a dedicated browser project workspace landing page with empty, loading, error and populated states.
+- [ ] Implement restoration from archived state after defining safe nested scene/shot restore semantics.
+- [ ] Define deletion safeguards and confirmation; retain assets and generation history by default.
+- [x] Resolve every project-scoped query and command by stable project ID; no ambient project selection is used by the API.
+- [ ] Implement browser project switching and verify state isolation in the UI.
+- [x] Expose scene/shot/asset/generation counts and recent aggregate update time in project summaries.
+- [ ] Apply the shared rounded Void theme to the new browser workspace when its UI is introduced.
+- [x] Add application/repository regression tests for detached aggregate isolation, nested ID preservation, cancellation and optimistic concurrency.
+- [ ] Add HTTP endpoint integration tests and browser interaction tests when a runnable .NET 10 checkout is available.
+- [x] Document API routes, version contract, persistence modes and production data location.
 
 **Exit criteria:** Users can create and maintain multiple projects; switching never leaks or mutates another project's data; lifecycle operations respect retention rules; production workspaces are distinct from but integrated with the retained generation interface.
 
