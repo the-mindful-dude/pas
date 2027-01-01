@@ -121,6 +121,102 @@
             list.append(row);
         }
     }
+    function renderAssetLibrary(assets, archived) {
+        const list = byId("asset_library_list");
+        const filter = byId("asset_filter");
+        const query = filter.value.trim().toLocaleLowerCase();
+        const records = Array.isArray(assets) ? assets : [];
+        const filtered = records.filter(asset =>
+            [asset.fileName, asset.mediaKind, asset.origin, asset.mediaType].join(" ").toLocaleLowerCase().includes(query));
+        byId("asset_library_count").textContent = records.length + (records.length === 1 ? " asset" : " assets");
+        byId("asset_upload_input").disabled = archived;
+        list.replaceChildren();
+        if (!filtered.length) {
+            list.append(element("div", "production-history-empty",
+                records.length ? "No assets match this filter." : "No project media yet. Add a reference file or generate an output."));
+            return;
+        }
+        for (const asset of filtered) {
+            const card = element("article", "production-asset-card");
+            const preview = element("div", "production-asset-preview");
+            const source = asset.contentUrl;
+            if (asset.mediaKind === "Image") {
+                const image = element("img", "", "");
+                image.src = source;
+                image.alt = asset.fileName || "Project image";
+                image.loading = "lazy";
+                preview.append(image);
+            } else if (asset.mediaKind === "Video") {
+                const video = element("video", "", "");
+                video.src = source;
+                video.controls = true;
+                video.preload = "metadata";
+                preview.append(video);
+            } else if (asset.mediaKind === "Audio") {
+                const audio = element("audio", "", "");
+                audio.src = source;
+                audio.controls = true;
+                audio.preload = "metadata";
+                preview.append(audio);
+            } else {
+                preview.append(element("span", "production-asset-file-mark", "FILE"));
+            }
+            const body = element("div", "production-asset-copy");
+            body.append(element("strong", "", asset.fileName || "Untitled media"));
+            body.append(element("span", "", [asset.mediaKind, asset.origin, dateLabel(asset.createdUtc)].join(" · ")));
+            const actions = element("div", "production-asset-actions");
+            const open = element("a", "production-button production-button-secondary", "Open");
+            open.href = source;
+            open.target = "_blank";
+            open.rel = "noopener";
+            const download = element("a", "production-asset-download", "Download");
+            download.href = source;
+            download.download = asset.fileName || "production-media";
+            actions.append(open, download);
+            body.append(actions);
+            card.append(preview, body);
+            list.append(card);
+        }
+    }
+
+    async function uploadProjectAsset(file) {
+        if (!state.selected || !file) return;
+        const project = state.selected.project;
+        const input = byId("asset_upload_input");
+        input.disabled = true;
+        byId("asset_upload_hint").textContent = "Uploading and validating media…";
+        const form = new FormData();
+        form.append("file", file, file.name);
+        if (state.selectedSceneId && state.selectedShotId) {
+            form.append("sceneId", state.selectedSceneId);
+            form.append("shotId", state.selectedShotId);
+            form.append("usage", "Reference");
+        }
+        try {
+            const response = await fetch(apiBase + "/" + encodeURIComponent(project.id) + "/media", {
+                method: "POST",
+                headers: { "Accept": "application/json", "If-Match": String(project.version) },
+                body: form
+            });
+            if (!response.ok) {
+                let detail = {};
+                try { detail = await response.json(); } catch { /* Keep a useful HTTP fallback. */ }
+                throw new Error(detail.message || detail.code || "Media upload failed (" + response.status + ").");
+            }
+            await loadProjects(project.id);
+            setStatus("Media added to the project asset library.", "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+            if (error.message.includes("concurrency") || error.message.includes("version")) {
+                try { await loadProjects(project.id); } catch { /* Preserve the upload failure. */ }
+            }
+        } finally {
+            input.value = "";
+            input.disabled = state.selected?.project.status.toLowerCase() === "archived";
+            byId("asset_upload_hint").textContent = "PNG, JPEG, GIF, WebP, MP4, WebM, WAV or MP3 · up to 256 MB";
+        }
+    }
+
     function renderDetails(details) {
         const project = details.project;
         state.selected = details;
@@ -149,6 +245,7 @@
         byId("edit_project_button").hidden = archived;
         renderProductionOutline(details);
         renderGenerationHistory(details.generationJobs);
+        renderAssetLibrary(details.assets, archived);
         elements.editForm.hidden = true;
         renderList();
     }
@@ -262,6 +359,14 @@
 
     byId("archive_project_button").addEventListener("click", () =>
         archiveProject());
+
+    byId("asset_filter").addEventListener("input", () => {
+        if (state.selected) renderAssetLibrary(state.selected.assets, state.selected.project.status.toLowerCase() === "archived");
+    });
+    byId("asset_upload_input").addEventListener("change", event => {
+        const file = event.target.files?.[0];
+        if (file) uploadProjectAsset(file);
+    });
 
     async function restoreProject() {
         if (!state.selected || state.busy) return;
