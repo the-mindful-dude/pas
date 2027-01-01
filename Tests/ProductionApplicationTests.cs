@@ -80,9 +80,11 @@ public class ProductionApplicationTests
     {
         private readonly Dictionary<string, byte[]> _files = [];
         public int DeleteCount { get; private set; }
+        public int StoreCount { get; private set; }
 
         public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken)
         {
+            StoreCount++;
             using MemoryStream buffer = new();
             await source.CopyToAsync(buffer, cancellationToken);
             string key = "media/" + Guid.NewGuid().ToString("N") + ".png";
@@ -368,6 +370,25 @@ public class ProductionApplicationTests
         Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets.Any(link =>
             link.AssetId == output.Id && link.Usage == ShotAssetUsage.Output), Is.True);
         Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
+    }
+
+    [Test]
+    public async Task MediaImportRejectsIncompleteShotAssociationBeforeWritingBytes()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProjectService projects = new(repository, new FixedTimeProvider(Now));
+        ProductionProject project = await projects.CreateAsync("Media project", "", CancellationToken.None);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        await repository.SaveAsync(project, 1, CancellationToken.None);
+        FakeMediaStorage storage = new();
+        ProductionAssetService assets = new(repository, storage, new FixedTimeProvider(Now));
+
+        ProductionDomainException invalid = Assert.ThrowsAsync<ProductionDomainException>(async () =>
+            await assets.ImportAsync(project.Id, new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10]),
+                "reference.png", scene.Id, null, ShotAssetUsage.Reference, 2, CancellationToken.None));
+
+        Assert.That(invalid.Code, Is.EqualTo("asset.shot.association_incomplete"));
+        Assert.That(storage.StoreCount, Is.Zero);
     }
 
     [Test]
