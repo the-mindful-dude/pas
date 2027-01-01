@@ -108,6 +108,14 @@ public sealed class ProductionShot
         Status = ShotStatus.Archived;
     }
 
+
+    internal void RestoreLifecycleStatus(ShotStatus status)
+    {
+        if (!Enum.IsDefined(status))
+            throw new ProductionDomainException("shot.status.invalid", "The stored shot lifecycle state is not supported.");
+        Status = status;
+    }
+
     internal void ArchiveByProject()
     {
         if (Status == ShotStatus.Archived) return;
