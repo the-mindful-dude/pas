@@ -99,6 +99,9 @@ public class ProductionDomainTests
         Assert.That(job.Status, Is.EqualTo(GenerationJobStatus.Succeeded));
         Assert.That(job.Progress, Is.EqualTo(100));
         Assert.That(job.OutputAssetIds, Is.EquivalentTo(new[] { output.Id }));
+        Assert.That(shot.Assets, Has.Count.EqualTo(1));
+        Assert.That(shot.Assets[0].AssetId, Is.EqualTo(output.Id));
+        Assert.That(shot.Assets[0].Usage, Is.EqualTo(ShotAssetUsage.Output));
         Assert.Throws<ProductionDomainException>(() => project.CompleteGenerationJob(job.Id, [AssetId.New()], Now.AddMinutes(5)));
     }
 
