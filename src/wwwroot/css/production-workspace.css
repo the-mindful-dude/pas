@@ -265,3 +265,39 @@
     background: color-mix(in srgb, var(--state-warning, #c4aa78) 6%, transparent);
 }
 .production-shot-status.is-planned { color: var(--pw-muted); }
+
+
+/* Shot-to-generation handoff: preserve production context without coupling the generator to the domain. */
+.production-generation-context {
+    display: flex; align-items: center; justify-content: space-between; gap: .9rem;
+    margin: 0 0 .7rem; padding: .8rem 1rem;
+    border: 1px solid var(--pw-border, #303036); border-radius: 1rem;
+    background: linear-gradient(120deg, color-mix(in srgb, var(--surface-secondary, #18181b) 88%, white 3%), var(--surface-primary, #111113));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 12%), inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+.production-generation-context-copy { display: grid; min-width: 0; gap: .16rem; }
+.production-generation-context-eyebrow { color: var(--content-secondary, #a1a1aa); font-size: .62rem; font-weight: 750; letter-spacing: .14em; }
+.production-generation-context-copy strong { overflow: hidden; color: var(--content-strong, #fafafa); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+.production-generation-context-copy > span:last-child { overflow: hidden; color: var(--content-secondary, #a1a1aa); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.production-generation-context-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .45rem; }
+.production-generation-context-back, .production-generation-context-clear {
+    display: inline-flex; min-height: 2.1rem; align-items: center; justify-content: center;
+    padding: .42rem .75rem; border: 1px solid var(--border-subtle, #303036); border-radius: 999px;
+    background: var(--surface-secondary, #18181b); color: var(--content-primary, #e4e4e7);
+    font: inherit; font-size: .72rem; text-decoration: none; cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+.production-generation-context-back:hover, .production-generation-context-clear:hover {
+    border-color: var(--border-default, #45454d); background: var(--surface-hover, #27272a);
+    color: var(--content-strong, #fafafa); text-decoration: none; transform: translateY(-1px);
+}
+.production-generation-context-back:focus-visible, .production-generation-context-clear:focus-visible {
+    outline: 2px solid var(--focus-ring, #d4d4d8); outline-offset: 3px;
+}
+@media (max-width: 640px) {
+    .production-generation-context { align-items: stretch; flex-direction: column; }
+    .production-generation-context-actions { justify-content: flex-start; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .production-generation-context-back, .production-generation-context-clear { transition: none; }
+}
