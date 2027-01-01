@@ -67,11 +67,12 @@ function createHarness(initialProjects = []) {
     const projects = new Map(initialProjects.map(project => [project.id, { ...project }]));
     const scenes = new Map(initialProjects.map(project => [project.id, []]));
     const calls = [];
+    const createdElements = [];
     let nextId = 100;
     let rejectNextUpdate = false;
     const document = {
         getElementById(id) { return nodes[id] ||= new FakeElement(id); },
-        createElement(tag) { const node = new FakeElement(); node.tagName = tag; return node; }
+        createElement(tag) { const node = new FakeElement(); node.tagName = tag; createdElements.push(node); return node; }
     };
     const sessionValues = new Map();
     const navigation = [];
@@ -194,10 +195,9 @@ function createHarness(initialProjects = []) {
     function jsonResponse(body, status = 200) {
         return { ok: status >= 200 && status < 300, status, json: async () => body };
     }
-    const URL = { createObjectURL: () => "blob:pas-archive", revokeObjectURL: () => {} };
-    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone, sessionStorage, URL });
+    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone, sessionStorage });
     return {
-        nodes, projects, scenes, calls, sessionValues, navigation,
+        nodes, projects, scenes, calls, createdElements, sessionValues, navigation,
         async ready() { await new Promise(resolve => setImmediate(resolve)); },
         rejectNextUpdate() { rejectNextUpdate = true; }
     };
@@ -332,15 +332,17 @@ test("creates scenes and shots, edits creative details, reorders and archives wi
 
 
 
-test("exports the selected production as a downloadable archive", async () => {
+test("exports the selected production through a browser-streamed archive download", async () => {
     const app = createHarness([makeProject("project-export", "Export campaign")]);
     await app.ready();
     await app.nodes.project_list.children[0].dispatch("click");
     await app.nodes.export_project_button.dispatch("click");
-    const call = app.calls.find(item => item.url.endsWith("/project-export/export"));
-    assert(call);
-    assert.equal(call.options.headers.Accept, "application/vnd.pas.production+zip");
-    assert.match(app.nodes.workspace_status.textContent, /archive prepared for download/);
+    const link = app.createdElements.find(item => item.tagName === "a");
+    assert(link);
+    assert.equal(link.href, "/api/production/projects/project-export/export");
+    assert.equal(link.download, "Export-campaign.pasprod");
+    assert.equal(link.wasClicked, true);
+    assert.match(app.nodes.workspace_status.textContent, /download requested/);
 });
 
 test("imports a production archive and opens the restored project", async () => {
