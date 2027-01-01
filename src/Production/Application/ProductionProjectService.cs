@@ -82,6 +82,14 @@ public sealed class ProductionProjectService(IProductionProjectRepository projec
         await _projects.SaveAsync(project, expectedVersion, cancellationToken);
     }
 
+
+    public async Task RestoreAsync(ProjectId projectId, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetAsync(projectId, cancellationToken);
+        project.Restore(_timeProvider.GetUtcNow());
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
     public async Task ArchiveAsync(ProjectId projectId, long expectedVersion, CancellationToken cancellationToken)
     {
         ProductionProject project = await GetAsync(projectId, cancellationToken);
