@@ -46,13 +46,16 @@ function runBridge(context) {
         getElementById: id => nodes[id] || null,
         createElement: tag => new Node(tag)
     };
+    const callbacks = [];
     vm.runInNewContext(source, {
         document,
         sessionStorage,
+        sessionReadyCallbacks: callbacks,
         window: { location: { origin: "https://pas.local" } },
         URL,
         Event: class { constructor(type, options) { this.type = type; this.bubbles = options?.bubbles ?? false; } }
     });
+    for (const callback of callbacks) callback();
     return { nodes, values };
 }
 
