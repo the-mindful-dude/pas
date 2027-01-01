@@ -24,6 +24,8 @@ public static class ProductionWorkspaceEndpoints
         group.MapPost("/{projectId}/archive", ArchiveAsync);
         group.MapPost("/{projectId}/restore", RestoreAsync);
         group.MapPost("/{projectId}/assets", RegisterOutputAssetAsync);
+        group.MapPost("/{projectId}/media", ImportMediaAsync);
+        group.MapGet("/{projectId}/assets/{assetId}/content", GetAssetContentAsync);
         group.MapPost("/{projectId}/generation-jobs", CreateGenerationJobAsync);
         group.MapGet("/{projectId}/generation-jobs/{jobId}", GetGenerationJobAsync);
         group.MapPost("/{projectId}/generation-jobs/{jobId}/dispatch", SetDispatchReferenceAsync);
@@ -289,6 +291,73 @@ public static class ProductionWorkspaceEndpoints
         catch (ProductionConcurrencyException ex) { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
         catch (ProductionApplicationException ex) when (ex.Code == "project.not_found") { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
         catch (ProductionDomainException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["asset"] = [ex.Message] }, extensions: new Dictionary<string, object?> { ["code"] = ex.Code }); }
+    }
+
+    private static async Task<IResult> ImportMediaAsync(string projectId, HttpRequest httpRequest,
+        ProductionAssetService assets, ProductionProjectService projects, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        if (!TryGetVersion(httpRequest, null, out long version)) return Results.BadRequest(new { code = "project.version.required" });
+        if (!httpRequest.HasFormContentType) return Results.BadRequest(new { code = "media.form.required" });
+        IFormCollection form = await httpRequest.ReadFormAsync(cancellationToken);
+        IFormFile file = form.Files.GetFile("file");
+        if (file is null || file.Length == 0) return Results.BadRequest(new { code = "media.file.required" });
+        if (file.Length > FileProductionMediaStorage.MaximumFileLength)
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        SceneId? sceneId = null;
+        ShotId? shotId = null;
+        if (!string.IsNullOrWhiteSpace(form["sceneId"]))
+        {
+            if (!TryParseSceneId(form["sceneId"], out SceneId parsedScene)) return Results.BadRequest(new { code = "scene.id.invalid" });
+            sceneId = parsedScene;
+        }
+        if (!string.IsNullOrWhiteSpace(form["shotId"]))
+        {
+            if (!TryParseShotId(form["shotId"], out ShotId parsedShot)) return Results.BadRequest(new { code = "shot.id.invalid" });
+            shotId = parsedShot;
+        }
+        ShotAssetUsage usage = ShotAssetUsage.Reference;
+        if (!string.IsNullOrWhiteSpace(form["usage"]))
+        {
+            if (!Enum.TryParse(form["usage"], ignoreCase: true, out usage) || !Enum.IsDefined(typeof(ShotAssetUsage), usage))
+                return Results.BadRequest(new { code = "asset.usage.invalid" });
+        }
+        try
+        {
+            await using Stream input = file.OpenReadStream();
+            ProductionAsset asset = await assets.ImportAsync(id, input, file.FileName, sceneId, shotId, usage, version, cancellationToken);
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            return Results.Created($"/api/production/projects/{id}/assets/{asset.Id}/content",
+                new AssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(), asset.Origin.ToString(), asset.StorageKey,
+                    asset.FileName, asset.MediaType, asset.Sha256, asset.SourceGenerationJobId?.ToString(), asset.CreatedUtc, record.Version));
+        }
+        catch (ProductionConcurrencyException ex) { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found") { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionApplicationException ex) when (ex.Code == "asset.not_found") { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["asset"] = [ex.Message] }, extensions: new Dictionary<string, object?> { ["code"] = ex.Code }); }
+        catch (ProductionMediaStorageException ex)
+        {
+            int status = ex.Code == "media.file.too_large" ? StatusCodes.Status413PayloadTooLarge : StatusCodes.Status400BadRequest;
+            return Results.Problem(ex.Message, statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
+        }
+    }
+
+    private static async Task<IResult> GetAssetContentAsync(string projectId, string assetId,
+        ProductionAssetService assets, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id) || !Guid.TryParse(assetId, out Guid assetGuid) || assetGuid == Guid.Empty)
+            return Results.BadRequest(new { code = "asset.id.invalid" });
+        try
+        {
+            AssetId aid = new(assetGuid);
+            ProductionAsset asset = await assets.GetAsync(id, aid, cancellationToken);
+            Stream content = await assets.OpenReadAsync(id, aid, cancellationToken);
+            return Results.File(content, asset.MediaType, asset.FileName, enableRangeProcessing: true);
+        }
+        catch (ProductionApplicationException ex) when (ex.Code is "project.not_found" or "asset.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionMediaStorageException ex) when (ex.Code == "media.file.missing")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
     }
 
     private static async Task<IResult> CreateGenerationJobAsync(string projectId, CreateGenerationJobRequest request,
