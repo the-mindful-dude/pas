@@ -390,6 +390,9 @@ public sealed class ProductionProject
         List<AssetId> outputs = outputAssetIds?.Distinct().ToList() ?? [];
         if (outputs.Any(id => !_assets.Any(asset => asset.Id == id)))
             throw new ProductionDomainException("project.generation.output_not_owned", "Generation outputs must be registered in the same project asset library.");
+        if (outputs.Any(id => _assets.First(asset => asset.Id == id).SourceGenerationJobId.HasValue
+            && _assets.First(asset => asset.Id == id).SourceGenerationJobId != jobId))
+            throw new ProductionDomainException("project.generation.output_job_mismatch", "A generated asset cannot be attributed to a different generation job.");
         ProductionShot associatedShot = job.ShotId.HasValue
             ? FindShot(job.SceneId.Value, job.ShotId.Value)
             : null;
