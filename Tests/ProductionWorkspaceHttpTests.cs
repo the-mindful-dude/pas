@@ -60,12 +60,34 @@ public sealed class ProductionWorkspaceHttpTests
             JsonElement scene = sceneDetails.RootElement.GetProperty("scenes")[0];
             string sceneId = scene.GetProperty("id").GetString();
 
+            HttpResponseMessage secondSceneResponse = await SendVersionedAsync(client,
+                $"/api/production/projects/{projectId}/scenes", HttpMethod.Post, version, new { name = "Finale" });
+            Assert.That(secondSceneResponse.IsSuccessStatusCode, Is.True);
+            JsonDocument secondSceneDetails = JsonDocument.Parse(await secondSceneResponse.Content.ReadAsStringAsync());
+            version = secondSceneDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+            string secondSceneId = secondSceneDetails.RootElement.GetProperty("scenes")[1].GetProperty("id").GetString();
+
+            HttpResponseMessage editSceneResponse = await SendVersionedAsync(client,
+                $"/api/production/projects/{projectId}/scenes/{sceneId}", HttpMethod.Put, version,
+                new { name = "Opening sequence", description = "Exterior at sunrise." });
+            Assert.That(editSceneResponse.IsSuccessStatusCode, Is.True);
+            JsonDocument editedSceneDetails = JsonDocument.Parse(await editSceneResponse.Content.ReadAsStringAsync());
+            version = editedSceneDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+            Assert.That(FindScene(editedSceneDetails, sceneId).GetProperty("description").GetString(), Is.EqualTo("Exterior at sunrise."));
+
+            HttpResponseMessage moveSceneResponse = await SendVersionedAsync(client,
+                $"/api/production/projects/{projectId}/scenes/{secondSceneId}/move", HttpMethod.Post, version, new { order = 0 });
+            Assert.That(moveSceneResponse.IsSuccessStatusCode, Is.True);
+            JsonDocument movedScenes = JsonDocument.Parse(await moveSceneResponse.Content.ReadAsStringAsync());
+            version = movedScenes.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+            Assert.That(movedScenes.RootElement.GetProperty("scenes")[0].GetProperty("id").GetString(), Is.EqualTo(secondSceneId));
+
             HttpResponseMessage shotResponse = await SendVersionedAsync(client,
                 $"/api/production/projects/{projectId}/scenes/{sceneId}/shots", HttpMethod.Post, version, new { name = "Establishing shot" });
             Assert.That(shotResponse.IsSuccessStatusCode, Is.True, await shotResponse.Content.ReadAsStringAsync());
             JsonDocument shotDetails = JsonDocument.Parse(await shotResponse.Content.ReadAsStringAsync());
             version = shotDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
-            string shotId = shotDetails.RootElement.GetProperty("scenes")[0].GetProperty("shots")[0].GetProperty("id").GetString();
+            string shotId = FindScene(shotDetails, sceneId).GetProperty("shots")[0].GetProperty("id").GetString();
 
             HttpResponseMessage editResponse = await SendVersionedAsync(client,
                 $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}", HttpMethod.Put, version,
@@ -73,7 +95,7 @@ public sealed class ProductionWorkspaceHttpTests
             Assert.That(editResponse.IsSuccessStatusCode, Is.True, await editResponse.Content.ReadAsStringAsync());
             JsonDocument edited = JsonDocument.Parse(await editResponse.Content.ReadAsStringAsync());
             version = edited.RootElement.GetProperty("project").GetProperty("version").GetInt64();
-            JsonElement editedShot = edited.RootElement.GetProperty("scenes")[0].GetProperty("shots")[0];
+            JsonElement editedShot = FindScene(edited, sceneId).GetProperty("shots")[0];
             Assert.That(editedShot.GetProperty("name").GetString(), Is.EqualTo("Hero wide"));
             Assert.That(editedShot.GetProperty("creativeBrief").GetString(), Is.EqualTo("Reveal the location at sunrise."));
             Assert.That(editedShot.GetProperty("durationMilliseconds").GetInt32(), Is.EqualTo(8500));
@@ -87,21 +109,21 @@ public sealed class ProductionWorkspaceHttpTests
             Assert.That(secondShotResponse.IsSuccessStatusCode, Is.True);
             JsonDocument secondShotDetails = JsonDocument.Parse(await secondShotResponse.Content.ReadAsStringAsync());
             version = secondShotDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
-            string secondShotId = secondShotDetails.RootElement.GetProperty("scenes")[0].GetProperty("shots")[1].GetProperty("id").GetString();
+            string secondShotId = FindScene(secondShotDetails, sceneId).GetProperty("shots")[1].GetProperty("id").GetString();
 
             HttpResponseMessage reorderResponse = await SendVersionedAsync(client,
                 $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{secondShotId}/move", HttpMethod.Post, version, new { order = 0 });
             Assert.That(reorderResponse.IsSuccessStatusCode, Is.True);
             JsonDocument reordered = JsonDocument.Parse(await reorderResponse.Content.ReadAsStringAsync());
             version = reordered.RootElement.GetProperty("project").GetProperty("version").GetInt64();
-            Assert.That(reordered.RootElement.GetProperty("scenes")[0].GetProperty("shots")[0].GetProperty("id").GetString(), Is.EqualTo(secondShotId));
+            Assert.That(FindScene(reordered, sceneId).GetProperty("shots")[0].GetProperty("id").GetString(), Is.EqualTo(secondShotId));
 
             HttpResponseMessage archiveResponse = await SendVersionedAsync(client,
                 $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}/archive", HttpMethod.Post, version);
             Assert.That(archiveResponse.IsSuccessStatusCode, Is.True);
             JsonDocument archivedShot = JsonDocument.Parse(await archiveResponse.Content.ReadAsStringAsync());
             version = archivedShot.RootElement.GetProperty("project").GetProperty("version").GetInt64();
-            JsonElement archivedShotData = archivedShot.RootElement.GetProperty("scenes")[0].GetProperty("shots").EnumerateArray()
+            JsonElement archivedShotData = FindScene(archivedShot, sceneId).GetProperty("shots").EnumerateArray()
                 .Single(item => item.GetProperty("id").GetString() == shotId);
             Assert.That(archivedShotData.GetProperty("status").GetString(), Is.EqualTo("Archived"));
 
@@ -109,8 +131,9 @@ public sealed class ProductionWorkspaceHttpTests
                 $"/api/production/projects/{projectId}/scenes/{sceneId}/archive", HttpMethod.Post, version);
             Assert.That(archiveSceneResponse.IsSuccessStatusCode, Is.True);
             JsonDocument archivedScene = JsonDocument.Parse(await archiveSceneResponse.Content.ReadAsStringAsync());
-            Assert.That(archivedScene.RootElement.GetProperty("scenes")[0].GetProperty("status").GetString(), Is.EqualTo("Archived"));
-            Assert.That(archivedScene.RootElement.GetProperty("scenes")[0].GetProperty("shots").EnumerateArray()
+            JsonElement archivedSceneData = FindScene(archivedScene, sceneId);
+            Assert.That(archivedSceneData.GetProperty("status").GetString(), Is.EqualTo("Archived"));
+            Assert.That(archivedSceneData.GetProperty("shots").EnumerateArray()
                 .All(item => item.GetProperty("status").GetString() == "Archived"), Is.True);
 
             HttpResponseMessage foreignProjectResponse = await client.PostAsJsonAsync("/api/production/projects",
@@ -130,6 +153,10 @@ public sealed class ProductionWorkspaceHttpTests
             await app.StopAsync();
         }
     }
+
+    private static JsonElement FindScene(JsonDocument document, string sceneId)
+        => document.RootElement.GetProperty("scenes").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetString() == sceneId);
 
     private static async Task<HttpResponseMessage> SendVersionedAsync(HttpClient client, string path, HttpMethod method, long version, object body = null)
     {
