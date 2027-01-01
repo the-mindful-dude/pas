@@ -199,7 +199,7 @@
     async function archiveProject() {
         if (!state.selected || state.busy) return;
         const project = state.selected.project;
-        if (!window.confirm(confirmation)) return;
+        if (!window.confirm("Archive this project? Its scenes, assets and generation history will be retained.")) return;
         setBusy(true);
         try {
             await request("/" + encodeURIComponent(project.id) + "/archive", {
