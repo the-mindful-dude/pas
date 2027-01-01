@@ -1,0 +1,81 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class ProductionWorkspaceUiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.page = (ROOT / "src/Pages/Production/Index.cshtml").read_text(encoding="utf-8-sig")
+        cls.script = (ROOT / "src/wwwroot/js/production/workspace.js").read_text(encoding="utf-8")
+        cls.styles = (ROOT / "src/wwwroot/css/production-workspace.css").read_text(encoding="utf-8")
+        cls.navigation = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
+        cls.endpoints = (ROOT / "src/Production/Web/ProductionWorkspaceEndpoints.cs").read_text(encoding="utf-8")
+
+    def test_workspace_page_preserves_host_installation_and_login_guards(self):
+        self.assertIn('if (!Program.ServerSettings.IsInstalled)', self.page)
+        self.assertIn('pageModel.IsLoginEnabled && pageModel.User is null', self.page)
+        self.assertIn('href="/Text2Image"', self.page)
+        self.assertIn('js/production/workspace.js', self.page)
+        self.assertIn('css/production-workspace.css', self.page)
+
+    def test_generation_navigation_exposes_separate_project_workspace(self):
+        self.assertIn('href="Production"', self.navigation)
+        self.assertIn('id="productionworkspacetablink"', self.navigation)
+        self.assertIn('id="text2imagetabbutton"', self.navigation)
+
+    def test_workspace_exposes_create_list_detail_edit_and_lifecycle_controls(self):
+        for element_id in (
+            "create_project_form", "project_list", "project_filter", "project_detail",
+            "edit_project_form", "archive_project_button", "activate_project_button",
+            "scene_list", "refresh_projects",
+        ):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', self.page)
+
+    def test_client_uses_versioned_api_and_recovers_from_stale_writes(self):
+        for contract in (
+            'const apiBase = "/api/production/projects"',
+            'method: "POST"',
+            'method: "PUT"',
+            '"If-Match": String(project.version)',
+            'project_concurrency_conflict',
+            'await loadProjects(project.id)',
+            'changeLifecycle("archive"',
+            'changeLifecycle("activate"',
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, self.script)
+
+    def test_client_avoids_html_string_injection_and_handles_empty_and_error_states(self):
+        self.assertNotIn("innerHTML", self.script)
+        self.assertIn("textContent", self.script)
+        self.assertIn("No projects yet.", self.script)
+        self.assertIn("Unable to load project workspaces.", self.script)
+        self.assertIn('role="status"', self.page)
+        self.assertIn('aria-live="polite"', self.page)
+
+    def test_archive_confirmation_explicitly_preserves_production_records(self):
+        self.assertIn("Its scenes, assets and generation history will be retained.", self.script)
+        self.assertIn("archive_project_button", self.page)
+        self.assertIn('"/{projectId}/archive"', self.endpoints)
+
+    def test_workspace_geometry_is_rounded_responsive_and_reduced_motion_aware(self):
+        self.assertIn("--pw-radius: 1rem", self.styles)
+        self.assertIn("border-radius: 999px", self.styles)
+        self.assertIn("border-radius: .9rem", self.styles)
+        self.assertIn("@media (max-width: 680px)", self.styles)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
+        self.assertNotRegex(self.styles, r"border-radius\\s*:\\s*0(?:px|rem|em)?\\s*[;}]")
+
+    def test_project_workspace_endpoints_keep_explicit_project_identity_and_version_checks(self):
+        self.assertIn('endpoints.MapGroup("/api/production/projects")', self.endpoints)
+        self.assertIn('TryParseId(projectId, out ProjectId id)', self.endpoints)
+        self.assertIn('TryGetVersion(httpRequest, request.Version, out long version)', self.endpoints)
+        self.assertIn('Results.Conflict(new { code = "project.concurrency_conflict"', self.endpoints)
+
+
+if __name__ == "__main__":
+    unittest.main()
