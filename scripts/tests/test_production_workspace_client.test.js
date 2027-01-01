@@ -43,7 +43,12 @@ const elementIds = [
     "edit_project_name", "edit_project_description", "cancel_edit_project", "archive_project_button",
     "refresh_projects", "restore_project_button", "detail_status", "detail_name", "detail_description", "metric_scenes",
     "metric_shots", "metric_assets", "metric_generations", "detail_created", "detail_updated",
-    "detail_version", "scene_list"
+    "detail_version", "scene_list", "scene_count", "create_scene_form", "new_scene_name", "create_scene_button",
+    "scene_workspace", "scene_placeholder", "scene_position", "selected_scene_name", "selected_scene_description",
+    "archive_scene_button", "edit_scene_form", "edit_scene_name", "edit_scene_description", "cancel_edit_scene",
+    "edit_scene_button", "create_shot_form", "new_shot_name", "create_shot_button", "shot_list", "edit_shot_form",
+    "shot_editor_title", "shot_editor_status", "edit_shot_name", "edit_shot_brief", "edit_shot_prompt",
+    "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button"
 ];
 
 function makeProject(id, name, version = 1, status = "Draft") {
