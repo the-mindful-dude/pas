@@ -22,8 +22,8 @@
     <header class="production-header studio-page-header">
         <div>
             <p class="production-eyebrow">PAS / PRODUCTION</p>
-            <h1 class="studio-page-title">Project workspace</h1>
-            <p class="studio-page-description">Organize projects, review production progress and manage project lifecycle.</p>
+            <h1 class="studio-page-title" id="workspace_title">Project workspace</h1>
+            <p class="studio-page-description" id="workspace_description">Organize projects, review production progress and manage project lifecycle.</p>
         </div>
         <div class="production-header-actions">
             <button type="button" class="production-button production-button-secondary" id="refresh_projects">Refresh</button>
@@ -31,7 +31,7 @@
         </div>
     </header>
 
-    <section class="production-create-panel" aria-labelledby="create_project_heading">
+    <section class="production-create-panel" id="production_create_panel" aria-labelledby="create_project_heading">
         <div class="production-section-heading">
             <div>
                 <h2 id="create_project_heading">Create a project</h2>
@@ -54,7 +54,7 @@
     <div class="production-status" id="workspace_status" role="status" aria-live="polite"></div>
 
     <div class="production-workspace-grid">
-        <section class="production-projects-panel" aria-labelledby="projects_heading">
+        <section class="production-projects-panel" id="production_projects_panel" aria-labelledby="projects_heading">
             <div class="production-section-heading production-list-heading">
                 <div>
                     <h2 id="projects_heading">Projects</h2>
@@ -84,6 +84,7 @@
                         <p id="detail_description" class="production-detail-description"></p>
                     </div>
                     <div class="production-detail-actions">
+                        <button type="button" class="production-button production-button-secondary" id="back_to_projects">All projects</button>
                         <button type="button" class="production-button production-button-secondary" id="edit_project_button">Edit details</button>
                         <button type="button" class="production-button production-button-secondary" id="restore_project_button" hidden>Restore project</button>
                         <button type="button" class="production-button production-button-danger" id="archive_project_button">Archive</button>
