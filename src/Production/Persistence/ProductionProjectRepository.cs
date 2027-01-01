@@ -14,7 +14,7 @@ namespace Studio.Production.Persistence;
 /// <summary>LiteDB-backed local repository for complete production project aggregates.</summary>
 public sealed class ProductionProjectRepository : IProductionProjectRepository, IDisposable
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
     private readonly object _gate = new();
     private readonly LiteDatabase _database;
     private readonly ILiteCollection<ProductionProjectDocument> _projects;
@@ -274,6 +274,7 @@ public sealed class ProductionProjectDocument
     public string Name { get; set; }
     public string Description { get; set; }
     public int Status { get; set; }
+    public int? StatusBeforeArchive { get; set; }
     public string CreatedUtc { get; set; }
     public string UpdatedUtc { get; set; }
     public List<ProductionSceneDocument> Scenes { get; set; } = [];
@@ -288,6 +289,7 @@ public sealed class ProductionSceneDocument
     public string Description { get; set; }
     public int Order { get; set; }
     public int Status { get; set; }
+    public int? StatusBeforeProjectArchive { get; set; }
     public List<ProductionShotDocument> Shots { get; set; } = [];
 }
 
@@ -301,6 +303,7 @@ public sealed class ProductionShotDocument
     public int? DurationMilliseconds { get; set; }
     public int Order { get; set; }
     public int Status { get; set; }
+    public int? StatusBeforeProjectArchive { get; set; }
     public List<ProductionShotAssetDocument> Assets { get; set; } = [];
 }
 
@@ -361,6 +364,7 @@ internal static class ProductionProjectDocumentMapper
             Name = project.Name,
             Description = project.Description,
             Status = (int)project.Status,
+            StatusBeforeArchive = project.StatusBeforeArchive.HasValue ? (int)project.StatusBeforeArchive.Value : null,
             CreatedUtc = Format(project.CreatedUtc),
             UpdatedUtc = Format(project.UpdatedUtc),
             Assets = project.Assets.Select(asset => new ProductionAssetDocument
@@ -373,11 +377,13 @@ internal static class ProductionProjectDocumentMapper
             {
                 Id = scene.Id.ToString(), Name = scene.Name, Description = scene.Description,
                 Order = scene.Order, Status = (int)scene.Status,
+                StatusBeforeProjectArchive = scene.StatusBeforeProjectArchive.HasValue ? (int)scene.StatusBeforeProjectArchive.Value : null,
                 Shots = scene.Shots.Select(shot => new ProductionShotDocument
                 {
                     Id = shot.Id.ToString(), Name = shot.Name, CreativeBrief = shot.CreativeBrief,
                     Prompt = shot.Prompt, NegativePrompt = shot.NegativePrompt,
                     DurationMilliseconds = shot.DurationMilliseconds, Order = shot.Order, Status = (int)shot.Status,
+                    StatusBeforeProjectArchive = shot.StatusBeforeProjectArchive.HasValue ? (int)shot.StatusBeforeProjectArchive.Value : null,
                     Assets = shot.Assets.Select(link => new ProductionShotAssetDocument
                     {
                         AssetId = link.AssetId.ToString(), Usage = (int)link.Usage, Order = link.Order
@@ -464,15 +470,21 @@ internal static class ProductionProjectDocumentMapper
         foreach ((ProductionSceneDocument sceneDocument, ProductionScene scene) in scenes)
         {
             foreach (ProductionShotDocument shotDocument in sceneDocument.Shots ?? [])
-                RestoreShotStatus(project, scene.Id, new ShotId(Guid.Parse(shotDocument.Id)), (ShotStatus)shotDocument.Status, updated);
-            SceneStatus status = (SceneStatus)sceneDocument.Status;
+                RestoreShotStatus(project, scene.Id, new ShotId(Guid.Parse(shotDocument.Id)),
+                    (ShotStatus)(shotDocument.StatusBeforeProjectArchive ?? shotDocument.Status), updated);
+            SceneStatus status = (SceneStatus)(sceneDocument.StatusBeforeProjectArchive ?? sceneDocument.Status);
             if (status == SceneStatus.InProgress) project.MarkSceneInProgress(scene.Id, updated);
             else if (status == SceneStatus.Complete) project.MarkSceneComplete(scene.Id, updated);
             else if (status == SceneStatus.Archived) project.ArchiveScene(scene.Id, updated);
         }
 
-        if ((ProjectStatus)document.Status == ProjectStatus.Active) project.Activate(updated);
-        else if ((ProjectStatus)document.Status == ProjectStatus.Archived) project.Archive(updated);
+        ProjectStatus storedStatus = (ProjectStatus)(document.StatusBeforeArchive ?? document.Status);
+        if (storedStatus == ProjectStatus.Active) project.Activate(updated);
+        if ((ProjectStatus)document.Status == ProjectStatus.Archived)
+        {
+            if (document.StatusBeforeArchive.HasValue) project.Archive(updated);
+            else project.RestoreLegacyArchived();
+        }
         project.RestoreUpdatedUtc(updated);
         return project;
     }
