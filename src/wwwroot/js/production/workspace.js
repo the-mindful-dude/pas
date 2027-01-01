@@ -14,7 +14,10 @@
         createForm: byId("create_project_form"),
         createButton: byId("create_project_button"),
         editForm: byId("edit_project_form"),
-        saveButton: byId("save_project_button")
+        saveButton: byId("save_project_button"),
+        projectsPanel: byId("production_projects_panel"),
+        createPanel: byId("production_create_panel"),
+        workspaceGrid: byId("production_workspace_grid")
     };
 
     function setStatus(message = "", kind = "") {
@@ -84,6 +87,12 @@
         const project = details.project;
         state.selected = details;
         state.selectedId = project.id;
+        elements.projectsPanel.hidden = true;
+        elements.createPanel.hidden = true;
+        elements.workspaceGrid.classList.add("has-selected-project");
+        byId("workspace_title").textContent = project.name;
+        byId("workspace_description").textContent = "Production overview · organize scenes, design shots and prepare generation."; 
+        byId("back_to_projects").hidden = false;
         elements.empty.hidden = true;
         elements.detail.hidden = false;
         byId("detail_status").textContent = project.status.toUpperCase();
@@ -117,6 +126,12 @@
             state.selected = null;
             elements.detail.hidden = true;
             elements.empty.hidden = false;
+            elements.projectsPanel.hidden = false;
+            elements.createPanel.hidden = false;
+            elements.workspaceGrid.classList.remove("has-selected-project");
+            byId("workspace_title").textContent = "Project workspace";
+            byId("workspace_description").textContent = "Organize projects, review production progress and manage project lifecycle.";
+            byId("back_to_projects").hidden = true;
         }
     }
 
@@ -472,6 +487,22 @@
             durationMilliseconds: duration,
             clearDuration: durationValue === ""
         }, "Shot design saved.");
+    });
+
+    byId("back_to_projects").addEventListener("click", () => {
+        state.selectedId = null;
+        state.selected = null;
+        state.selectedSceneId = null;
+        state.selectedShotId = null;
+        elements.detail.hidden = true;
+        elements.empty.hidden = false;
+        elements.projectsPanel.hidden = false;
+        elements.createPanel.hidden = false;
+        elements.workspaceGrid.classList.remove("has-selected-project");
+        byId("workspace_title").textContent = "Project workspace";
+        byId("workspace_description").textContent = "Organize projects, review production progress and manage project lifecycle.";
+        byId("back_to_projects").hidden = true;
+        renderList();
     });
 
     byId("refresh_projects").addEventListener("click", async () => {
