@@ -72,7 +72,7 @@
             meta.append(status, element("span", "production-pill", `${project.sceneCount} scenes`), element("span", "production-pill", `${project.shotCount} shots`));
             main.append(meta);
             button.append(main, element("time", "", dateLabel(project.updatedUtc)));
-            button.addEventListener("click", () => { selectProject(project.id).catch(() => {}); });
+            button.addEventListener("click", () => selectProject(project.id).catch(() => {}));
             elements.list.append(button);
         }
     }
