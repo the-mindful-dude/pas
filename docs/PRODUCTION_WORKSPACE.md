@@ -51,3 +51,18 @@ The current workspace deliberately does not pretend to be a full timeline or med
 ## Shot-to-generation handoff
 
 The shot editor exposes **Use in Generate** for an editable project/scene/shot. The action stores a short-lived, same-origin handoff object in session storage and opens the existing /Text2Image generator. It pre-fills the existing positive and negative prompt controls, triggers their normal input events, and adds a contextual banner with project/scene/shot identity and a return link. It does not submit a generation automatically: the user reviews model, dimensions, seed, batch and other generator settings and explicitly starts generation. The handoff payload is removed from session storage when consumed; prompts are not placed in the URL. Returning to the production workspace restores the selected project, scene and shot using stable IDs. The generator remains independent of the production domain and can still be used normally without a handoff.
+
+
+## Production generation job API
+
+Production generation jobs are project-owned records and can optionally be associated with a scene and shot. All job mutations use the parent project's optimistic version via `If-Match`; a successful response returns the job state and incremented project version. A stale write returns HTTP 409 and callers must reload the project before retrying.
+
+- `POST /api/production/projects/{projectId}/generation-jobs` creates a queued job with an engine key, prompt, negative prompt, settings and optional scene/shot identity.
+- `GET /api/production/projects/{projectId}/generation-jobs/{jobId}` reads its current durable state.
+- `POST .../{jobId}/dispatch` records the backend dispatch reference.
+- `POST .../{jobId}/start`, `progress`, `complete`, `fail` and `cancel` advance the job lifecycle.
+- `POST /api/production/projects/{projectId}/assets` registers generated output metadata using an opaque storage key. The API stores metadata only; media bytes and backend-specific storage remain the responsibility of a storage adapter.
+
+Completion requires at least one output asset already registered to the same project. For a shot-associated job, completion automatically attaches every output asset to the originating shot with `Output` usage. This happens within the same aggregate save as the completed job, so the job's output IDs and shot asset references cannot diverge through a partial application-level update. Cross-project output IDs, duplicate output links and invalid job transitions are rejected. The generation API is an orchestration boundary; it does not dispatch ComfyUI work itself or bypass the existing generation engine. A backend adapter/dispatcher still needs to invoke these lifecycle operations and register its produced media.
+
+The deterministic application tests cover queue, dispatch reference, start, monotonic progress, output registration, completion, optimistic versions and shot output attachment without starting inference or downloading model weights.
