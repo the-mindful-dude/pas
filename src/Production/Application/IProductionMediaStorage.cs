@@ -9,13 +9,13 @@ namespace Studio.Production.Application;
 public interface IProductionMediaStorage
 {
     const long MaximumFileLength = 256L * 1024 * 1024;
-    Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken);
+    Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken, Guid? stableId = null);
     Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken);
     Task DeleteAsync(string storageKey, CancellationToken cancellationToken);
 }
 
 /// <summary>Immutable metadata returned after a media file has been atomically committed.</summary>
-public sealed record StoredProductionMedia(string StorageKey, string FileName, string MediaType, string Sha256, long Length);
+public sealed record StoredProductionMedia(string StorageKey, string FileName, string MediaType, string Sha256, long Length, bool AlreadyExisted = false);
 
 /// <summary>Stable failure from media validation or managed storage.</summary>
 public sealed class ProductionMediaStorageException(string code, string message, Exception innerException = null) : Exception(message, innerException)
