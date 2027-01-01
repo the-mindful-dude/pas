@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -42,6 +43,7 @@ public sealed class ProductionArchiveService(
             throw new ProductionArchiveException("archive.asset_count.invalid", "The project contains too many assets for one portable archive.");
 
         ProductionProjectDocument document = ProductionProjectDocumentMapper.FromDomain(record.Project, record.Version);
+        ValidateDocument(document);
         foreach (ProductionAssetDocument asset in document.Assets)
             asset.StorageKey = "media/" + asset.Id + ".bin";
 
@@ -51,11 +53,16 @@ public sealed class ProductionArchiveService(
             ExportedUtc = DateTimeOffset.UtcNow,
             Project = document
         };
+        using MemoryStream manifestBuffer = new();
+        await JsonSerializer.SerializeAsync(manifestBuffer, manifest, JsonOptions, cancellationToken);
+        if (manifestBuffer.Length > MaximumManifestLength)
+            throw new ProductionArchiveException("archive.manifest.too_large", "The project metadata exceeds the supported portable manifest size.");
 
         using ZipArchive archive = new(destination, ZipArchiveMode.Create, leaveOpen: true);
         ZipArchiveEntry manifestEntry = archive.CreateEntry(ManifestEntryName, CompressionLevel.Fastest);
+        manifestBuffer.Position = 0;
         await using (Stream manifestStream = manifestEntry.Open())
-            await JsonSerializer.SerializeAsync(manifestStream, manifest, JsonOptions, cancellationToken);
+            await manifestBuffer.CopyToAsync(manifestStream, 81920, cancellationToken);
 
         foreach (ProductionAsset asset in record.Project.Assets)
         {
@@ -63,7 +70,7 @@ public sealed class ProductionArchiveService(
             ZipArchiveEntry mediaEntry = archive.CreateEntry("media/" + asset.Id + ".bin", CompressionLevel.NoCompression);
             await using Stream source = await _mediaStorage.OpenReadAsync(asset.StorageKey, cancellationToken);
             await using Stream target = mediaEntry.Open();
-            await source.CopyToAsync(target, 81920, cancellationToken);
+            await CopyAndVerifyMediaAsync(source, target, asset, cancellationToken);
         }
     }
 
@@ -185,6 +192,27 @@ public sealed class ProductionArchiveService(
             }
             throw;
         }
+    }
+
+    private static async Task CopyAndVerifyMediaAsync(Stream source, Stream destination, ProductionAsset asset, CancellationToken cancellationToken)
+    {
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        byte[] buffer = new byte[81920];
+        long length = 0;
+        while (true)
+        {
+            int read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+            if (read == 0) break;
+            length = checked(length + read);
+            if (length > IProductionMediaStorage.MaximumFileLength)
+                throw new ProductionArchiveException("archive.asset_size.invalid", $"Asset '{asset.FileName}' exceeds the supported media size.");
+            hash.AppendData(buffer, 0, read);
+            await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+        }
+        string digest = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+        if (length == 0 || (!string.IsNullOrWhiteSpace(asset.Sha256)
+            && !string.Equals(digest, asset.Sha256, StringComparison.OrdinalIgnoreCase)))
+            throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media integrity validation failed for '{asset.FileName}'.");
     }
 
     private static void ValidateDocument(ProductionProjectDocument document)
