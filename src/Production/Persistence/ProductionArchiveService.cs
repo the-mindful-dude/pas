@@ -64,13 +64,16 @@ public sealed class ProductionArchiveService(
         await using (Stream manifestStream = manifestEntry.Open())
             await manifestBuffer.CopyToAsync(manifestStream, 81920, cancellationToken);
 
+        long totalMediaLength = 0;
         foreach (ProductionAsset asset in record.Project.Assets)
         {
             cancellationToken.ThrowIfCancellationRequested();
             ZipArchiveEntry mediaEntry = archive.CreateEntry("media/" + asset.Id + ".bin", CompressionLevel.NoCompression);
             await using Stream source = await _mediaStorage.OpenReadAsync(asset.StorageKey, cancellationToken);
             await using Stream target = mediaEntry.Open();
-            await CopyAndVerifyMediaAsync(source, target, asset, cancellationToken);
+            totalMediaLength = checked(totalMediaLength + await CopyAndVerifyMediaAsync(source, target, asset, cancellationToken));
+            if (totalMediaLength > MaximumArchiveLength)
+                throw new ProductionArchiveException("archive.size.invalid", "The production media exceeds the supported total archive size.");
         }
     }
 
@@ -194,7 +197,7 @@ public sealed class ProductionArchiveService(
         }
     }
 
-    private static async Task CopyAndVerifyMediaAsync(Stream source, Stream destination, ProductionAsset asset, CancellationToken cancellationToken)
+    private static async Task<long> CopyAndVerifyMediaAsync(Stream source, Stream destination, ProductionAsset asset, CancellationToken cancellationToken)
     {
         using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[81920];
@@ -213,6 +216,7 @@ public sealed class ProductionArchiveService(
         if (length == 0 || (!string.IsNullOrWhiteSpace(asset.Sha256)
             && !string.Equals(digest, asset.Sha256, StringComparison.OrdinalIgnoreCase)))
             throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media integrity validation failed for '{asset.FileName}'.");
+        return length;
     }
 
     private static void ValidateDocument(ProductionProjectDocument document)
