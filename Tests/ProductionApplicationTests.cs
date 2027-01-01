@@ -307,7 +307,7 @@ public class ProductionApplicationTests
         await generation.ReportProgressAsync(project.Id, job.Id, 45, 5, CancellationToken.None);
 
         ProductionAsset output = await generation.RegisterOutputAssetAsync(project.Id, AssetMediaKind.Image,
-            "generated/jobs/backend-task-42/output-0", "hero.png", "image/png", "", 6, CancellationToken.None);
+            "generated/jobs/backend-task-42/output-0", "hero.png", "image/png", "", job.Id, 6, CancellationToken.None);
         await generation.CompleteAsync(project.Id, job.Id, [output.Id], 7, CancellationToken.None);
 
         ProductionProject persisted = await projects.GetAsync(project.Id, CancellationToken.None);
