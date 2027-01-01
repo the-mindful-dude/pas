@@ -170,9 +170,9 @@ function createHarness(initialProjects = []) {
     function jsonResponse(body, status = 200) {
         return { ok: status >= 200 && status < 300, status, json: async () => body };
     }
-    vm.runInNewContext(clientSource, { document, window, fetch, console });
+    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone });
     return {
-        nodes, projects, calls,
+        nodes, projects, scenes, calls,
         async ready() { await new Promise(resolve => setImmediate(resolve)); },
         rejectNextUpdate() { rejectNextUpdate = true; }
     };
