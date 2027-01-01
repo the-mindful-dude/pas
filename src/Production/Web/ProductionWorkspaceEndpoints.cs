@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Studio.Production.Application;
+using Studio.Production.Domain;
+
+namespace Studio.Production.Web;
+
+/// <summary>HTTP boundary for project workspace lifecycle and metadata operations.</summary>
+public static class ProductionWorkspaceEndpoints
+{
+    public static IEndpointRouteBuilder MapProductionWorkspaceEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        RouteGroupBuilder group = endpoints.MapGroup("/api/production/projects");
+        group.MapGet("/", ListAsync);
+        group.MapPost("/", CreateAsync);
+        group.MapGet("/{projectId}", GetAsync);
+        group.MapPut("/{projectId}", UpdateAsync);
+        group.MapPost("/{projectId}/archive", ArchiveAsync);
+        group.MapPost("/{projectId}/activate", ActivateAsync);
+        return endpoints;
+    }
+
+    private static async Task<IResult> ListAsync(ProductionProjectService service, CancellationToken cancellationToken)
+    {
+        var projects = await service.ListVersionedAsync(cancellationToken);
+        return Results.Ok(projects.Select(ToSummary));
+    }
+
+    private static async Task<IResult> CreateAsync(CreateProjectRequest request, ProductionProjectService service, CancellationToken cancellationToken)
+    {
+        try
+        {
+            ProductionProject project = await service.CreateAsync(request.Name, request.Description ?? "", cancellationToken);
+            ProductionProjectRecord record = await service.GetVersionedAsync(project.Id, cancellationToken);
+            return Results.Created($"/api/production/projects/{project.Id}", ToSummary(record));
+        }
+        catch (ProductionDomainException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["name"] = [exception.Message] },
+                extensions: new Dictionary<string, object?> { ["code"] = exception.Code });
+        }
+    }
+
+    private static async Task<IResult> GetAsync(string projectId, ProductionProjectService service, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        try
+        {
+            return Results.Ok(ToDetails(await service.GetVersionedAsync(id, cancellationToken)));
+        }
+        catch (ProductionApplicationException exception) when (exception.Code == "project.not_found")
+        {
+            return Results.NotFound(new { code = exception.Code, message = exception.Message });
+        }
+    }
+
+    private static async Task<IResult> UpdateAsync(string projectId, UpdateProjectRequest request, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        if (!TryGetVersion(httpRequest, request.Version, out long version))
+            return Results.BadRequest(new { code = "project.version.required", message = "Supply the current version in the version field or If-Match header." });
+        if (request.Name is null && request.Description is null)
+            return Results.BadRequest(new { code = "project.update.empty" });
+        try
+        {
+            await service.UpdateMetadataAsync(id, request.Name, request.Description, version, cancellationToken);
+            return Results.Ok(ToDetails(await service.GetVersionedAsync(id, cancellationToken)));
+        }
+        catch (ProductionConcurrencyException exception)
+        {
+            return Results.Conflict(new { code = "project.concurrency_conflict", message = exception.Message });
+        }
+        catch (ProductionApplicationException exception) when (exception.Code == "project.not_found")
+        {
+            return Results.NotFound(new { code = exception.Code, message = exception.Message });
+        }
+        catch (ProductionDomainException exception)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["project"] = [exception.Message] },
+                extensions: new Dictionary<string, object?> { ["code"] = exception.Code });
+        }
+    }
+
+    private static Task<IResult> ArchiveAsync(string projectId, VersionRequest request, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
+        => ChangeStatusAsync(projectId, request.Version, httpRequest, service, archive: true, cancellationToken);
+
+    private static Task<IResult> ActivateAsync(string projectId, VersionRequest request, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
+        => ChangeStatusAsync(projectId, request.Version, httpRequest, service, archive: false, cancellationToken);
+
+    private static async Task<IResult> ChangeStatusAsync(string projectId, long? requestedVersion, HttpRequest httpRequest, ProductionProjectService service, bool archive, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        if (!TryGetVersion(httpRequest, requestedVersion, out long version))
+            return Results.BadRequest(new { code = "project.version.required" });
+        try
+        {
+            if (archive) await service.ArchiveAsync(id, version, cancellationToken);
+            else await service.ActivateAsync(id, version, cancellationToken);
+            return Results.Ok(ToDetails(await service.GetVersionedAsync(id, cancellationToken)));
+        }
+        catch (ProductionConcurrencyException exception)
+        {
+            return Results.Conflict(new { code = "project.concurrency_conflict", message = exception.Message });
+        }
+        catch (ProductionApplicationException exception) when (exception.Code == "project.not_found")
+        {
+            return Results.NotFound(new { code = exception.Code, message = exception.Message });
+        }
+        catch (ProductionDomainException exception)
+        {
+            return Results.Conflict(new { code = exception.Code, message = exception.Message });
+        }
+    }
+
+    private static bool TryParseId(string value, out ProjectId id)
+    {
+        bool valid = Guid.TryParseExact(value, "N", out Guid guid) || Guid.TryParse(value, out guid);
+        id = valid ? new ProjectId(guid) : default;
+        return valid && !id.IsEmpty;
+    }
+
+    private static bool TryGetVersion(HttpRequest request, long? bodyVersion, out long version)
+    {
+        string header = request.Headers["If-Match"].ToString().Trim().Trim('"');
+        if (long.TryParse(header, out version)) return version > 0;
+        version = bodyVersion.GetValueOrDefault();
+        return version > 0;
+    }
+
+    private static ProjectSummary ToSummary(ProductionProjectRecord record)
+        => new(record.Project.Id.ToString(), record.Project.Name, record.Project.Description, record.Project.Status.ToString(),
+            record.Project.CreatedUtc, record.Project.UpdatedUtc, record.Project.Scenes.Count,
+            record.Project.Scenes.Sum(scene => scene.Shots.Count), record.Project.Assets.Count, record.Project.GenerationJobs.Count, record.Version);
+
+    private static ProjectDetails ToDetails(ProductionProjectRecord record)
+        => new(ToSummary(record), record.Project.Scenes.Select(scene =>
+            new SceneSummary(scene.Id.ToString(), scene.Name, scene.Order, scene.Status.ToString(), scene.Shots.Count)).ToArray());
+
+    public sealed record CreateProjectRequest(string Name, string? Description);
+    public sealed record UpdateProjectRequest(string? Name, string? Description, long? Version);
+    public sealed record VersionRequest(long? Version);
+    public sealed record ProjectSummary(string Id, string Name, string Description, string Status, DateTimeOffset CreatedUtc,
+        DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version);
+    public sealed record ProjectDetails(ProjectSummary Project, SceneSummary[] Scenes);
+    public sealed record SceneSummary(string Id, string Name, int Order, string Status, int ShotCount);
+}
