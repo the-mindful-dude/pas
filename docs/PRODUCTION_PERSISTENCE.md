@@ -14,7 +14,7 @@ The host passes its existing application data directory to `AddProductionPersist
     production.db
 ```
 
-The database stores one aggregate document per project, including ordered scenes and shots, project-owned asset metadata, shot/asset links and generation history. Generation settings are stored as explicit key/value entries so parameter names remain opaque and are not constrained by BSON field-name syntax. It stores opaque asset storage keys, not filesystem paths. Media binaries are deliberately not stored in LiteDB; the later asset-storage phase owns their safe file layout and lifecycle.
+The database stores one aggregate document per project, including ordered scenes and shots, project-owned asset metadata, shot/asset links, generation history and nullable pre-archive lifecycle snapshots. The snapshots distinguish records archived by a project operation from records already archived independently. Generation settings are stored as explicit key/value entries so parameter names remain opaque and are not constrained by BSON field-name syntax. It stores opaque asset storage keys, not filesystem paths. Media binaries are deliberately not stored in LiteDB; the later asset-storage phase owns their safe file layout and lifecycle.
 
 ## Transactions and concurrency
 
@@ -22,7 +22,7 @@ Project creation inserts a new aggregate document in a transaction. Versioned re
 
 ## Schema upgrades
 
-The `_schema` collection stores the current integer schema version. Version 1 is the initial aggregate schema and creates indexes for project name, status and updated timestamp. Bootstrap is idempotent. Future migrations must be added as sequential, deterministic steps and must preserve user data. If a database reports a schema newer than the running application supports, startup fails with `persistence.schema_newer`; the adapter never silently downgrades a database.
+The `_schema` collection stores the current integer schema version. Version 1 was the initial aggregate schema. Version 2 adds nullable project, scene and shot pre-archive lifecycle snapshots; LiteDB's additive document fields default to null for existing records. Bootstrap is idempotent and updates the schema marker without rewriting or guessing legacy lifecycle state. Future migrations must be added as sequential, deterministic steps and must preserve user data. If a database reports a schema newer than the running application supports, startup fails with `persistence.schema_newer`; the adapter never silently downgrades a database.
 
 ## Error behavior
 
