@@ -116,13 +116,14 @@ public sealed class ProductionMediaStorageTests
         Guid stableId = Guid.NewGuid();
         byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2];
         StoredProductionMedia first = await storage.StoreAsync(new MemoryStream(png), "frame.png", CancellationToken.None, stableId);
-        StoredProductionMedia retry = await storage.StoreAsync(new MemoryStream(png), "frame.png", CancellationToken.None, stableId);
+        FileProductionMediaStorage restartedStorage = new(_dataDirectory);
+        StoredProductionMedia retry = await restartedStorage.StoreAsync(new MemoryStream(png), "frame.png", CancellationToken.None, stableId);
 
         Assert.That(retry.StorageKey, Is.EqualTo(first.StorageKey));
         Assert.That(retry.AlreadyExisted, Is.True);
         ProductionMediaStorageException conflict = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
         {
-            await storage.StoreAsync(new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10, 9, 9]),
+            await restartedStorage.StoreAsync(new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10, 9, 9]),
                 "frame.png", CancellationToken.None, stableId);
         });
         Assert.That(conflict.Code, Is.EqualTo("media.storage.idempotency_conflict"));
