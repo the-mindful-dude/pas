@@ -469,6 +469,35 @@
         await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}/shots`, "POST", { name }, "Shot added to scene.");
         byId("new_shot_name").value = "";
     });
+    byId("generate_shot_button").addEventListener("click", () => {
+        const scene = selectedScene();
+        const shot = selectedShot();
+        const project = state.selected?.project;
+        if (!project || !scene || !shot) return;
+        if (project.status.toLowerCase() === "archived" || scene.status.toLowerCase() === "archived" || shot.status.toLowerCase() === "archived") {
+            setStatus("Archived production records cannot be sent to generation.", "error");
+            return;
+        }
+        const context = {
+            projectId: project.id,
+            projectName: project.name,
+            sceneId: scene.id,
+            sceneName: scene.name,
+            shotId: shot.id,
+            shotName: shot.name,
+            creativeBrief: shot.creativeBrief || "",
+            prompt: shot.prompt || "",
+            negativePrompt: shot.negativePrompt || "",
+            durationMilliseconds: shot.durationMilliseconds ?? null
+        };
+        try {
+            sessionStorage.setItem("pas.production.generation-context", JSON.stringify(context));
+            window.location.assign("/Text2Image?productionShot=1");
+        } catch (error) {
+            setStatus("The browser could not retain this shot context. Check session storage permissions and try again.", "error");
+        }
+    });
+
     byId("edit_shot_form").addEventListener("submit", async event => {
         event.preventDefault();
         const scene = selectedScene();
@@ -512,7 +541,11 @@
     });
     elements.filter.addEventListener("input", renderList);
 
-    loadProjects().catch(error => {
+    const returnContext = new URLSearchParams(window.location.search);
+    state.selectedSceneId = returnContext.get("sceneId");
+    state.selectedShotId = returnContext.get("shotId");
+    const requestedProjectId = returnContext.get("projectId");
+    loadProjects(requestedProjectId || null).catch(error => {
         elements.list.replaceChildren(element("div", "production-no-projects", "Unable to load project workspaces."));
         setStatus(error.message, "error");
     });
