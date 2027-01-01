@@ -470,12 +470,11 @@ internal static class ProductionProjectDocumentMapper
         foreach ((ProductionSceneDocument sceneDocument, ProductionScene scene) in scenes)
         {
             foreach (ProductionShotDocument shotDocument in sceneDocument.Shots ?? [])
-                RestoreShotStatus(project, scene.Id, new ShotId(Guid.Parse(shotDocument.Id)),
-                    (ShotStatus)(shotDocument.StatusBeforeProjectArchive ?? shotDocument.Status), updated);
+                project.FindShot(scene.Id, new ShotId(Guid.Parse(shotDocument.Id))).RestoreLifecycleStatus(
+                    (ShotStatus)(shotDocument.StatusBeforeProjectArchive ?? shotDocument.Status));
             SceneStatus status = (SceneStatus)(sceneDocument.StatusBeforeProjectArchive ?? sceneDocument.Status);
-            if (status == SceneStatus.InProgress) project.MarkSceneInProgress(scene.Id, updated);
-            else if (status == SceneStatus.Complete) project.MarkSceneComplete(scene.Id, updated);
-            else if (status == SceneStatus.Archived) project.ArchiveScene(scene.Id, updated);
+            if (status == SceneStatus.Archived) project.ArchiveScene(scene.Id, updated);
+            else scene.RestoreLifecycleStatus(status);
         }
 
         ProjectStatus storedStatus = (ProjectStatus)(document.StatusBeforeArchive ?? document.Status);
@@ -487,19 +486,6 @@ internal static class ProductionProjectDocumentMapper
         }
         project.RestoreUpdatedUtc(updated);
         return project;
-    }
-
-    private static void RestoreShotStatus(ProductionProject project, SceneId sceneId, ShotId shotId, ShotStatus status, DateTimeOffset now)
-    {
-        if (status is ShotStatus.Ready or ShotStatus.Generating or ShotStatus.Generated or ShotStatus.Approved or ShotStatus.Rejected)
-            project.MarkShotReady(sceneId, shotId, now);
-        if (status is ShotStatus.Generating or ShotStatus.Generated or ShotStatus.Approved or ShotStatus.Rejected)
-            project.MarkShotGenerating(sceneId, shotId, now);
-        if (status is ShotStatus.Generated or ShotStatus.Approved or ShotStatus.Rejected)
-            project.MarkShotGenerated(sceneId, shotId, now);
-        if (status == ShotStatus.Approved) project.ApproveShot(sceneId, shotId, now);
-        else if (status == ShotStatus.Rejected) project.RejectShot(sceneId, shotId, now);
-        else if (status == ShotStatus.Archived) project.ArchiveShot(sceneId, shotId, now);
     }
 
     private static string Format(DateTimeOffset value) => value.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
