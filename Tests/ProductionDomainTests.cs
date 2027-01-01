@@ -164,4 +164,25 @@ public class ProductionDomainTests
         Assert.That(project.Scenes[0].Id, Is.EqualTo(first.Id));
     }
 
+    [Test]
+    public void SceneAndShotCannotBeArchivedWhileTheirGenerationJobsAreActive()
+    {
+        ProductionProject project = new(ProjectId.New(), "Active generation", Now);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+        ProductionGenerationJob job = project.CreateGenerationJob("image", "prompt", "", null, Now, scene.Id, shot.Id);
+        project.StartGenerationJob(job.Id, Now.AddMinutes(1));
+
+        ProductionDomainException shotError = Assert.Throws<ProductionDomainException>(() => project.ArchiveShot(scene.Id, shot.Id, Now.AddMinutes(2)));
+        Assert.That(shotError.Code, Is.EqualTo("shot.generation.active"));
+        ProductionDomainException sceneError = Assert.Throws<ProductionDomainException>(() => project.ArchiveScene(scene.Id, Now.AddMinutes(2)));
+        Assert.That(sceneError.Code, Is.EqualTo("scene.generation.active"));
+
+        project.CancelGenerationJob(job.Id, Now.AddMinutes(3));
+        project.ArchiveShot(scene.Id, shot.Id, Now.AddMinutes(4));
+        project.ArchiveScene(scene.Id, Now.AddMinutes(5));
+        Assert.That(scene.Status, Is.EqualTo(SceneStatus.Archived));
+        Assert.That(shot.Status, Is.EqualTo(ShotStatus.Archived));
+    }
+
 }
