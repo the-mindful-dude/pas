@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -302,7 +303,7 @@ public static class ProductionWorkspaceEndpoints
         IFormCollection form = await httpRequest.ReadFormAsync(cancellationToken);
         IFormFile file = form.Files.GetFile("file");
         if (file is null || file.Length == 0) return Results.BadRequest(new { code = "media.file.required" });
-        if (file.Length > FileProductionMediaStorage.MaximumFileLength)
+        if (file.Length > IProductionMediaStorage.MaximumFileLength)
             return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         SceneId? sceneId = null;
         ShotId? shotId = null;
@@ -319,7 +320,7 @@ public static class ProductionWorkspaceEndpoints
         ShotAssetUsage usage = ShotAssetUsage.Reference;
         if (!string.IsNullOrWhiteSpace(form["usage"]))
         {
-            if (!Enum.TryParse(form["usage"], ignoreCase: true, out usage) || !Enum.IsDefined(typeof(ShotAssetUsage), usage))
+            if (!Enum.TryParse(form["usage"].ToString(), ignoreCase: true, out usage) || !Enum.IsDefined(typeof(ShotAssetUsage), usage))
                 return Results.BadRequest(new { code = "asset.usage.invalid" });
         }
         try
