@@ -265,3 +265,27 @@
     background: color-mix(in srgb, var(--state-warning, #c4aa78) 6%, transparent);
 }
 .production-shot-status.is-planned { color: var(--pw-muted); }
+
+/* Durable generation history is a first-class part of the project workspace. */
+.production-generation-history { display: grid; gap: .85rem; margin-top: 1.5rem; padding: clamp(.9rem, 1.8vw, 1.25rem); border: 1px solid var(--pw-border); border-radius: 1.15rem; background: linear-gradient(145deg, color-mix(in srgb, var(--pw-raised) 78%, transparent), var(--pw-surface)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%), 0 10px 26px rgb(0 0 0 / 9%); }
+.production-generation-history-list { display: grid; gap: .55rem; }
+.production-history-empty { padding: 1.1rem; border: 1px dashed var(--pw-border); border-radius: .9rem; color: var(--pw-muted); font-size: .75rem; text-align: center; }
+.production-generation-job { display: grid; grid-template-columns: minmax(10rem, 1fr) auto minmax(6rem, .45fr) auto; align-items: center; gap: .8rem; padding: .8rem .9rem; border: 1px solid var(--pw-border); border-radius: .9rem; background: color-mix(in srgb, var(--pw-raised) 82%, transparent); transition: border-color 160ms ease, background 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
+.production-generation-job:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--pw-strong) 25%, var(--pw-border)); background: color-mix(in srgb, var(--pw-raised) 94%, white 2%); box-shadow: 0 9px 22px rgb(0 0 0 / 12%); }
+.production-generation-job-identity { display: grid; min-width: 0; gap: .18rem; }
+.production-generation-job-identity strong { overflow: hidden; color: var(--pw-text); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.production-generation-job-identity span, .production-generation-job-detail { color: var(--pw-muted); font-size: .66rem; }
+.production-job-state { padding: .28rem .55rem; border: 1px solid var(--pw-border); border-radius: 999px; color: var(--pw-muted); font-size: .61rem; font-weight: 700; white-space: nowrap; }
+.production-job-state.is-succeeded { color: var(--state-success, #86a995); border-color: color-mix(in srgb, var(--state-success, #86a995) 30%, var(--pw-border)); }
+.production-job-state.is-failed { color: var(--state-danger, #c58d8d); border-color: color-mix(in srgb, var(--state-danger, #c58d8d) 30%, var(--pw-border)); }
+.production-job-state.is-running { color: var(--pw-strong); border-color: color-mix(in srgb, var(--pw-strong) 35%, var(--pw-border)); }
+.production-job-progress { display: flex; align-items: center; gap: .45rem; }
+.production-job-progress-track { display: block; height: .32rem; flex: 1; overflow: hidden; border-radius: 999px; background: var(--pw-border); }
+.production-job-progress-fill { display: block; height: 100%; border-radius: inherit; background: var(--pw-strong); transition: width 220ms ease; }
+.production-job-progress small { min-width: 2.2rem; color: var(--pw-muted); font-size: .62rem; text-align: right; }
+.production-generation-job-detail { margin: 0; }
+.production-history-open-shot { min-height: 1.9rem; padding: .35rem .65rem; border: 1px solid var(--pw-border); border-radius: 999px; background: transparent; color: var(--pw-text); font: inherit; font-size: .65rem; cursor: pointer; transition: border-color 150ms ease, background 150ms ease, transform 150ms ease; }
+.production-history-open-shot:hover { transform: translateY(-1px); border-color: var(--pw-strong); background: var(--pw-raised); }
+.production-history-open-shot:focus-visible { outline: 2px solid var(--focus-ring, #d4d4d8); outline-offset: 3px; }
+@media (max-width: 760px) { .production-generation-job { grid-template-columns: minmax(0, 1fr) auto; } .production-job-progress { grid-column: 1; } .production-generation-job-detail { grid-column: 1 / -1; } .production-history-open-shot { grid-column: 2; grid-row: 2; } }
+@media (prefers-reduced-motion: reduce) { .production-generation-job, .production-job-progress-fill, .production-history-open-shot { transition: none; } }
