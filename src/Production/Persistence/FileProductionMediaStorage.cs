@@ -117,7 +117,7 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
         return path;
     }
 
-    private static string SanitizeFileName(string value)
+    internal static string SanitizeFileName(string value)
     {
         string name = Path.GetFileName((value ?? "").Replace('\\', '/')).Trim();
         foreach (char invalid in Path.GetInvalidFileNameChars()) name = name.Replace(invalid, '_');
