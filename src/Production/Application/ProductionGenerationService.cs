@@ -101,7 +101,7 @@ public sealed class ProductionGenerationService(IProductionProjectRepository pro
         AssetId[] outputs = outputAssetIds?.Distinct().ToArray() ?? [];
         if (job.Status == GenerationJobStatus.Succeeded
             && job.OutputAssetIds.Count == outputs.Length
-            && job.OutputAssetIds.All(outputs.Contains))
+            && job.OutputAssetIds.All(id => outputs.Contains(id)))
             return;
 
         project.CompleteGenerationJob(jobId, outputs, _timeProvider.GetUtcNow());
