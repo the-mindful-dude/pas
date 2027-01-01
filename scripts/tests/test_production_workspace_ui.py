@@ -119,7 +119,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         for element_id in (
             "create_scene_form", "scene_list", "scene_workspace", "edit_scene_form",
             "create_shot_form", "shot_list", "edit_shot_form", "edit_shot_brief",
-            "edit_shot_prompt", "edit_shot_negative_prompt", "edit_shot_duration",
+            "edit_shot_prompt", "edit_shot_negative_prompt", "edit_shot_duration", "back_to_projects",
+            "production_projects_panel", "production_create_panel", "production_workspace_grid",
         ):
             with self.subTest(element_id=element_id):
                 self.assertIn(f'id="{element_id}"', self.page)
@@ -135,7 +136,11 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn(".production-shot-card:hover", self.styles)
         self.assertIn(".production-scene-row:hover", self.styles)
         self.assertIn(".production-shot-editor", self.styles)
+        self.assertIn(".production-workspace-grid.has-selected-project", self.styles)
+        self.assertIn(".production-shot-card:hover", self.styles)
+        self.assertIn(".production-scene-row:hover", self.styles)
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
+        self.assertIn('byId("back_to_projects").addEventListener("click"', self.script)
 
 if __name__ == "__main__":
     unittest.main()
