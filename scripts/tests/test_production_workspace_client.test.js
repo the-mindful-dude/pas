@@ -21,6 +21,7 @@ class FakeElement {
         this.textContent = "";
         this.className = "";
         this.disabled = false;
+        this.classList = { add: name => { this.className = (this.className + " " + name).trim(); }, remove: name => { this.className = this.className.split(" ").filter(item => item !== name).join(" "); } };
     }
     append(...items) { this.children.push(...items); }
     replaceChildren(...items) { this.children = [...items]; }
@@ -224,6 +225,7 @@ test("switches between independent project IDs without retaining the previous de
     assert.equal(cards.length, 2);
     await cards.find(card => card.dataset.projectId === "project-b").dispatch("click");
     assert.equal(app.nodes.detail_name.textContent, "Beta");
+    await app.nodes.back_to_projects.dispatch("click");
     await app.nodes.project_list.children.find(card => card.dataset.projectId === "project-a").dispatch("click");
     assert.equal(app.nodes.detail_name.textContent, "Alpha");
     assert(app.calls.some(call => call.url.endsWith("/project-a")));
