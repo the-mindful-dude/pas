@@ -176,7 +176,7 @@ public sealed class ProductionArchiveService(
 
             await _projects.AddAsync(project, cancellationToken);
             newlyStoredKeys.Clear();
-            return await _projects.GetVersionedAsync(project.Id, cancellationToken);
+            return new ProductionProjectRecord(project, 1);
         }
         catch (Exception importException)
         {
