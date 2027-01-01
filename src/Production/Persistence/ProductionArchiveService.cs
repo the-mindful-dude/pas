@@ -154,7 +154,9 @@ public sealed class ProductionArchiveService(
                 await using (Stream mediaStream = mediaEntry.Open())
                     stored = await _mediaStorage.StoreAsync(mediaStream, asset.FileName, cancellationToken);
                 newlyStoredKeys.Add(stored.StorageKey);
-                if (stored.Length != mediaEntry.Length
+                AssetMediaKind detectedKind = stored.MediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ? AssetMediaKind.Image
+                    : stored.MediaType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? AssetMediaKind.Video : AssetMediaKind.Audio;
+                if (stored.Length != mediaEntry.Length || detectedKind != (AssetMediaKind)asset.MediaKind
                     || (!string.IsNullOrWhiteSpace(asset.Sha256) && !string.Equals(stored.Sha256, asset.Sha256, StringComparison.OrdinalIgnoreCase))
                     || (!string.IsNullOrWhiteSpace(asset.MediaType) && !string.Equals(stored.MediaType, asset.MediaType, StringComparison.OrdinalIgnoreCase)))
                     throw new ProductionArchiveException("archive.asset_integrity_failed", $"Media integrity validation failed for '{asset.FileName}'.");
@@ -228,8 +230,11 @@ public sealed class ProductionArchiveService(
         if (length == 0)
             throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media is empty for '{asset.FileName}'.");
         (string detectedMediaType, string detectedExtension) = FileProductionMediaStorage.DetectMedia(prefix, prefixLength);
+        AssetMediaKind detectedKind = detectedMediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ? AssetMediaKind.Image
+            : detectedMediaType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? AssetMediaKind.Video : AssetMediaKind.Audio;
         string digest = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
-        if ((!string.IsNullOrWhiteSpace(asset.Sha256) && !string.Equals(digest, asset.Sha256, StringComparison.OrdinalIgnoreCase))
+        if (detectedKind != asset.MediaKind
+            || (!string.IsNullOrWhiteSpace(asset.Sha256) && !string.Equals(digest, asset.Sha256, StringComparison.OrdinalIgnoreCase))
             || (!string.IsNullOrWhiteSpace(asset.MediaType) && !string.Equals(detectedMediaType, asset.MediaType, StringComparison.OrdinalIgnoreCase)))
             throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media integrity validation failed for '{asset.FileName}'.");
         archiveAsset.Sha256 = digest;
