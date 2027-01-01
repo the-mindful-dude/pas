@@ -197,7 +197,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         ):
             with self.subTest(contract=contract):
                 self.assertIn(contract, archive)
-        self.assertIn("ProductionArchiveService", (ROOT / "src/Production/Persistence/ProductionPersistenceServiceCollectionExtensions.cs").read_text(encoding="utf-8"))
+        registrations = (ROOT / "src/Production/Persistence/ProductionPersistenceServiceCollectionExtensions.cs").read_text(encoding="utf-8")
+        self.assertEqual(registrations.count("AddSingleton<ProductionArchiveService>"), 2)
         self.assertIn('id="production_import_input"', self.page)
         self.assertIn('id="export_project_button"', self.page)
         self.assertIn("async function importProductionArchive(file)", self.script)
