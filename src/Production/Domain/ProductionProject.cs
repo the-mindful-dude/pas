@@ -266,6 +266,8 @@ public sealed class ProductionProject
         if (newOrder < 0 || newOrder >= _scenes.Count)
             throw new ProductionDomainException("project.scene.order.invalid", "Scene order must be within the current project range.");
         ProductionScene scene = _scenes[current];
+        if (scene.Status == SceneStatus.Archived)
+            throw new ProductionDomainException("scene.archived", "An archived scene cannot be reordered.");
         _scenes.RemoveAt(current);
         _scenes.Insert(newOrder, scene);
         for (int i = 0; i < _scenes.Count; i++) _scenes[i].Order = i;
