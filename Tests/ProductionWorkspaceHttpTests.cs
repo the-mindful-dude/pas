@@ -164,6 +164,7 @@ public sealed class ProductionWorkspaceHttpTests
         string projectId = null;
         string sceneId = null;
         string shotId = null;
+        string otherProjectId = null;
         try
         {
             await using (WebApplication app = CreateDurableApplication(dataDirectory))
@@ -205,6 +206,11 @@ public sealed class ProductionWorkspaceHttpTests
                 HttpResponseMessage archiveShot = await SendVersionedAsync(client,
                     $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}/archive", HttpMethod.Post, version);
                 Assert.That(archiveShot.IsSuccessStatusCode, Is.True);
+
+                HttpResponseMessage createOther = await client.PostAsJsonAsync("/api/production/projects",
+                    new { name = "Independent production", description = "" });
+                JsonDocument otherProject = JsonDocument.Parse(await createOther.Content.ReadAsStringAsync());
+                otherProjectId = otherProject.RootElement.GetProperty("id").GetString();
             }
 
             await using (WebApplication restarted = CreateDurableApplication(dataDirectory))
@@ -224,6 +230,11 @@ public sealed class ProductionWorkspaceHttpTests
                 Assert.That(shot.GetProperty("prompt").GetString(), Is.EqualTo("cinematic close-up"));
                 Assert.That(shot.GetProperty("durationMilliseconds").GetInt32(), Is.EqualTo(6000));
                 Assert.That(shot.GetProperty("status").GetString(), Is.EqualTo("Archived"));
+
+                HttpResponseMessage isolatedResponse = await client.GetAsync($"/api/production/projects/{otherProjectId}");
+                JsonDocument isolated = JsonDocument.Parse(await isolatedResponse.Content.ReadAsStringAsync());
+                Assert.That(isolated.RootElement.GetProperty("scenes").GetArrayLength(), Is.Zero);
+                Assert.That(isolated.RootElement.GetProperty("project").GetProperty("name").GetString(), Is.EqualTo("Independent production"));
             }
         }
         finally
