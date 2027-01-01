@@ -278,7 +278,7 @@ public static class ProductionWorkspaceEndpoints
         {
             ProductionAsset asset = await service.RegisterOutputAssetAsync(id, (AssetMediaKind)request.MediaKind,
                 request.StorageKey, request.FileName ?? "", request.MediaType ?? "", request.Sha256 ?? "",
-                new GenerationJobId(Guid.TryParse(request.JobId, out Guid sourceJobGuid) ? sourceJobGuid : Guid.Empty),
+                new GenerationJobId(sourceJobGuid),
                 version, cancellationToken);
             ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
             return Results.Created($"/api/production/projects/{id}/assets/{asset.Id}",
