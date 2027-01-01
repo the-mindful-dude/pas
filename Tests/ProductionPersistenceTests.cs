@@ -53,6 +53,7 @@ public sealed class ProductionPersistenceTests
             projectId = project.Id;
             ProductionScene scene = project.AddScene("Opening", Now.AddMinutes(1));
             sceneId = scene.Id;
+            project.UpdateSceneDescription(scene.Id, "Exterior at first light", Now.AddMinutes(2));
             ProductionShot shot = project.AddShot(scene.Id, "Wide establishing shot", Now.AddMinutes(2));
             shotId = shot.Id;
             project.UpdateShotBrief(scene.Id, shot.Id, "A quiet coastal town at dawn", Now.AddMinutes(3));
@@ -110,6 +111,7 @@ public sealed class ProductionPersistenceTests
 
         Assert.That(restoredScene.Id, Is.EqualTo(sceneId));
         Assert.That(restoredScene.Status, Is.EqualTo(SceneStatus.Complete));
+        Assert.That(restoredScene.Description, Is.EqualTo("Exterior at first light"));
         Assert.That(restoredShot.Id, Is.EqualTo(shotId));
         Assert.That(restoredShot.Status, Is.EqualTo(ShotStatus.Approved));
         Assert.That(restoredShot.CreativeBrief, Is.EqualTo("A quiet coastal town at dawn"));
