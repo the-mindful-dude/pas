@@ -422,7 +422,7 @@
     byId("export_project_button").addEventListener("click", exportSelectedProduction);
     byId("production_import_input").addEventListener("change", event => {
         const file = event.target.files?.[0];
-        if (file) importProductionArchive(file);
+        if (file) return importProductionArchive(file);
     });
 
     byId("asset_filter").addEventListener("input", () => {
