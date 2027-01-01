@@ -13,7 +13,7 @@ The project workspace API is a separate application surface from the retained im
 | POST | `/api/production/projects/{id}/archive` | Archive a project using its current version |
 | POST | `/api/production/projects/{id}/activate` | Activate a draft/active project using its current version |
 
-Project IDs are stable GUIDs. Every mutation requires a positive version either in the JSON `version` field or the `If-Match` header. Successful responses return the incremented version. A stale write returns HTTP 409 with `project.concurrency_conflict`; malformed IDs and missing version tokens are rejected before mutation. Domain validation errors are returned as structured validation responses. A project that cannot be archived because generation is queued or running returns a conflict.
+Project IDs are stable GUIDs. Every mutation requires a positive version. The metadata `PUT` accepts the JSON `version` field or the `If-Match` header; the bodyless archive and activate commands require `If-Match`. Successful responses return the incremented version. A stale write returns HTTP 409 with `project.concurrency_conflict`; malformed IDs and missing version tokens are rejected before mutation. Domain validation errors are returned as structured validation responses. A project that cannot be archived because generation is queued or running returns a conflict.
 
 List and detail summaries include counts derived from the aggregate; no media binary is returned. Scene summaries retain their explicit order. Project metadata updates apply name and description together in one aggregate save.
 
