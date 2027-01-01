@@ -64,6 +64,10 @@
                     <span class="visually-hidden">Filter projects</span>
                     <input type="search" id="project_filter" placeholder="Filter projects…" />
                 </label>
+                <label class="production-button production-button-secondary production-archive-import" id="production_import_label">
+                    Import production
+                    <input type="file" id="production_import_input" accept=".pasprod,.zip,application/zip,application/vnd.pas.production+zip" />
+                </label>
             </div>
             <div class="production-project-list" id="project_list" aria-live="polite">
                 <div class="production-loading">Loading project workspaces…</div>
@@ -85,6 +89,7 @@
                     </div>
                     <div class="production-detail-actions">
                         <button type="button" class="production-button production-button-secondary" id="back_to_projects" hidden>All projects</button>
+                        <button type="button" class="production-button production-button-secondary" id="export_project_button">Export production</button>
                         <button type="button" class="production-button production-button-secondary" id="edit_project_button">Edit details</button>
                         <button type="button" class="production-button production-button-secondary" id="restore_project_button" hidden>Restore project</button>
                         <button type="button" class="production-button production-button-danger" id="archive_project_button">Archive</button>
