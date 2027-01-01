@@ -19,6 +19,8 @@ public sealed class ProductionProject
     public string Name { get; private set; }
     public string Description { get; private set; }
     public ProjectStatus Status { get; private set; }
+    public ProjectStatus? StatusBeforeArchive { get; private set; }
+    public bool CanRestore => Status == ProjectStatus.Archived && StatusBeforeArchive.HasValue;
     public DateTimeOffset CreatedUtc { get; }
     public DateTimeOffset UpdatedUtc { get; private set; }
     public IReadOnlyList<ProductionScene> Scenes => _sceneView;
@@ -66,9 +68,28 @@ public sealed class ProductionProject
         if (Status == ProjectStatus.Archived) return;
         if (_generationJobs.Any(job => job.Status is GenerationJobStatus.Queued or GenerationJobStatus.Running))
             throw new ProductionDomainException("project.generation.active", "Cancel or finish active generation jobs before archiving the project.");
-        foreach (ProductionScene scene in _scenes) scene.Archive();
+        StatusBeforeArchive = Status;
+        foreach (ProductionScene scene in _scenes) scene.ArchiveByProject();
         Status = ProjectStatus.Archived;
         UpdatedUtc = now;
+    }
+
+
+    /// <summary>Restores the exact lifecycle states captured by the project archive operation.</summary>
+    public void Restore(DateTimeOffset now)
+    {
+        if (!CanRestore)
+            throw new ProductionDomainException("project.restore.unavailable", "This archived project has no recoverable pre-archive lifecycle snapshot.");
+        foreach (ProductionScene scene in _scenes) scene.RestoreFromProjectArchive();
+        Status = StatusBeforeArchive.Value;
+        StatusBeforeArchive = null;
+        UpdatedUtc = now;
+    }
+
+    internal void RestoreLegacyArchived()
+    {
+        Status = ProjectStatus.Archived;
+        StatusBeforeArchive = null;
     }
 
     public void RenameScene(SceneId sceneId, string name, DateTimeOffset now)
