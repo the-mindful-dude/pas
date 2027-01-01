@@ -357,7 +357,7 @@ public static class ProductionWorkspaceEndpoints
         }
         catch (ProductionApplicationException ex) when (ex.Code is "project.not_found" or "asset.not_found")
         { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
-        catch (ProductionMediaStorageException ex) when (ex.Code == "media.file.missing")
+        catch (ProductionMediaStorageException ex) when (ex.Code is "media.file.missing" or "media.storage_key.invalid")
         { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
     }
 
