@@ -83,6 +83,44 @@
         }
     }
 
+    function renderGenerationHistory(jobs) {
+        const list = byId("generation_history_list");
+        list.replaceChildren();
+        const records = Array.isArray(jobs) ? jobs : [];
+        byId("generation_history_count").textContent = records.length + (records.length === 1 ? " job" : " jobs");
+        if (!records.length) {
+            list.append(element("div", "production-history-empty", "No generation jobs have been recorded for this project yet."));
+            return;
+        }
+        for (const job of records) {
+            const row = element("article", "production-generation-job");
+            const identity = element("div", "production-generation-job-identity");
+            const title = element("strong", "", job.engineKey || "Generation job");
+            const metadata = element("span", "", [job.sceneId ? "Scene linked" : "Project-level", job.shotId ? "Shot linked" : null, dateLabel(job.createdUtc)].filter(Boolean).join(" · "));
+            identity.append(title, metadata);
+            const status = element("span", "production-job-state is-" + String(job.status || "queued").toLowerCase(), job.status || "Queued");
+            const progress = element("div", "production-job-progress");
+            const track = element("span", "production-job-progress-track");
+            const fill = element("span", "production-job-progress-fill");
+            fill.style.width = Math.max(0, Math.min(100, Number(job.progress) || 0)) + "%";
+            track.append(fill);
+            progress.append(track, element("small", "", job.status === "Succeeded" ? "100%" : String(Math.max(0, Number(job.progress) || 0)) + "%"));
+            const detail = element("p", "production-generation-job-detail", job.errorMessage || (job.outputAssetIds?.length ? String(job.outputAssetIds.length) + " output asset(s)" : job.dispatchReference || "Awaiting backend dispatch"));
+            row.append(identity, status, progress, detail);
+            if (job.sceneId && job.shotId) {
+                const open = element("button", "production-history-open-shot", "Open shot");
+                open.type = "button";
+                open.addEventListener("click", () => {
+                    state.selectedSceneId = job.sceneId;
+                    state.selectedShotId = job.shotId;
+                    renderProductionOutline(state.selected);
+                    byId("shot_editor_title").scrollIntoView?.({ behavior: "smooth", block: "center" });
+                });
+                row.append(open);
+            }
+            list.append(row);
+        }
+    }
     function renderDetails(details) {
         const project = details.project;
         state.selected = details;
@@ -110,6 +148,7 @@
         byId("restore_project_button").hidden = !archived || !project.canRestore;
         byId("edit_project_button").hidden = archived;
         renderProductionOutline(details);
+        renderGenerationHistory(details.generationJobs);
         elements.editForm.hidden = true;
         renderList();
     }
