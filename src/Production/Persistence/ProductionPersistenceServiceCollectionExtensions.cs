@@ -25,4 +25,16 @@ public static class ProductionPersistenceServiceCollectionExtensions
         services.AddSingleton<ProductionGenerationService>();
         return services;
     }
+
+    /// <summary>Registers process-local production services for hosts running with persistence disabled.</summary>
+    public static IServiceCollection AddProductionInMemory(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddSingleton<IProductionProjectRepository, InMemoryProductionProjectRepository>();
+        services.AddSingleton<ProductionProjectService>();
+        services.AddSingleton<ProductionWorkspaceService>();
+        services.AddSingleton<ProductionGenerationService>();
+        return services;
+    }
 }
