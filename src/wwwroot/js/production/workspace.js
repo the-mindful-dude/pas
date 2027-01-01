@@ -333,7 +333,8 @@
             const index = element("span", "production-shot-index", String(shot.order + 1).padStart(2, "0"));
             const copy = element("span", "production-shot-copy");
             copy.append(element("strong", "", shot.name), element("small", "", shot.creativeBrief || shot.prompt || "No creative brief yet"));
-            const status = element("span", "production-shot-status", shot.status);
+            const status = element("span", "production-shot-status is-" + shot.status.toLowerCase(), shot.status);
+            select.setAttribute("aria-pressed", String(shot.id === state.selectedShotId));
             select.append(index, copy, status);
             select.addEventListener("click", () => {
                 state.selectedShotId = shot.id;
