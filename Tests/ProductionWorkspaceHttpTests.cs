@@ -113,9 +113,17 @@ public sealed class ProductionWorkspaceHttpTests
             Assert.That(archivedScene.RootElement.GetProperty("scenes")[0].GetProperty("shots").EnumerateArray()
                 .All(item => item.GetProperty("status").GetString() == "Archived"), Is.True);
 
+            HttpResponseMessage foreignProjectResponse = await client.PostAsJsonAsync("/api/production/projects",
+                new { name = "Foreign project", description = "" });
+            Assert.That(foreignProjectResponse.IsSuccessStatusCode, Is.True);
+            JsonDocument foreignProject = JsonDocument.Parse(await foreignProjectResponse.Content.ReadAsStringAsync());
+            string foreignProjectId = foreignProject.RootElement.GetProperty("id").GetString();
+            long foreignVersion = foreignProject.RootElement.GetProperty("version").GetInt64();
             HttpResponseMessage foreignSceneShot = await SendVersionedAsync(client,
-                $"/api/production/projects/{Guid.NewGuid():N}/scenes/{sceneId}/shots", HttpMethod.Post, 1, new { name = "Must not attach" });
-            Assert.That((int)foreignSceneShot.StatusCode, Is.EqualTo(404));
+                $"/api/production/projects/{foreignProjectId}/scenes/{sceneId}/shots", HttpMethod.Post, foreignVersion, new { name = "Must not attach" });
+            Assert.That((int)foreignSceneShot.StatusCode, Is.EqualTo(400));
+            JsonDocument foreignError = JsonDocument.Parse(await foreignSceneShot.Content.ReadAsStringAsync());
+            Assert.That(foreignError.RootElement.GetProperty("code").GetString(), Is.EqualTo("project.scene.not_found"));
         }
         finally
         {
