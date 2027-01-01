@@ -135,8 +135,9 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("associatedShot.AttachAsset", domain)
         self.assertIn("ShotAssetUsage.Output", domain)
         self.assertIn("SourceGenerationJobId", domain)
-        self.assertIn("SourceGenerationJobId", service)
-        self.assertIn("CurrentSchemaVersion = 3", (ROOT / "src/Production/Persistence/ProductionProjectRepository.cs").read_text(encoding="utf-8"))
+        persistence = (ROOT / "src/Production/Persistence/ProductionProjectRepository.cs").read_text(encoding="utf-8")
+        self.assertIn("SourceGenerationJobId", persistence)
+        self.assertIn("CurrentSchemaVersion = 3", persistence)
         self.assertIn("TryGetVersion(httpRequest, null, out long version)", self.endpoints)
         self.assertIn("project.concurrency_conflict", self.endpoints)
 
