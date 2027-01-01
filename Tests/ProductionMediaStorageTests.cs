@@ -65,6 +65,18 @@ public sealed class ProductionMediaStorageTests
     }
 
     [Test]
+    public async Task FileStoreEnforcesConfiguredSizeLimitAndCleansPartialUpload()
+    {
+        FileProductionMediaStorage storage = new(_dataDirectory, maximumFileLength: 8);
+        ProductionMediaStorageException tooLarge = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
+            await storage.StoreAsync(new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10, 1]),
+                "large.png", CancellationToken.None));
+
+        Assert.That(tooLarge.Code, Is.EqualTo("media.file.too_large"));
+        Assert.That(Directory.GetFiles(Path.Combine(_dataDirectory, "Production", "Media")), Is.Empty);
+    }
+
+    [Test]
     public void FileStoreRejectsForgedAndTraversalStorageKeys()
     {
         FileProductionMediaStorage storage = new(_dataDirectory);
