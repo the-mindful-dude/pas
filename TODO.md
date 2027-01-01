@@ -184,12 +184,13 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Define deletion safeguards: expose no hard-delete endpoint or UI until asset/history reference checks, media retention policy and explicit destructive confirmation exist; archive retains project records and media references.
 - [x] Resolve every project-scoped query and command by stable project ID; no ambient project selection is used by the API.
 - [x] Implement browser project switching by stable project ID and fetch the selected aggregate on every switch.
-- [ ] Add end-to-end multi-project isolation tests against the HTTP API and durable repository.
+- [ ] Execute the authored HTTP-host integration test against the durable LiteDB repository and verify multi-project isolation in a full .NET 10 checkout.
 - [x] Expose scene/shot/asset/generation counts and recent aggregate update time in project summaries.
 - [x] Apply semantic surfaces, responsive layout, visible focus states, reduced-motion handling and rounded geometry to the browser workspace.
 - [x] Add application/repository regression tests for detached aggregate isolation, nested ID preservation, cancellation and optimistic concurrency.
 - [x] Add browser-client Node tests for create/edit/archive, project switching, stale-write recovery and safe text rendering; wire them into the primary build/check workflow.
-- [ ] Add ASP.NET endpoint integration tests and real browser automation when the .NET 10 checkout/runtime is available.
+- [x] Add ASP.NET endpoint integration tests using an ephemeral Kestrel host and in-memory repository; execute them in CI when a .NET 10 checkout/runtime is available.
+- [ ] Add real browser automation and visually inspect desktop/mobile layouts in a browser.
 - [x] Document API routes, version contract, persistence modes and production data location.
 
 **Exit criteria:** Users can create and maintain multiple projects; switching never leaks or mutates another project's data; lifecycle operations respect retention rules; production workspaces are distinct from but integrated with the retained generation interface.
@@ -204,17 +205,17 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Implement scene creation, editing, reordering, archiving and deletion.
-- [ ] Implement shot creation, editing, reordering, archiving and deletion within a scene.
-- [ ] Add only production-relevant scene and shot metadata, with documented semantics.
-- [ ] Implement project workspace navigation into scenes and shot lists.
-- [ ] Provide clear empty, validation, loading and error states.
-- [ ] Persist stable ordering when items are inserted, moved or removed.
-- [ ] Prevent shots from being attached to scenes in another project.
-- [ ] Define shot-level prompts, generation parameters and notes without coupling to a specific backend.
-- [ ] Preserve links to generation history and assets when scenes/shots are archived or reorganized.
-- [ ] Add tests for hierarchy invariants, lifecycle transitions, ownership and ordering edge cases.
-- [ ] Update user and architecture documentation.
+- [x] Implement scene creation, editing, reordering and non-destructive archival; defer hard deletion until retention/reference safeguards are implemented.
+- [x] Implement shot creation, editing, reordering and non-destructive archival within a scene; defer hard deletion for the same retention safeguards.
+- [x] Add production-relevant scene descriptions and shot creative briefs, positive/negative prompts and optional duration with documented semantics.
+- [x] Implement connected project workspace navigation into a scene rail, ordered shot list and contextual shot editor.
+- [x] Provide empty, validation, loading, error, archived and concurrency-conflict states across the hierarchy.
+- [x] Persist stable zero-based contiguous scene and shot ordering through expected-version aggregate saves.
+- [x] Prevent shots from being attached to scenes in another project; validate all nested identifiers through the supplied project aggregate.
+- [x] Keep shot prompts, briefs and duration backend-neutral; defer generation engine settings to Phase 09.
+- [x] Preserve stable scene/shot IDs and existing asset/history references when records are archived or reordered.
+- [x] Add domain/application regression coverage for ownership, ordering, lifecycle and archive restrictions; add a real HTTP-host integration test covering create/edit/reorder/archive, stale versions and cross-project references (authored; execution pending).
+- [x] Update production workspace and architecture documentation with the connected information architecture and route contracts.
 
 **Exit criteria:** Projects contain multiple scenes; scenes contain multiple shots; ownership and ordering are enforced and persisted; the Project → Scene → Shot hierarchy is navigable; history and asset references remain valid.
 
