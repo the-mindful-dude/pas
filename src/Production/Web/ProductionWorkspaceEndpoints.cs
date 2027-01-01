@@ -21,6 +21,8 @@ public static class ProductionWorkspaceEndpoints
         group.MapGet("/", ListAsync);
         group.MapPost("/", CreateAsync);
         group.MapGet("/{projectId}", GetAsync);
+        group.MapGet("/{projectId}/export", ExportArchiveAsync);
+        group.MapPost("/import", ImportArchiveAsync);
         group.MapPut("/{projectId}", UpdateAsync);
         group.MapPost("/{projectId}/archive", ArchiveAsync);
         group.MapPost("/{projectId}/restore", RestoreAsync);
@@ -77,6 +79,95 @@ public static class ProductionWorkspaceEndpoints
         catch (ProductionApplicationException exception) when (exception.Code == "project.not_found")
         {
             return Results.NotFound(new { code = exception.Code, message = exception.Message });
+        }
+    }
+
+    private static async Task<IResult> ExportArchiveAsync(string projectId, ProductionArchiveService archives, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        try
+        {
+            string temporaryPath = Path.Combine(Path.GetTempPath(), "pas-export-" + Guid.NewGuid().ToString("N") + ".pasprod");
+            FileStream output = new(temporaryPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920,
+                FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.DeleteOnClose);
+            try
+            {
+                await archives.ExportAsync(id, output, cancellationToken);
+                await output.FlushAsync(cancellationToken);
+                output.Position = 0;
+                return Results.File(output, "application/vnd.pas.production+zip", id + ".pasprod");
+            }
+            catch
+            {
+                await output.DisposeAsync();
+                throw;
+            }
+        }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
+        {
+            return Results.NotFound(new { code = ex.Code, message = ex.Message });
+        }
+        catch (ProductionArchiveException ex)
+        {
+            return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity,
+                extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
+        }
+        catch (ProductionMediaStorageException ex)
+        {
+            return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity,
+                extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
+        }
+    }
+
+    private static async Task<IResult> ImportArchiveAsync(HttpRequest request, ProductionArchiveService archives,
+        CancellationToken cancellationToken)
+    {
+        if (request.ContentLength is > ProductionArchiveService.MaximumArchiveLength)
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (!string.IsNullOrWhiteSpace(request.ContentType)
+            && !request.ContentType.StartsWith("application/zip", StringComparison.OrdinalIgnoreCase)
+            && !request.ContentType.StartsWith("application/vnd.pas.production+zip", StringComparison.OrdinalIgnoreCase))
+            return Results.BadRequest(new { code = "archive.content_type.invalid", message = "Upload a .pasprod or ZIP archive as the raw request body." });
+
+        string temporaryPath = Path.Combine(Path.GetTempPath(), "pas-import-" + Guid.NewGuid().ToString("N") + ".pasprod");
+        await using FileStream spool = new(temporaryPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920,
+            FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.DeleteOnClose);
+        try
+        {
+            byte[] buffer = new byte[81920];
+            long total = 0;
+            while (true)
+            {
+                int read = await request.Body.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+                if (read == 0) break;
+                total = checked(total + read);
+                if (total > ProductionArchiveService.MaximumArchiveLength)
+                    return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+                await spool.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+            }
+            if (total == 0) return Results.BadRequest(new { code = "archive.empty" });
+            spool.Position = 0;
+            ProductionProjectRecord imported = await archives.ImportAsync(spool, cancellationToken);
+            return Results.Created($"/api/production/projects/{imported.Project.Id}", ToSummary(imported));
+        }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.duplicate")
+        {
+            return Results.Conflict(new { code = ex.Code, message = ex.Message });
+        }
+        catch (ProductionArchiveException ex)
+        {
+            return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity,
+                extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
+        }
+        catch (ProductionMediaStorageException ex)
+        {
+            int status = ex.Code == "media.file.too_large" ? StatusCodes.Status413PayloadTooLarge : StatusCodes.Status422UnprocessableEntity;
+            return Results.Problem(ex.Message, statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
+        }
+        catch (InvalidDataException ex)
+        {
+            return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity,
+                extensions: new Dictionary<string, object?> { ["code"] = "archive.zip.invalid" });
         }
     }
 
