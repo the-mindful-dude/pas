@@ -11,6 +11,7 @@ using Newtonsoft.Json.Linq;
 using SwarmUI.Accounts;
 using SwarmUI.Media;
 using Studio.Production.Persistence;
+using Studio.Production.Web;
 using SwarmUI.Text2Image;
 using SwarmUI.Utils;
 using SwarmUI.WebAPI;
@@ -157,6 +158,10 @@ public class WebServer
         {
             builder.Services.AddProductionPersistence(Program.DataDir);
         }
+        else
+        {
+            builder.Services.AddProductionInMemory();
+        }
         builder.Logging.SetMinimumLevel(LogLevel);
         WebApp = builder.Build();
         WebApp.Use(async (context, next) =>
@@ -291,6 +296,7 @@ public class WebServer
         WebApp.UseRouting();
         WebApp.UseWebSockets(new WebSocketOptions() { KeepAliveInterval = TimeSpan.FromSeconds(30) });
         WebApp.MapRazorPages().DisableAntiforgery();
+        WebApp.MapProductionWorkspaceEndpoints();
         timer.Check("[Web] core use calls");
         WebApp.MapGet("/", () => Results.Redirect("Text2Image"));
         WebApp.Map("/API/{*Call}", API.HandleAsyncRequest);
