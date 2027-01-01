@@ -272,14 +272,19 @@ public static class ProductionWorkspaceEndpoints
         if (!TryGetVersion(httpRequest, request.Version, out long version)) return Results.BadRequest(new { code = "project.version.required" });
         if (!Enum.IsDefined(typeof(AssetMediaKind), request.MediaKind))
             return Results.BadRequest(new { code = "asset.media_kind.invalid" });
+        if (!Guid.TryParse(request.JobId, out Guid sourceJobGuid) || sourceJobGuid == Guid.Empty)
+            return Results.BadRequest(new { code = "generation.id.invalid" });
         try
         {
             ProductionAsset asset = await service.RegisterOutputAssetAsync(id, (AssetMediaKind)request.MediaKind,
-                request.StorageKey, request.FileName ?? "", request.MediaType ?? "", request.Sha256 ?? "", version, cancellationToken);
+                request.StorageKey, request.FileName ?? "", request.MediaType ?? "", request.Sha256 ?? "",
+                new GenerationJobId(Guid.TryParse(request.JobId, out Guid sourceJobGuid) ? sourceJobGuid : Guid.Empty),
+                version, cancellationToken);
             ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
             return Results.Created($"/api/production/projects/{id}/assets/{asset.Id}",
                 new AssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(), asset.Origin.ToString(),
-                    asset.StorageKey, asset.FileName, asset.MediaType, asset.Sha256, asset.CreatedUtc, record.Version));
+                    asset.StorageKey, asset.FileName, asset.MediaType, asset.Sha256, asset.SourceGenerationJobId?.ToString(),
+                    asset.CreatedUtc, record.Version));
         }
         catch (ProductionConcurrencyException ex) { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
         catch (ProductionApplicationException ex) when (ex.Code == "project.not_found") { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
@@ -442,7 +447,7 @@ public static class ProductionWorkspaceEndpoints
     public sealed record UpdateSceneRequest(string? Name, string? Description, long? Version);
     public sealed record CreateShotRequest(string Name, long? Version);
     public sealed record UpdateShotRequest(string? Name, string? CreativeBrief, string? Prompt, string? NegativePrompt, int? DurationMilliseconds, bool ClearDuration, long? Version);
-    public sealed record RegisterOutputAssetRequest(int MediaKind, string StorageKey, string? FileName, string? MediaType, string? Sha256, long? Version);
+    public sealed record RegisterOutputAssetRequest(int MediaKind, string JobId, string StorageKey, string? FileName, string? MediaType, string? Sha256, long? Version);
     public sealed record CreateGenerationJobRequest(string EngineKey, string? Prompt, string? NegativePrompt,
         Dictionary<string, string>? Settings, string? SceneId, string? ShotId, long? Version);
     public sealed record DispatchReferenceRequest(string DispatchReference);
@@ -450,7 +455,7 @@ public static class ProductionWorkspaceEndpoints
     public sealed record CompleteGenerationRequest(string[]? OutputAssetIds);
     public sealed record FailGenerationRequest(string ErrorCode, string? ErrorMessage);
     public sealed record AssetSummary(string Id, string MediaKind, string Origin, string StorageKey, string FileName,
-        string MediaType, string Sha256, DateTimeOffset CreatedUtc, long ProjectVersion);
+        string MediaType, string Sha256, string? SourceGenerationJobId, DateTimeOffset CreatedUtc, long ProjectVersion);
     public sealed record GenerationJobSummary(string Id, string ProjectId, string? SceneId, string? ShotId,
         string EngineKey, string Prompt, string NegativePrompt, IReadOnlyDictionary<string, string> Settings,
         string[] OutputAssetIds, string Status, int Progress, string DispatchReference, string ErrorCode,
