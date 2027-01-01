@@ -81,4 +81,33 @@ public sealed class ProductionWorkspaceRepositoryTests
             await repository.GetAsync(project.Id, cancellation.Token));
         Assert.That((await repository.GetAsync(project.Id, CancellationToken.None)).Name, Is.EqualTo("Stable"));
     }
+    [Test]
+    public async Task ProjectServiceArchiveAndRestoreRemainIsolatedAcrossIndependentProjects()
+    {
+        InMemoryProductionProjectRepository repository = new();
+        ProductionProjectService service = new(repository, TimeProvider.System);
+        ProductionProject alpha = await service.CreateAsync("Alpha", "First production", CancellationToken.None);
+        ProductionProject beta = await service.CreateAsync("Beta", "Second production", CancellationToken.None);
+
+        ProductionScene alphaScene = await service.AddSceneAsync(alpha.Id, "Alpha only", 1, CancellationToken.None);
+        await service.RenameAsync(alpha.Id, "Alpha revised", 2, CancellationToken.None);
+        await service.ArchiveAsync(alpha.Id, 3, CancellationToken.None);
+
+        ProductionProjectRecord archivedAlpha = await service.GetVersionedAsync(alpha.Id, CancellationToken.None);
+        Assert.That(archivedAlpha.Project.CanRestore, Is.True);
+        await service.RestoreAsync(alpha.Id, archivedAlpha.Version, CancellationToken.None);
+
+        ProductionProjectRecord restoredAlpha = await service.GetVersionedAsync(alpha.Id, CancellationToken.None);
+        ProductionProjectRecord untouchedBeta = await service.GetVersionedAsync(beta.Id, CancellationToken.None);
+        Assert.That(restoredAlpha.Version, Is.EqualTo(5));
+        Assert.That(restoredAlpha.Project.Name, Is.EqualTo("Alpha revised"));
+        Assert.That(restoredAlpha.Project.Status, Is.EqualTo(ProjectStatus.Draft));
+        Assert.That(restoredAlpha.Project.Scenes.Single().Id, Is.EqualTo(alphaScene.Id));
+        Assert.That(restoredAlpha.Project.Scenes.Single().Status, Is.EqualTo(SceneStatus.Planned));
+        Assert.That(untouchedBeta.Version, Is.EqualTo(1));
+        Assert.That(untouchedBeta.Project.Name, Is.EqualTo("Beta"));
+        Assert.That(untouchedBeta.Project.Status, Is.EqualTo(ProjectStatus.Draft));
+        Assert.That(untouchedBeta.Project.Scenes, Is.Empty);
+    }
+
 }
