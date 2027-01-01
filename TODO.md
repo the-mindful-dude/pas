@@ -175,16 +175,16 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Implement versioned project listing with scene, shot, asset and generation-history counts.
 - [x] Implement project detail reads with ordered scene summaries.
 - [x] Implement rename and description editing as one atomic expected-version update.
-- [x] Implement archive and draft/active activation operations with lifecycle validation.
-- [ ] Implement a dedicated browser project workspace landing page with empty, loading, error and populated states.
+- [x] Implement project archival with expected-version validation and retention of nested records.\n- [ ] Define and implement safe restoration that preserves pre-archive project, scene and shot lifecycle states; do not reset nested states during restore.
+- [x] Implement a dedicated `/Production` browser workspace with loading, empty, error and populated states.
 - [ ] Implement restoration from archived state after defining safe nested scene/shot restore semantics.
 - [ ] Define deletion safeguards and confirmation; retain assets and generation history by default.
 - [x] Resolve every project-scoped query and command by stable project ID; no ambient project selection is used by the API.
-- [ ] Implement browser project switching and verify state isolation in the UI.
+- [x] Implement browser project switching by stable project ID and fetch the selected aggregate on every switch.\n- [ ] Add end-to-end multi-project isolation tests against the HTTP API and durable repository.
 - [x] Expose scene/shot/asset/generation counts and recent aggregate update time in project summaries.
-- [ ] Apply the shared rounded Void theme to the new browser workspace when its UI is introduced.
-- [x] Add application/repository regression tests for detached aggregate isolation, nested ID preservation, cancellation and optimistic concurrency.
-- [ ] Add HTTP endpoint integration tests and browser interaction tests when a runnable .NET 10 checkout is available.
+- [x] Apply semantic surfaces, responsive layout, visible focus states, reduced-motion handling and rounded geometry to the browser workspace.
+- [x] Add application/repository regression tests for detached aggregate isolation, nested ID preservation, cancellation and optimistic concurrency.\n- [x] Add browser-client Node tests for create/edit/archive, project switching, stale-write recovery and safe text rendering; wire them into the primary build/check workflow.\n- [ ] Add ASP.NET endpoint integration tests and real browser automation when the .NET 10 checkout/runtime is available.
+- [ ] Add ASP.NET endpoint integration tests and real browser automation when the .NET 10 checkout/runtime is available.
 - [x] Document API routes, version contract, persistence modes and production data location.
 
 **Exit criteria:** Users can create and maintain multiple projects; switching never leaks or mutates another project's data; lifecycle operations respect retention rules; production workspaces are distinct from but integrated with the retained generation interface.
