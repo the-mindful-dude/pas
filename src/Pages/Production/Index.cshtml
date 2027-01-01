@@ -188,6 +188,31 @@
                     </div>
                 </section>
 
+                <section class="production-asset-library" aria-labelledby="asset_library_heading">
+                    <div class="production-section-heading">
+                        <div>
+                            <p class="production-eyebrow">PROJECT MEDIA</p>
+                            <h3 id="asset_library_heading">Asset library</h3>
+                            <p>Review source material and generated outputs stored in this project.</p>
+                        </div>
+                        <span class="production-pill" id="asset_library_count">0 assets</span>
+                    </div>
+                    <div class="production-asset-toolbar">
+                        <label class="production-field production-asset-filter">
+                            <span class="visually-hidden">Filter project assets</span>
+                            <input id="asset_filter" type="search" placeholder="Filter assets…" autocomplete="off" />
+                        </label>
+                        <label class="production-button production-button-secondary production-upload-label" id="asset_upload_label">
+                            Add media
+                            <input id="asset_upload_input" type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,audio/wav,audio/mpeg" />
+                        </label>
+                    </div>
+                    <p class="production-asset-hint" id="asset_upload_hint">PNG, JPEG, GIF, WebP, MP4, WebM, WAV or MP3 · up to 256 MB</p>
+                    <div class="production-asset-grid" id="asset_library_list" aria-live="polite">
+                        <div class="production-history-empty">Assets added to this project will appear here.</div>
+                    </div>
+                </section>
+
                 <section class="production-generation-history" aria-labelledby="generation_history_heading">
                     <div class="production-section-heading">
                         <div>
