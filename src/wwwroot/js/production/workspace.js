@@ -2,7 +2,7 @@
     "use strict";
 
     const apiBase = "/api/production/projects";
-    const state = { projects: [], selectedId: null, selected: null, busy: false };
+    const state = { projects: [], selectedId: null, selected: null, selectedSceneId: null, selectedShotId: null, busy: false };
     const byId = (id) => document.getElementById(id);
     const elements = {
         status: byId("workspace_status"),
@@ -100,19 +100,7 @@
         byId("archive_project_button").hidden = archived;
         byId("restore_project_button").hidden = !archived || !project.canRestore;
         byId("edit_project_button").hidden = archived;
-        const scenes = byId("scene_list");
-        scenes.replaceChildren();
-        if (!details.scenes.length) {
-            scenes.append(element("div", "production-scenes-empty", "No scenes have been created in this project."));
-        } else {
-            for (const scene of details.scenes) {
-                const row = element("div", "production-scene-row");
-                const title = element("strong", "", `${String(scene.order + 1).padStart(2, "0")} · ${scene.name}`);
-                const meta = element("span", "", `${scene.shotCount} shots · ${scene.status}`);
-                row.append(title, meta);
-                scenes.append(row);
-            }
-        }
+        renderProductionOutline(details);
         elements.editForm.hidden = true;
         renderList();
     }
@@ -242,6 +230,231 @@
 
     byId("restore_project_button").addEventListener("click", () => restoreProject());
 
+
+
+    function selectedScene() {
+        return state.selected?.scenes.find(scene => scene.id === state.selectedSceneId) || null;
+    }
+
+    function selectedShot() {
+        const scene = selectedScene();
+        return scene?.shots.find(shot => shot.id === state.selectedShotId) || null;
+    }
+
+    function renderProductionOutline(details) {
+        const scenes = byId("scene_list");
+        scenes.replaceChildren();
+        byId("scene_count").textContent = String(details.scenes.length).padStart(2, "0");
+        const projectArchived = details.project.status.toLowerCase() === "archived";
+        byId("create_scene_form").hidden = projectArchived;
+        byId("scene_placeholder").hidden = false;
+        byId("scene_workspace").hidden = true;
+        if (!details.scenes.length) {
+            scenes.append(element("div", "production-scenes-empty", "No scenes yet. Add the first scene to establish the production sequence."));
+            state.selectedSceneId = null;
+            state.selectedShotId = null;
+            return;
+        }
+        if (!details.scenes.some(scene => scene.id === state.selectedSceneId))
+            state.selectedSceneId = details.scenes[0].id;
+        for (const scene of details.scenes) {
+            const button = element("button", "production-scene-card");
+            button.type = "button";
+            button.dataset.sceneId = scene.id;
+            button.setAttribute("aria-current", String(scene.id === state.selectedSceneId));
+            const index = element("span", "production-scene-index", String(scene.order + 1).padStart(2, "0"));
+            const body = element("span", "production-scene-card-body");
+            body.append(element("strong", "", scene.name), element("small", "", `${scene.shots.length} shots · ${scene.status}`));
+            button.append(index, body, element("span", "production-scene-chevron", "›"));
+            button.addEventListener("click", () => {
+                state.selectedSceneId = scene.id;
+                state.selectedShotId = null;
+                renderProductionOutline(state.selected);
+            });
+            scenes.append(button);
+        }
+        const scene = selectedScene();
+        if (!scene) return;
+        byId("scene_placeholder").hidden = true;
+        byId("scene_workspace").hidden = false;
+        byId("scene_position").textContent = `SCENE ${String(scene.order + 1).padStart(2, "0")} · ${scene.status.toUpperCase()}`;
+        byId("selected_scene_name").textContent = scene.name;
+        byId("selected_scene_description").textContent = scene.description || "No scene notes yet. Add a description to capture the setting and narrative intent.";
+        const sceneArchived = scene.status.toLowerCase() === "archived";
+        byId("archive_scene_button").hidden = projectArchived || sceneArchived;
+        byId("edit_scene_button").hidden = projectArchived || sceneArchived;
+        byId("create_shot_form").hidden = projectArchived || sceneArchived;
+        if (!scene.shots.some(shot => shot.id === state.selectedShotId)) state.selectedShotId = null;
+        renderShotList(scene, projectArchived);
+        renderShotEditor(scene, projectArchived);
+    }
+
+    function renderShotList(scene, projectArchived) {
+        const list = byId("shot_list");
+        list.replaceChildren();
+        if (!scene.shots.length) {
+            list.append(element("div", "production-shots-empty", "This scene has no shots yet. Add a shot to define its visual sequence."));
+            return;
+        }
+        for (const shot of scene.shots) {
+            const row = element("article", "production-shot-card" + (shot.id === state.selectedShotId ? " is-selected" : ""));
+            const select = element("button", "production-shot-select");
+            select.type = "button";
+            select.dataset.shotId = shot.id;
+            const index = element("span", "production-shot-index", String(shot.order + 1).padStart(2, "0"));
+            const copy = element("span", "production-shot-copy");
+            copy.append(element("strong", "", shot.name), element("small", "", shot.creativeBrief || shot.prompt || "No creative brief yet"));
+            const status = element("span", "production-shot-status", shot.status);
+            select.append(index, copy, status);
+            select.addEventListener("click", () => {
+                state.selectedShotId = shot.id;
+                renderShotList(scene, projectArchived);
+                renderShotEditor(scene, projectArchived);
+            });
+            row.append(select);
+            const actions = element("div", "production-shot-actions");
+            const up = element("button", "production-icon-button", "↑");
+            up.type = "button"; up.title = "Move shot up"; up.setAttribute("aria-label", "Move shot up");
+            up.disabled = projectArchived || scene.status === "Archived" || shot.status === "Archived" || shot.order === 0;
+            up.addEventListener("click", () => moveShot(shot, shot.order - 1));
+            const down = element("button", "production-icon-button", "↓");
+            down.type = "button"; down.title = "Move shot down"; down.setAttribute("aria-label", "Move shot down");
+            down.disabled = projectArchived || scene.status === "Archived" || shot.status === "Archived" || shot.order === scene.shots.length - 1;
+            down.addEventListener("click", () => moveShot(shot, shot.order + 1));
+            const archive = element("button", "production-icon-button production-icon-danger", "···");
+            archive.type = "button"; archive.title = "Archive shot"; archive.setAttribute("aria-label", "Archive shot");
+            archive.hidden = projectArchived || scene.status === "Archived" || shot.status === "Archived";
+            archive.addEventListener("click", () => archiveShot(shot));
+            actions.append(up, down, archive);
+            row.append(actions);
+            list.append(row);
+        }
+    }
+
+    function renderShotEditor(scene, projectArchived) {
+        const form = byId("edit_shot_form");
+        const shot = selectedShot();
+        form.hidden = !shot;
+        if (!shot) return;
+        byId("shot_editor_title").textContent = shot.name;
+        byId("shot_editor_status").textContent = shot.status.toUpperCase();
+        byId("edit_shot_name").value = shot.name;
+        byId("edit_shot_brief").value = shot.creativeBrief || "";
+        byId("edit_shot_prompt").value = shot.prompt || "";
+        byId("edit_shot_negative_prompt").value = shot.negativePrompt || "";
+        byId("edit_shot_duration").value = shot.durationMilliseconds ?? "";
+        const disabled = projectArchived || scene.status === "Archived" || shot.status === "Archived";
+        for (const input of form.querySelectorAll("input, textarea, button[type=submit]")) input.disabled = disabled;
+        if (disabled) {
+            byId("save_shot_button").textContent = "Archived shot";
+        } else {
+            byId("save_shot_button").textContent = "Save shot";
+        }
+    }
+
+    async function mutateWorkspace(path, method, body, successMessage) {
+        if (!state.selected || state.busy) return;
+        const project = state.selected.project;
+        setBusy(true);
+        try {
+            await request("/" + encodeURIComponent(project.id) + path, {
+                method,
+                headers: { "If-Match": String(project.version) },
+                ...(body ? { body: JSON.stringify({ ...body, version: project.version }) } : {})
+            });
+            await loadProjects(project.id);
+            setStatus(successMessage, "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+            if (error.code === "project.concurrency_conflict") {
+                try { await loadProjects(project.id); } catch { /* Keep conflict visible. */ }
+            }
+        } finally { setBusy(false); }
+    }
+
+    async function moveShot(shot, order) {
+        const scene = selectedScene();
+        if (!scene) return;
+        await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}/shots/${encodeURIComponent(shot.id)}/move`, "POST", { order }, "Shot order updated.");
+    }
+
+    async function archiveShot(shot) {
+        const scene = selectedScene();
+        if (!scene || !window.confirm(`Archive "${shot.name}"? Its generation history and asset references will be retained.`)) return;
+        await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}/shots/${encodeURIComponent(shot.id)}/archive`, "POST", null, "Shot archived.");
+    }
+
+    byId("create_scene_form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const name = byId("new_scene_name").value.trim();
+        if (!name || !state.selected || state.busy) return;
+        const project = state.selected.project;
+        const oldSceneId = state.selectedSceneId;
+        setBusy(true);
+        try {
+            await request(`/${encodeURIComponent(project.id)}/scenes`, { method: "POST", headers: { "If-Match": String(project.version) }, body: JSON.stringify({ name, version: project.version }) });
+            byId("new_scene_name").value = "";
+            await loadProjects(project.id);
+            const added = state.selected.scenes.find(scene => !state.selected.scenes.some(old => old.id === oldSceneId && old.id === scene.id));
+            if (added) state.selectedSceneId = added.id;
+            renderProductionOutline(state.selected);
+            setStatus("Scene added to the production outline.", "success");
+        } catch (error) { setStatus(error.message, "error"); }
+        finally { setBusy(false); }
+    });
+
+    byId("edit_scene_button").addEventListener("click", () => {
+        const scene = selectedScene();
+        if (!scene) return;
+        byId("edit_scene_name").value = scene.name;
+        byId("edit_scene_description").value = scene.description || "";
+        byId("edit_scene_form").hidden = false;
+        byId("edit_scene_name").focus();
+    });
+    byId("cancel_edit_scene").addEventListener("click", () => { byId("edit_scene_form").hidden = true; });
+    byId("edit_scene_form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const scene = selectedScene();
+        if (!scene) return;
+        await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}`, "PUT", {
+            name: byId("edit_scene_name").value.trim(),
+            description: byId("edit_scene_description").value.trim()
+        }, "Scene details saved.");
+        byId("edit_scene_form").hidden = true;
+    });
+    byId("archive_scene_button").addEventListener("click", async () => {
+        const scene = selectedScene();
+        if (!scene || !window.confirm(`Archive "${scene.name}" and its shots? Existing history and assets will be retained.`)) return;
+        await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}/archive`, "POST", null, "Scene archived.");
+    });
+    byId("create_shot_form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const scene = selectedScene();
+        const name = byId("new_shot_name").value.trim();
+        if (!scene || !name) return;
+        await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}/shots`, "POST", { name }, "Shot added to scene.");
+        byId("new_shot_name").value = "";
+    });
+    byId("edit_shot_form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const scene = selectedScene();
+        const shot = selectedShot();
+        if (!scene || !shot) return;
+        const durationValue = byId("edit_shot_duration").value.trim();
+        const duration = durationValue === "" ? null : Number(durationValue);
+        if (durationValue !== "" && (!Number.isInteger(duration) || duration < 1 || duration > 3600000)) {
+            setStatus("Shot duration must be between 1 ms and 1 hour.", "error");
+            return;
+        }
+        await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}/shots/${encodeURIComponent(shot.id)}`, "PUT", {
+            name: byId("edit_shot_name").value.trim(),
+            creativeBrief: byId("edit_shot_brief").value,
+            prompt: byId("edit_shot_prompt").value,
+            negativePrompt: byId("edit_shot_negative_prompt").value,
+            durationMilliseconds: duration,
+            clearDuration: durationValue === ""
+        }, "Shot design saved.");
+    });
 
     byId("refresh_projects").addEventListener("click", async () => {
         try { await loadProjects(); setStatus("Project list refreshed.", "success"); }
