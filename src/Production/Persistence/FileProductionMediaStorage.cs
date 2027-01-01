@@ -14,7 +14,6 @@ namespace Studio.Production.Persistence;
 /// </summary>
 public sealed class FileProductionMediaStorage : IProductionMediaStorage
 {
-    public const long MaximumFileLength = 256L * 1024 * 1024;
     private readonly string _root;
     private static readonly string[] Extensions = [".png", ".jpg", ".gif", ".webp", ".mp4", ".webm", ".wav", ".mp3"];
 
@@ -49,7 +48,7 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
                     int read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
                     if (read == 0) break;
                     length = checked(length + read);
-                    if (length > MaximumFileLength)
+                    if (length > IProductionMediaStorage.MaximumFileLength)
                         throw new ProductionMediaStorageException("media.file.too_large", $"Media files cannot exceed {MaximumFileLength} bytes.");
                     if (prefixLength < prefix.Length)
                     {
@@ -140,11 +139,4 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
         if (length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0) return ("audio/mpeg", ".mp3");
         throw new ProductionMediaStorageException("media.file.unsupported", "Only PNG, JPEG, GIF, WebP, MP4, WebM, WAV and MP3 media are supported.");
     }
-}
-
-public sealed class ProductionMediaStorageException(string code, string message, Exception innerException = null) : Exception(message, innerException)
-{
-    public string Code { get; } = string.IsNullOrWhiteSpace(code)
-        ? throw new ArgumentException("A media storage error code is required.", nameof(code))
-        : code;
 }
