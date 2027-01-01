@@ -39,9 +39,18 @@ public sealed class ProductionAssetService(IProductionProjectRepository projects
             await _projects.SaveAsync(project, expectedVersion, cancellationToken);
             return asset;
         }
-        catch
+        catch (Exception operationException)
         {
-            await _storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
+            try
+            {
+                await _storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
+            }
+            catch (Exception cleanupException)
+            {
+                throw new ProductionMediaStorageException("media.rollback.failed",
+                    "The asset metadata operation failed and its newly stored media could not be removed.",
+                    new AggregateException(operationException, cleanupException));
+            }
             throw;
         }
     }
