@@ -323,6 +323,12 @@ public sealed class ProductionAssetDocument
     public string CreatedUtc { get; set; }
 }
 
+public sealed class ProductionSettingDocument
+{
+    public string Key { get; set; }
+    public string Value { get; set; }
+}
+
 public sealed class ProductionGenerationJobDocument
 {
     public string Id { get; set; }
@@ -331,7 +337,7 @@ public sealed class ProductionGenerationJobDocument
     public string EngineKey { get; set; }
     public string Prompt { get; set; }
     public string NegativePrompt { get; set; }
-    public Dictionary<string, string> Settings { get; set; } = new(StringComparer.Ordinal);
+    public List<ProductionSettingDocument> Settings { get; set; } = [];
     public List<string> OutputAssetIds { get; set; } = [];
     public int Status { get; set; }
     public int Progress { get; set; }
@@ -382,7 +388,7 @@ internal static class ProductionProjectDocumentMapper
             {
                 Id = job.Id.ToString(), SceneId = job.SceneId?.ToString(), ShotId = job.ShotId?.ToString(),
                 EngineKey = job.EngineKey, Prompt = job.Prompt, NegativePrompt = job.NegativePrompt,
-                Settings = new Dictionary<string, string>(job.Settings, StringComparer.Ordinal),
+                Settings = job.Settings.Select(pair => new ProductionSettingDocument { Key = pair.Key, Value = pair.Value }).ToList(),
                 OutputAssetIds = job.OutputAssetIds.Select(id => id.ToString()).ToList(),
                 Status = (int)job.Status, Progress = job.Progress, DispatchReference = job.DispatchReference,
                 ErrorCode = job.ErrorCode, ErrorMessage = job.ErrorMessage,
@@ -419,8 +425,13 @@ internal static class ProductionProjectDocumentMapper
                 project.UpdateShotPrompts(scene.Id, shot.Id, shotDocument.Prompt, shotDocument.NegativePrompt, updated);
                 if (shotDocument.DurationMilliseconds.HasValue)
                     project.SetShotDuration(scene.Id, shot.Id, shotDocument.DurationMilliseconds, updated);
+                int expectedAssetOrder = 0;
                 foreach (ProductionShotAssetDocument link in (shotDocument.Assets ?? []).OrderBy(item => item.Order))
+                {
+                    if (link.Order != expectedAssetOrder++)
+                        throw new ProductionDomainException("persistence.asset_order.invalid", "Stored shot asset ordering is not contiguous.");
                     project.AttachAssetToShot(scene.Id, shot.Id, new AssetId(Guid.Parse(link.AssetId)), (ShotAssetUsage)link.Usage, updated);
+                }
             }
         }
 
@@ -430,7 +441,7 @@ internal static class ProductionProjectDocumentMapper
             ShotId? shotId = string.IsNullOrEmpty(jobDocument.ShotId) ? null : new ShotId(Guid.Parse(jobDocument.ShotId));
             GenerationJobId jobId = new(Guid.Parse(jobDocument.Id));
             ProductionGenerationJob job = project.RestoreGenerationJob(jobId, jobDocument.EngineKey,
-                jobDocument.Prompt, jobDocument.NegativePrompt, jobDocument.Settings ?? new Dictionary<string, string>(),
+                jobDocument.Prompt, jobDocument.NegativePrompt, (jobDocument.Settings ?? []).ToDictionary(setting => setting.Key, setting => setting.Value, StringComparer.Ordinal),
                 Parse(jobDocument.CreatedUtc), Parse(jobDocument.UpdatedUtc), sceneId, shotId);
 
             if (!string.IsNullOrWhiteSpace(jobDocument.DispatchReference))

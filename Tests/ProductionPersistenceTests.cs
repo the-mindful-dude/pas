@@ -72,7 +72,7 @@ public sealed class ProductionPersistenceTests
             project.MarkSceneComplete(scene.Id, Now.AddMinutes(12));
 
             ProductionGenerationJob job = project.CreateGenerationJob("video", shot.Prompt, shot.NegativePrompt,
-                new System.Collections.Generic.Dictionary<string, string> { ["width"] = "1920", ["height"] = "1080" },
+                new System.Collections.Generic.Dictionary<string, string> { ["width"] = "1920", ["height"] = "1080", ["custom.parameter.$seed"] = "17" },
                 Now.AddMinutes(13), scene.Id, shot.Id);
             jobId = job.Id;
             project.SetGenerationDispatchReference(job.Id, "remote-adapter-123", Now.AddMinutes(14));
@@ -122,6 +122,7 @@ public sealed class ProductionPersistenceTests
         Assert.That(restoredJob.Progress, Is.EqualTo(100));
         Assert.That(restoredJob.DispatchReference, Is.EqualTo("remote-adapter-123"));
         Assert.That(restoredJob.Settings["width"], Is.EqualTo("1920"));
+        Assert.That(restoredJob.Settings["custom.parameter.$seed"], Is.EqualTo("17"));
         Assert.That(restoredJob.OutputAssetIds, Is.EquivalentTo(new[] { assetId }));
         Assert.That(restoredJob.UpdatedUtc, Is.EqualTo(Now.AddMinutes(17)));
         Assert.That(restored.UpdatedUtc, Is.EqualTo(Now.AddMinutes(25)));
@@ -233,8 +234,10 @@ public sealed class ProductionPersistenceTests
             });
         }
 
-        using ProductionProjectRepository repository = new(_dataDirectory);
-        Assert.That(await repository.ListAsync(CancellationToken.None), Is.Empty);
+        using (ProductionProjectRepository repository = new(_dataDirectory))
+        {
+            Assert.That(await repository.ListAsync(CancellationToken.None), Is.Empty);
+        }
         using LiteDatabase verify = new(databasePath);
         BsonDocument schema = verify.GetCollection<BsonDocument>("_schema").FindById(1);
         Assert.That(schema["Version"].AsInt32, Is.EqualTo(ProductionProjectRepository.CurrentSchemaVersion));

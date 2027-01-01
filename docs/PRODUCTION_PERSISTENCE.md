@@ -14,7 +14,7 @@ The host passes its existing application data directory to `AddProductionPersist
     production.db
 ```
 
-The database stores one aggregate document per project, including ordered scenes and shots, project-owned asset metadata, shot/asset links and generation history. It stores opaque asset storage keys, not filesystem paths. Media binaries are deliberately not stored in LiteDB; the later asset-storage phase owns their safe file layout and lifecycle.
+The database stores one aggregate document per project, including ordered scenes and shots, project-owned asset metadata, shot/asset links and generation history. Generation settings are stored as explicit key/value entries so parameter names remain opaque and are not constrained by BSON field-name syntax. It stores opaque asset storage keys, not filesystem paths. Media binaries are deliberately not stored in LiteDB; the later asset-storage phase owns their safe file layout and lifecycle.
 
 ## Transactions and concurrency
 
@@ -29,6 +29,7 @@ The `_schema` collection stores the current integer schema version. Version 1 is
 - `persistence.open_failed`: database could not be opened or migrated.
 - `persistence.storage_unavailable`: application data directory is unavailable.
 - `persistence.read_failed`: project read/list failed.
+- `persistence.corrupt`: stored identifiers, timestamps or aggregate relationships failed domain rehydration validation.
 - `persistence.write_failed`: LiteDB write failed.
 - `persistence.update_failed`: update did not affect a stored aggregate.
 - `persistence.schema_newer`: database was created by a newer application.
