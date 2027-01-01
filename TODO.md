@@ -263,7 +263,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Implement project-scoped durable job lifecycle APIs for dispatch reference, start, monotonic progress, cancellation, failure and completion.
 - [ ] Connect the existing generation backend to the production job dispatcher so UI generation creates and advances these records automatically.
 - [x] Register generated output asset metadata and atomically attach completed job outputs to their originating shot.
-- [x] Persist backend output provenance (job ID) directly on each asset record (schema v3); implement storage-backed media ingestion.
+- [x] Persist backend output provenance (job ID) directly on each asset record (schema v3).
+- [ ] Implement storage-backed media ingestion with safe paths, atomic writes and media validation.
 - [x] Support project-level generation history with scene/shot context and navigation back to the originating shot; scene/shot-specific history filtering remains pending.
 - [x] Preserve durable job history when users navigate away or close the workspace; lifecycle updates are persisted independently of browser state.
 - [x] Define behavior for jobs without project/shot context and for legacy generation records.
