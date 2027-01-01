@@ -41,7 +41,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
             'method: "POST"',
             'method: "PUT"',
             '"If-Match": String(project.version)',
-            'project_concurrency_conflict',
+            'project.concurrency_conflict',
             'await loadProjects(project.id)',
             'async function archiveProject()',
             '"/archive"',
