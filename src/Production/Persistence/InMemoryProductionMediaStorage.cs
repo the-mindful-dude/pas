@@ -25,7 +25,7 @@ public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
         {
             int read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
             if (read == 0) break;
-            if (output.Length + read > FileProductionMediaStorage.MaximumFileLength)
+            if (output.Length + read > IProductionMediaStorage.MaximumFileLength)
                 throw new ProductionMediaStorageException("media.file.too_large", "The uploaded media file exceeds the 256 MiB limit.");
             if (prefixLength < prefix.Length)
             {
@@ -41,7 +41,9 @@ public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
         string key = "media/" + id + extension;
         byte[] bytes = output.ToArray();
         if (!_files.TryAdd(key, bytes)) throw new ProductionMediaStorageException("media.storage.collision", "A media storage key collision occurred.");
-        return new StoredProductionMedia(key, FileProductionMediaStorage.SanitizeFileName(originalFileName), mediaType,
+        string safeName = FileProductionMediaStorage.SanitizeFileName(originalFileName);
+        string normalizedName = Path.GetFileNameWithoutExtension(safeName) + extension;
+        return new StoredProductionMedia(key, normalizedName, mediaType,
             Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.LongLength);
     }
 
