@@ -22,7 +22,6 @@ public static class ProductionWorkspaceEndpoints
         group.MapGet("/{projectId}", GetAsync);
         group.MapPut("/{projectId}", UpdateAsync);
         group.MapPost("/{projectId}/archive", ArchiveAsync);
-        group.MapPost("/{projectId}/activate", ActivateAsync);
         return endpoints;
     }
 
@@ -88,20 +87,16 @@ public static class ProductionWorkspaceEndpoints
     }
 
     private static Task<IResult> ArchiveAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
-        => ChangeStatusAsync(projectId, httpRequest, service, archive: true, cancellationToken);
+        => ChangeStatusAsync(projectId, httpRequest, service, cancellationToken);
 
-    private static Task<IResult> ActivateAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
-        => ChangeStatusAsync(projectId, httpRequest, service, archive: false, cancellationToken);
-
-    private static async Task<IResult> ChangeStatusAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, bool archive, CancellationToken cancellationToken)
+    private static async Task<IResult> ChangeStatusAsync(string projectId, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
     {
         if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
         if (!TryGetVersion(httpRequest, null, out long version))
             return Results.BadRequest(new { code = "project.version.required" });
         try
         {
-            if (archive) await service.ArchiveAsync(id, version, cancellationToken);
-            else await service.ActivateAsync(id, version, cancellationToken);
+            await service.ArchiveAsync(id, version, cancellationToken);
             return Results.Ok(ToDetails(await service.GetVersionedAsync(id, cancellationToken)));
         }
         catch (ProductionConcurrencyException exception)
