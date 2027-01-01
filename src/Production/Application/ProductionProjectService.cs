@@ -65,6 +65,16 @@ public sealed class ProductionProjectService(IProductionProjectRepository projec
         await _projects.SaveAsync(project, expectedVersion, cancellationToken);
     }
 
+    /// <summary>Updates project name and description as one optimistic-concurrency transaction.</summary>
+    public async Task UpdateMetadataAsync(ProjectId projectId, string? name, string? description, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetAsync(projectId, cancellationToken);
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        if (name is not null) project.Rename(name, now);
+        if (description is not null) project.UpdateDescription(description, now);
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+    }
+
     public async Task ActivateAsync(ProjectId projectId, long expectedVersion, CancellationToken cancellationToken)
     {
         ProductionProject project = await GetAsync(projectId, cancellationToken);
