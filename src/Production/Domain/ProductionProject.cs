@@ -247,6 +247,8 @@ public sealed class ProductionProject
     public void ArchiveScene(SceneId sceneId, DateTimeOffset now)
     {
         EnsureEditable();
+        if (_generationJobs.Any(job => job.SceneId == sceneId && job.Status is GenerationJobStatus.Queued or GenerationJobStatus.Running))
+            throw new ProductionDomainException("scene.generation.active", "Cancel or finish generation jobs for this scene before archiving it.");
         FindScene(sceneId).Archive();
         UpdatedUtc = now;
     }
@@ -254,6 +256,8 @@ public sealed class ProductionProject
     public void ArchiveShot(SceneId sceneId, ShotId shotId, DateTimeOffset now)
     {
         EnsureEditable();
+        if (_generationJobs.Any(job => job.ShotId == shotId && job.Status is GenerationJobStatus.Queued or GenerationJobStatus.Running))
+            throw new ProductionDomainException("shot.generation.active", "Cancel or finish generation jobs for this shot before archiving it.");
         FindShot(sceneId, shotId).Archive();
         UpdatedUtc = now;
     }
