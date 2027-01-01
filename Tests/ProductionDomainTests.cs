@@ -147,4 +147,21 @@ public class ProductionDomainTests
         Assert.Throws<ProductionDomainException>(() => project.CreateGenerationJob("image", "", "", null, Now, foreignScene.Id, foreignShot.Id));
         Assert.Throws<ProductionDomainException>(() => project.CreateGenerationJob("image", "", "", null, Now, shotId: foreignShot.Id));
     }
+    [Test]
+    public void ArchivedScenesAndShotsCannotBeReordered()
+    {
+        ProductionProject project = new(ProjectId.New(), "Ordering", Now);
+        ProductionScene first = project.AddScene("First", Now);
+        ProductionScene second = project.AddScene("Second", Now);
+        ProductionShot active = project.AddShot(first.Id, "Active shot", Now);
+        ProductionShot archived = project.AddShot(first.Id, "Archived shot", Now);
+        project.ArchiveShot(first.Id, archived.Id, Now);
+
+        Assert.Throws<ProductionDomainException>(() => project.MoveShot(first.Id, archived.Id, 0, Now));
+        Assert.That(first.Shots[0].Id, Is.EqualTo(active.Id));
+        project.ArchiveScene(second.Id, Now);
+        Assert.Throws<ProductionDomainException>(() => project.MoveScene(second.Id, 0, Now));
+        Assert.That(project.Scenes[0].Id, Is.EqualTo(first.Id));
+    }
+
 }
