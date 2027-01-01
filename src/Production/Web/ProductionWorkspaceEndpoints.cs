@@ -353,7 +353,7 @@ public static class ProductionWorkspaceEndpoints
             AssetId aid = new(assetGuid);
             ProductionAsset asset = await assets.GetAsync(id, aid, cancellationToken);
             Stream content = await assets.OpenReadAsync(id, aid, cancellationToken);
-            return Results.File(content, asset.MediaType, asset.FileName, enableRangeProcessing: true);
+            return Results.File(content, asset.MediaType, enableRangeProcessing: true);
         }
         catch (ProductionApplicationException ex) when (ex.Code is "project.not_found" or "asset.not_found")
         { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
