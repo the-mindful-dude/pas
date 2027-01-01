@@ -47,7 +47,7 @@ The API is a local application boundary, not a multi-user authorization system. 
 - **Retention:** scene/shot archive is non-destructive. No hard-delete route is exposed; generation history and asset references remain attached to their stable IDs.
 - **Concurrency:** every mutation uses the aggregate's current version. A stale write returns 409 and the client reloads the selected project before another edit.
 
-The current workspace deliberately does not pretend to be a full timeline or media editor. Asset browsing, generation controls, output review and activity history will be integrated into this same project context in later phases, not implemented as unrelated top-level tools.
+The current workspace deliberately does not pretend to be a full timeline or media editor. The project asset library and generation activity history are integrated into this same project context; the existing generator remains a separate execution surface until its concrete dispatcher adapter is connected.
 
 
 ## Shot-to-generation handoff
@@ -76,6 +76,8 @@ The deterministic application tests cover queue, dispatch reference, start, mono
 
 
 ## Project media import and retrieval
+
+The project detail response includes a newest-first `assets` collection with stable asset ID, detected media kind, origin, sanitized filename, MIME type, digest, source generation job, creation time and a project-scoped content URL. Storage keys are intentionally omitted from this browser-facing summary. The `/Production` workspace renders this collection as a responsive asset library with filename/type/origin filtering, lazy image previews, native video/audio playback, and open/download actions. The upload control is disabled for archived projects. When a scene and shot are selected, a new import is automatically attached to that shot as a `Reference`; otherwise it remains project-level.
 
 The workspace exposes project-scoped media upload and content routes:
 
