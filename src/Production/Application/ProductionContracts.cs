@@ -5,6 +5,9 @@ using Studio.Production.Domain;
 
 namespace Studio.Production.Application;
 
+/// <summary>A project aggregate paired with the persistence version required for the next update.</summary>
+public sealed record ProductionProjectRecord(ProductionProject Project, long Version);
+
 /// <summary>Persistence port for the project aggregate. Implementations own transactions and durable concurrency tokens.</summary>
 public interface IProductionProjectRepository
 {
@@ -13,6 +16,12 @@ public interface IProductionProjectRepository
 
     /// <summary>Lists project aggregates in a stable adapter-defined order.</summary>
     Task<IReadOnlyList<ProductionProject>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Reads an aggregate and its concurrency version atomically.</summary>
+    Task<ProductionProjectRecord> GetVersionedAsync(ProjectId projectId, CancellationToken cancellationToken);
+
+    /// <summary>Lists aggregates with their concurrency versions.</summary>
+    Task<IReadOnlyList<ProductionProjectRecord>> ListVersionedAsync(CancellationToken cancellationToken);
 
     /// <summary>Creates a new aggregate; duplicate IDs must be rejected.</summary>
     Task AddAsync(ProductionProject project, CancellationToken cancellationToken);

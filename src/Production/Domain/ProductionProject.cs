@@ -101,6 +101,43 @@ public sealed class ProductionProject
         return scene;
     }
 
+    internal ProductionScene RestoreScene(SceneId sceneId, string name, int order)
+    {
+        if (sceneId.IsEmpty || _scenes.Any(scene => scene.Id == sceneId) || order != _scenes.Count)
+            throw new ProductionDomainException("project.scene.identity.invalid", "A restored scene ID must be unique and its order contiguous within the project.");
+        ProductionScene scene = new(sceneId, Id, name, order);
+        _scenes.Add(scene);
+        return scene;
+    }
+
+    internal ProductionShot RestoreShot(SceneId sceneId, ShotId shotId, string name, int order)
+        => FindScene(sceneId).RestoreShot(shotId, name, order);
+
+    internal ProductionGenerationJob RestoreGenerationJob(
+        GenerationJobId jobId,
+        string engineKey,
+        string prompt,
+        string negativePrompt,
+        IReadOnlyDictionary<string, string> settings,
+        DateTimeOffset createdUtc,
+        DateTimeOffset updatedUtc,
+        SceneId? sceneId,
+        ShotId? shotId)
+    {
+        if (jobId.IsEmpty || _generationJobs.Any(job => job.Id == jobId))
+            throw new ProductionDomainException("project.generation.identity.invalid", "A restored generation job ID must be valid and unique within the project.");
+        if (sceneId.HasValue) FindScene(sceneId.Value);
+        if (shotId.HasValue)
+        {
+            if (!sceneId.HasValue) throw new ProductionDomainException("project.generation.scene.required", "A restored shot association requires a scene.");
+            FindShot(sceneId.Value, shotId.Value);
+        }
+        ProductionGenerationJob job = new(jobId, Id, sceneId, shotId, engineKey, prompt, negativePrompt, settings, createdUtc);
+        _generationJobs.Add(job);
+        UpdatedUtc = updatedUtc;
+        return job;
+    }
+
     public ProductionShot AddShot(SceneId sceneId, string name, DateTimeOffset now)
     {
         EnsureEditable();
@@ -190,6 +227,13 @@ public sealed class ProductionProject
     {
         EnsureEditable();
         FindScene(sceneId).Archive();
+        UpdatedUtc = now;
+    }
+
+    public void ArchiveShot(SceneId sceneId, ShotId shotId, DateTimeOffset now)
+    {
+        EnsureEditable();
+        FindShot(sceneId, shotId).Archive();
         UpdatedUtc = now;
     }
 
@@ -334,6 +378,8 @@ public sealed class ProductionProject
     public ProductionShot FindShot(SceneId sceneId, ShotId shotId)
         => FindScene(sceneId).Shots.FirstOrDefault(shot => shot.Id == shotId)
             ?? throw new ProductionDomainException("project.shot.not_found", "The shot does not belong to the selected project scene.");
+
+    internal void RestoreUpdatedUtc(DateTimeOffset updatedUtc) => UpdatedUtc = updatedUtc;
 
     private void EnsureEditable()
     {

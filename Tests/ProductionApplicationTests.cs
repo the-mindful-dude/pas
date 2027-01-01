@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -20,6 +21,7 @@ public class ProductionApplicationTests
     private sealed class InMemoryProjectRepository : IProductionProjectRepository
     {
         public readonly Dictionary<ProjectId, ProductionProject> Items = [];
+        public readonly Dictionary<ProjectId, long> Versions = [];
         public long LastExpectedVersion = -1;
 
         public Task<ProductionProject> GetAsync(ProjectId projectId, CancellationToken cancellationToken)
@@ -35,10 +37,29 @@ public class ProductionApplicationTests
             return Task.FromResult<IReadOnlyList<ProductionProject>>(new List<ProductionProject>(Items.Values));
         }
 
+        public Task<ProductionProjectRecord> GetVersionedAsync(ProjectId projectId, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(Items.TryGetValue(projectId, out ProductionProject project)
+                ? new ProductionProjectRecord(project, Versions[projectId])
+                : null);
+        }
+
+        public Task<IReadOnlyList<ProductionProjectRecord>> ListVersionedAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<ProductionProjectRecord> records = Items.Values
+                .Select(project => new ProductionProjectRecord(project, Versions[project.Id]))
+                .ToList()
+                .AsReadOnly();
+            return Task.FromResult(records);
+        }
+
         public Task AddAsync(ProductionProject project, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!Items.TryAdd(project.Id, project)) throw new InvalidOperationException("Duplicate project.");
+            Versions[project.Id] = 1;
             return Task.CompletedTask;
         }
 
@@ -46,8 +67,10 @@ public class ProductionApplicationTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!Items.ContainsKey(project.Id)) throw new InvalidOperationException("Project missing.");
+            if (Versions[project.Id] != expectedVersion) throw new ProductionConcurrencyException("Stale test repository version.");
             LastExpectedVersion = expectedVersion;
             Items[project.Id] = project;
+            Versions[project.Id] = checked(expectedVersion + 1);
             return Task.CompletedTask;
         }
     }
@@ -75,13 +98,13 @@ public class ProductionApplicationTests
         ProductionProjectService service = new(repository, new FixedTimeProvider(Now));
         ProductionProject project = await service.CreateAsync("Project", "", CancellationToken.None);
 
-        ProductionScene scene = await service.AddSceneAsync(project.Id, "Scene 01", 7, CancellationToken.None);
+        ProductionScene scene = await service.AddSceneAsync(project.Id, "Scene 01", 1, CancellationToken.None);
         Assert.That(scene.Order, Is.Zero);
-        Assert.That(repository.LastExpectedVersion, Is.EqualTo(7));
+        Assert.That(repository.LastExpectedVersion, Is.EqualTo(1));
 
-        await service.ArchiveAsync(project.Id, 8, CancellationToken.None);
+        await service.ArchiveAsync(project.Id, 2, CancellationToken.None);
         Assert.That(project.Status, Is.EqualTo(ProjectStatus.Archived));
-        Assert.That(repository.LastExpectedVersion, Is.EqualTo(8));
+        Assert.That(repository.LastExpectedVersion, Is.EqualTo(2));
     }
 
     [Test]
@@ -161,6 +184,24 @@ public class ProductionApplicationTests
         Assert.That(job.DispatchReference, Is.EqualTo("adapter-job-42"));
         Assert.That(job.OutputAssetIds, Is.EquivalentTo(new[] { output.Id }));
         Assert.That(repository.LastExpectedVersion, Is.EqualTo(10));
+    }
+
+
+    [Test]
+    public async Task VersionedProjectReadsExposeTheExactTokenRequiredForTheNextSave()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProjectService service = new(repository, new FixedTimeProvider(Now));
+        ProductionProject created = await service.CreateAsync("Versioned", "", CancellationToken.None);
+
+        ProductionProjectRecord initial = await service.GetVersionedAsync(created.Id, CancellationToken.None);
+        Assert.That(initial.Version, Is.EqualTo(1));
+        await service.RenameAsync(created.Id, "Updated", initial.Version, CancellationToken.None);
+
+        ProductionProjectRecord updated = await service.GetVersionedAsync(created.Id, CancellationToken.None);
+        Assert.That(updated.Version, Is.EqualTo(2));
+        Assert.That(updated.Project.Name, Is.EqualTo("Updated"));
+        Assert.That((await service.ListVersionedAsync(CancellationToken.None)).Single().Version, Is.EqualTo(2));
     }
 
     [Test]

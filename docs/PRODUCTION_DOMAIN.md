@@ -77,10 +77,11 @@ Each service loads the aggregate, invokes its domain operations, and saves with 
 
 - `GetAsync`: returns null when no project exists.
 - `ListAsync`: returns a stable adapter-defined listing.
+- `GetVersionedAsync` and `ListVersionedAsync`: return each aggregate with the exact persisted version token, so callers can supply the correct `expectedVersion` on their next mutation.
 - `AddAsync`: creates an aggregate and rejects duplicate IDs.
 - `SaveAsync(project, expectedVersion, cancellationToken)`: performs an atomic optimistic-concurrency save. An adapter must throw `ProductionConcurrencyException` when the persisted version differs from the caller's expected version.
 
-The version token belongs to the persistence adapter. The domain does not depend on an ORM or database-specific concurrency type.
+The version token belongs to the persistence adapter. The domain does not depend on an ORM or database-specific concurrency type. Application reads expose a `ProductionProjectRecord` containing the aggregate and its version; successful writes increment the version and clients should use the returned/current version for subsequent mutations. The current LiteDB adapter stores version 1 on creation and atomically increments it on each successful save.
 
 `IProductionGenerationDispatcher` accepts a `GenerationDispatchRequest` and returns a `GenerationDispatchReceipt` containing an opaque dispatch reference. It receives a cancellation token. Implementations own translation to ComfyUI or another engine, including protocol, HTTP/WebSocket, queue IDs and process lifecycle. None of those types belong in this module.
 
@@ -97,3 +98,14 @@ The version token belongs to the persistence adapter. The domain does not depend
 `Tests/ProductionDomainTests.cs` covers ownership, asset reuse, ordering, lifecycle transitions, archive constraints, generation progress and output ownership. `Tests/ProductionApplicationTests.cs` covers deterministic time, repository use cases, expected-version propagation, cancellation and dispatch mapping. These tests require no database, web host, ComfyUI, Python model packages, model weights or GPU.
 
 The tests have been authored but must still be executed in a working checkout or CI run. Durable persistence, dispatcher implementation, API endpoints and production UI are explicitly not part of this phase's implemented scope.
+
+
+## Durable storage implementation
+
+The current repository adapter is `Studio.Production.Persistence.ProductionProjectRepository`, implemented with the existing LiteDB 5.0.21 dependency. It uses `Production/production.db` beneath the application data directory, one aggregate document per project and a schema catalog. Nested records are persisted together so scene/shot ownership and project-scoped asset references remain in one transaction. Explicit mapping and rehydration preserve every typed ID and validate contiguous ordering and aggregate relationships.
+
+The first schema is version 1. Startup bootstraps the schema catalog and indexes idempotently; unknown newer schema versions fail with `persistence.schema_newer` instead of risking downgrade or data loss. Creation and saves are transactional. Save operations compare the stored version to `expectedVersion` before replacing the aggregate and incrementing the version. Duplicate project IDs, missing projects and stale writes have distinct application/concurrency errors; storage failures expose stable persistence error codes.
+
+The database stores media metadata and opaque storage keys only. Image/video/audio binaries are not embedded in LiteDB. Archive is a retained lifecycle state; this adapter does not implement destructive project or media deletion.
+
+Back up the complete `Production` data directory after a clean application shutdown. Restore it with the application stopped, preserving the database file and any future media directory structure together. The host must pass its existing data directory to `AddProductionPersistence`; this adapter does not invent a second global data root.

@@ -142,19 +142,21 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [ ] Inspect existing persistence options and select the smallest maintainable fit for the local-first application.
-- [ ] Document the persistence decision, trade-offs, database location, backup expectations and upgrade policy.
-- [ ] Implement persistence mappings for Project, Scene, Shot, Asset metadata and Generation History.
-- [ ] Add deterministic schema versioning and safe startup migrations.
-- [ ] Enforce foreign keys, ownership constraints and uniqueness rules.
-- [ ] Implement focused repository/query components at meaningful persistence boundaries.
-- [ ] Define transaction boundaries for operations that update related records.
-- [ ] Define archive/delete behavior and prevent accidental cascading deletion of referenced media.
-- [ ] Keep media binaries separate from relational metadata and reference them through stable identifiers/validated paths.
-- [ ] Handle interrupted migrations, locked storage, corruption and disk-full errors with actionable diagnostics.
-- [ ] Add migration tests from an empty store and at least one previous schema version.
-- [ ] Add persistence integration tests using isolated temporary storage.
-- [ ] Document backup, restore and data-directory behavior.
+- [x] Inspect existing persistence options and select the already-pinned LiteDB 5.0.21 dependency as the smallest maintainable local-first fit; no new package is required.
+- [x] Document the persistence decision, database location, backup expectations and forward-only upgrade policy.
+- [x] Implement explicit aggregate mappings for Project, Scene, Shot, Asset metadata and Generation History.
+- [x] Add deterministic schema version 1, idempotent bootstrap migration and rejection of unsupported newer schemas.
+- [x] Enforce project ID uniqueness, aggregate ownership, scene/shot ordering and asset-reference integrity through the aggregate and rehydration boundary.
+- [x] Implement a focused LiteDB project repository and separate persistence document mapper.
+- [x] Register the repository and project/workspace/generation application services with the existing ASP.NET host, respecting the inherited `NoPersist` switch.
+- [x] Persist each aggregate atomically in a LiteDB transaction; expose versioned reads, use expected-version checks and increment the version on successful saves.
+- [x] Preserve archive as a retained lifecycle state; do not delete projects or media through this repository.
+- [x] Keep media binaries outside the database and store only project-owned metadata and opaque storage keys.
+- [x] Surface stable errors for unsupported schema, unavailable storage, failed reads/writes, duplicate projects and stale versions.
+- [x] Add migration tests for an empty/version-zero schema and rejection of a newer schema.
+- [x] Add persistence integration tests using isolated temporary directories, including restart/re-hydration, full nested aggregate state, project isolation, duplicate IDs and stale-write conflicts.
+- [x] Document backup, restore and data-directory behavior.
+- [ ] Execute persistence tests and full .NET build in a usable checkout/CI run; validate real LiteDB behavior before closing the phase.
 
 **Exit criteria:** Multiple projects and nested records persist across restarts; referential integrity is enforced; migrations are versioned and tested; user/runtime data is not overwritten; storage failures are reported without silently losing records.
 

@@ -1,0 +1,59 @@
+# Production persistence
+
+## Decision
+
+PAS already pins LiteDB 5.0.21 in `src/SwarmUI.deps.props`. The production module reuses that dependency rather than adding a second database provider, ORM or native database runtime. LiteDB is embedded and local-first, so the first project workspace does not require a separate database server or service.
+
+## Location and contents
+
+The host passes its existing application data directory to `AddProductionPersistence`. The repository creates:
+
+```text
+<DataDirectory>/
+  Production/
+    production.db
+```
+
+The database stores one aggregate document per project, including ordered scenes and shots, project-owned asset metadata, shot/asset links and generation history. It stores opaque asset storage keys, not filesystem paths. Media binaries are deliberately not stored in LiteDB; the later asset-storage phase owns their safe file layout and lifecycle.
+
+## Transactions and concurrency
+
+Project creation inserts a new aggregate document in a transaction. Versioned reads return the aggregate and exact stored version in one read. Updates replace the complete aggregate in a transaction after checking the stored version against `expectedVersion`. New projects begin at version 1; each successful update increments the version. A stale writer receives `ProductionConcurrencyException` and cannot overwrite a newer aggregate. Repository operations are serialized within an instance; LiteDB owns file-level access and transaction handling.
+
+## Schema upgrades
+
+The `_schema` collection stores the current integer schema version. Version 1 is the initial aggregate schema and creates indexes for project name, status and updated timestamp. Bootstrap is idempotent. Future migrations must be added as sequential, deterministic steps and must preserve user data. If a database reports a schema newer than the running application supports, startup fails with `persistence.schema_newer`; the adapter never silently downgrades a database.
+
+## Error behavior
+
+- `persistence.open_failed`: database could not be opened or migrated.
+- `persistence.storage_unavailable`: application data directory is unavailable.
+- `persistence.read_failed`: project read/list failed.
+- `persistence.write_failed`: LiteDB write failed.
+- `persistence.update_failed`: update did not affect a stored aggregate.
+- `persistence.schema_newer`: database was created by a newer application.
+- `project.duplicate`: project ID already exists.
+- `project.not_found`: a save targets a missing project.
+- `ProductionConcurrencyException`: stored version differs from the caller's expected version.
+
+The adapter does not catch and conceal cancellation, domain validation or concurrency exceptions.
+
+## Backup and restore
+
+Stop PAS cleanly before copying the complete `Production` directory. Restore it while PAS is stopped, preserving the directory contents. This ensures the database and any future project media directories can be backed up and restored together. Do not copy an actively written database as a substitute for a consistent backup.
+
+The repository does not delete archived projects, asset files or generation outputs. Retention and deletion safeguards belong to later project and asset lifecycle phases.
+
+## Host registration
+
+The existing ASP.NET host supplies its established `Program.DataDir` during `WebServer.Prep` and registers the services unless the inherited `NoPersist` mode is enabled:
+
+```csharp
+services.AddProductionPersistence(existingDataDirectory);
+```
+
+This registers the repository and the project, workspace and generation application services. The current host integration is in place; `NoPersist` deliberately skips database creation/registration. It does not start ComfyUI, load models, or perform inference. User-facing API/page routes are completed with the project workspace phase.
+
+## Validation
+
+`Tests/ProductionPersistenceTests.cs` contains temporary-storage integration tests for aggregate restart/re-hydration, stable typed IDs, generation history and output references, optimistic concurrency, multi-project isolation, duplicate IDs, schema bootstrap, newer-schema rejection and cancellation. These tests are authored but have not yet been executed in a working checkout or CI run.

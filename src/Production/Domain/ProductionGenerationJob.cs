@@ -125,6 +125,8 @@ public sealed class ProductionGenerationJob
         FinishedUtc = now;
     }
 
+    internal void RestoreUpdatedUtc(DateTimeOffset updatedUtc) => UpdatedUtc = updatedUtc;
+
     private ProductionDomainException InvalidTransition(string target)
         => new("generation.transition.invalid", $"A generation job in state '{Status}' cannot transition to '{target}'.");
 }

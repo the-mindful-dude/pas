@@ -21,6 +21,13 @@ public sealed class ProductionProjectService(IProductionProjectRepository projec
     public async Task<System.Collections.Generic.IReadOnlyList<ProductionProject>> ListAsync(CancellationToken cancellationToken)
         => await _projects.ListAsync(cancellationToken);
 
+    public async Task<System.Collections.Generic.IReadOnlyList<ProductionProjectRecord>> ListVersionedAsync(CancellationToken cancellationToken)
+        => await _projects.ListVersionedAsync(cancellationToken);
+
+    public async Task<ProductionProjectRecord> GetVersionedAsync(ProjectId projectId, CancellationToken cancellationToken)
+        => await _projects.GetVersionedAsync(projectId, cancellationToken)
+            ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
+
     public async Task<ProductionProject> GetAsync(ProjectId projectId, CancellationToken cancellationToken)
         => await _projects.GetAsync(projectId, cancellationToken)
             ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");

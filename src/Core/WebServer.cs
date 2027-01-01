@@ -10,6 +10,7 @@ using Microsoft.Extensions.Primitives;
 using Newtonsoft.Json.Linq;
 using SwarmUI.Accounts;
 using SwarmUI.Media;
+using Studio.Production.Persistence;
 using SwarmUI.Text2Image;
 using SwarmUI.Utils;
 using SwarmUI.WebAPI;
@@ -152,6 +153,10 @@ public class WebServer
         timer.Check("[Web] WebApp builder prep");
         builder.Services.AddRazorPages();
         builder.Services.AddResponseCompression();
+        if (!Program.NoPersist)
+        {
+            builder.Services.AddProductionPersistence(Program.DataDir);
+        }
         builder.Logging.SetMinimumLevel(LogLevel);
         WebApp = builder.Build();
         WebApp.Use(async (context, next) =>

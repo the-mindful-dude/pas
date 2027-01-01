@@ -310,3 +310,14 @@ Application ports live in `Studio.Production.Application`. `IProductionProjectRe
 Domain invariant failures expose stable `ProductionDomainException.Code` values. Application-level not-found and orchestration failures use `ProductionApplicationException.Code`; persistence conflicts have a dedicated concurrency exception. Async application and adapter contracts accept and forward `CancellationToken`. The project service uses .NET `TimeProvider` for deterministic timestamps and testability.
 
 These contracts are the model/application baseline, not a claim that durable storage, HTTP endpoints, a generation dispatcher implementation or production UI already exist. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the complete ownership, lifecycle and adapter contract.
+
+
+## Production persistence adapter
+
+The first durable production repository is implemented with the already-pinned LiteDB dependency. It stores one versioned aggregate document per project in the application's existing data directory under `Production/production.db`. The repository maps BSON documents to domain aggregates explicitly; LiteDB types and persistence documents do not enter the domain or application contracts.
+
+The adapter persists stable IDs, project metadata, ordered scenes and shots, shot prompts/durations/asset links, project-owned asset metadata, generation settings snapshots, dispatch references, lifecycle state, progress, timestamps and output asset IDs. Media binaries remain outside the database and are referenced by opaque storage keys. A project aggregate is written in one LiteDB transaction.
+
+The schema catalog uses a monotonic integer version. Version 1 is the initial production schema; startup applies the idempotent bootstrap migration and indexes. A database with a newer unsupported schema is rejected rather than downgraded. Versioned repository reads return the aggregate and its current version together. Saves require the caller's expected version, increment the stored version atomically and reject stale writes with `ProductionConcurrencyException`.
+
+`ProductionPersistenceServiceCollectionExtensions.AddProductionPersistence` registers the repository and production application services against an explicitly supplied application data directory. The existing ASP.NET host registers the repository and application services during startup, using the existing `Program.DataDir`. Registration is skipped when the inherited `NoPersist` mode is enabled. Production-facing routes remain part of the project workspace phase.

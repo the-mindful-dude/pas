@@ -51,6 +51,16 @@ public sealed class ProductionScene
         return shot;
     }
 
+    internal ProductionShot RestoreShot(ShotId shotId, string name, int order)
+    {
+        EnsureEditable();
+        if (shotId.IsEmpty || _shots.Any(shot => shot.Id == shotId) || order != _shots.Count)
+            throw new ProductionDomainException("scene.shot.identity.invalid", "A restored shot ID must be unique and its order contiguous within the scene.");
+        ProductionShot shot = new(shotId, ProjectId, Id, name, order);
+        _shots.Add(shot);
+        return shot;
+    }
+
     internal void MoveShot(ShotId shotId, int newOrder)
     {
         EnsureEditable();
