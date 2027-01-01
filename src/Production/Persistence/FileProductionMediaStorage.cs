@@ -15,12 +15,16 @@ namespace Studio.Production.Persistence;
 public sealed class FileProductionMediaStorage : IProductionMediaStorage
 {
     private readonly string _root;
+    private readonly long _maximumFileLength;
     private static readonly string[] Extensions = [".png", ".jpg", ".gif", ".webp", ".mp4", ".webm", ".wav", ".mp3"];
 
-    public FileProductionMediaStorage(string dataDirectory)
+    public FileProductionMediaStorage(string dataDirectory, long maximumFileLength = IProductionMediaStorage.MaximumFileLength)
     {
         if (string.IsNullOrWhiteSpace(dataDirectory))
             throw new ArgumentException("An application data directory is required.", nameof(dataDirectory));
+        if (maximumFileLength <= 0 || maximumFileLength > IProductionMediaStorage.MaximumFileLength)
+            throw new ArgumentOutOfRangeException(nameof(maximumFileLength));
+        _maximumFileLength = maximumFileLength;
         _root = Path.Combine(Path.GetFullPath(dataDirectory), "Production", "Media");
         Directory.CreateDirectory(_root);
     }
@@ -48,7 +52,7 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
                     int read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
                     if (read == 0) break;
                     length = checked(length + read);
-                    if (length > IProductionMediaStorage.MaximumFileLength)
+                    if (length > _maximumFileLength)
                         throw new ProductionMediaStorageException("media.file.too_large", $"Media files cannot exceed {MaximumFileLength} bytes.");
                     if (prefixLength < prefix.Length)
                     {
