@@ -24,6 +24,7 @@ public sealed class ProductionShot
     public int? DurationMilliseconds { get; private set; }
     public int Order { get; internal set; }
     public ShotStatus Status { get; private set; }
+    public ShotStatus? StatusBeforeProjectArchive { get; private set; }
     public IReadOnlyList<ShotAssetLink> Assets => _assetView;
 
     internal ProductionShot(ShotId id, ProjectId projectId, SceneId sceneId, string name, int order)
@@ -105,6 +106,20 @@ public sealed class ProductionShot
     {
         if (Status == ShotStatus.Archived) return;
         Status = ShotStatus.Archived;
+    }
+
+    internal void ArchiveByProject()
+    {
+        if (Status == ShotStatus.Archived) return;
+        StatusBeforeProjectArchive = Status;
+        Status = ShotStatus.Archived;
+    }
+
+    internal void RestoreFromProjectArchive()
+    {
+        if (!StatusBeforeProjectArchive.HasValue) return;
+        Status = StatusBeforeProjectArchive.Value;
+        StatusBeforeProjectArchive = null;
     }
 
     internal void AttachAsset(ProductionAsset asset, ShotAssetUsage usage)
