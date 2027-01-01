@@ -396,15 +396,16 @@ public sealed class ProductionProject
         ProductionShot associatedShot = job.ShotId.HasValue
             ? FindShot(job.SceneId.Value, job.ShotId.Value)
             : null;
-        if (associatedShot is not null && outputs.Any(id =>
-            associatedShot.Assets.Any(link => link.AssetId == id && link.Usage == ShotAssetUsage.Output)))
-            throw new ProductionDomainException("project.generation.output.duplicate", "A generation output is already attached to the associated shot.");
-
         job.Complete(outputs, now);
         if (associatedShot is not null)
         {
             foreach (AssetId outputId in outputs)
-                associatedShot.AttachAsset(_assets.First(asset => asset.Id == outputId), ShotAssetUsage.Output);
+            {
+                // A restored aggregate may already contain the durable shot/output link.
+                // Completion must preserve that link rather than fail or create a duplicate.
+                if (!associatedShot.Assets.Any(link => link.AssetId == outputId && link.Usage == ShotAssetUsage.Output))
+                    associatedShot.AttachAsset(_assets.First(asset => asset.Id == outputId), ShotAssetUsage.Output);
+            }
         }
         UpdatedUtc = now;
     }
