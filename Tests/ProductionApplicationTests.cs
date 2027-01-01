@@ -286,4 +286,39 @@ public class ProductionApplicationTests
         Assert.That(ownerRecord.Version, Is.EqualTo(1));
     }
 
+
+    [Test]
+    public async Task GenerationServicePersistsVersionedJobAndRegistersShotOutputs()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProjectService projects = new(repository, new FixedTimeProvider(Now));
+        ProductionGenerationService generation = new(repository, new FixedTimeProvider(Now));
+        ProductionProject project = await projects.CreateAsync("Production", "", CancellationToken.None);
+        ProductionScene scene = project.AddScene("Opening", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Hero shot", Now);
+        // Persist the prepared hierarchy before starting a separately versioned generation operation.
+        await repository.SaveAsync(project, 1, CancellationToken.None);
+
+        ProductionGenerationJob job = await generation.CreateAsync(project.Id, "image", "cinematic sunrise",
+            "blur", new Dictionary<string, string> { ["width"] = "1024" }, scene.Id, shot.Id, 2, CancellationToken.None);
+        Assert.That(job.Status, Is.EqualTo(GenerationJobStatus.Queued));
+        await generation.SetDispatchReferenceAsync(project.Id, job.Id, "backend-task-42", 3, CancellationToken.None);
+        await generation.StartAsync(project.Id, job.Id, 4, CancellationToken.None);
+        await generation.ReportProgressAsync(project.Id, job.Id, 45, 5, CancellationToken.None);
+
+        ProductionAsset output = await generation.RegisterOutputAssetAsync(project.Id, AssetMediaKind.Image,
+            "generated/jobs/backend-task-42/output-0", "hero.png", "image/png", "", 6, CancellationToken.None);
+        await generation.CompleteAsync(project.Id, job.Id, [output.Id], 7, CancellationToken.None);
+
+        ProductionProject persisted = await projects.GetAsync(project.Id, CancellationToken.None);
+        ProductionGenerationJob completed = persisted.FindJob(job.Id);
+        Assert.That(completed.Status, Is.EqualTo(GenerationJobStatus.Succeeded));
+        Assert.That(completed.Progress, Is.EqualTo(100));
+        Assert.That(completed.DispatchReference, Is.EqualTo("backend-task-42"));
+        Assert.That(completed.OutputAssetIds, Is.EquivalentTo(new[] { output.Id }));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets,
+            Has.Some.Matches<ShotAssetLink>(link => link.AssetId == output.Id && link.Usage == ShotAssetUsage.Output));
+        Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
+    }
+
 }
