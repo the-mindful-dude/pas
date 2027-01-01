@@ -234,8 +234,8 @@ public sealed class ProductionArchiveService(
             throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media integrity validation failed for '{asset.FileName}'.");
         archiveAsset.Sha256 = digest;
         archiveAsset.MediaType = detectedMediaType;
-        if (string.IsNullOrWhiteSpace(archiveAsset.FileName))
-            archiveAsset.FileName = "upload" + detectedExtension;
+        string safeName = FileProductionMediaStorage.SanitizeFileName(archiveAsset.FileName);
+        archiveAsset.FileName = Path.GetFileNameWithoutExtension(safeName) + detectedExtension;
         return length;
     }
 
