@@ -76,7 +76,7 @@ function createHarness(initialProjects = []) {
             projects.set(created.id, created);
             return jsonResponse({ ...created });
         }
-        const match = url.match(/^\/api\/production\/projects\/([^/]+)(?:\/(archive))?$/);
+        const match = url.match(/^\/api\/production\/projects\/([^/]+)(?:\/(archive|restore))?$/);
         if (!match) return jsonResponse({ message: "Unexpected route: " + url }, 404);
         const [, id, action] = match;
         const project = projects.get(decodeURIComponent(id));
