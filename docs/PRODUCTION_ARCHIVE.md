@@ -29,7 +29,7 @@ The import request uses Content-Type: application/vnd.pas.production+zip (or app
 - Format version 1 is explicit; unknown versions are rejected rather than guessed.
 - The manifest is limited to 16 MiB and 10,000 assets. The HTTP archive body and total uncompressed media are limited to 2 GiB; each media file retains the 256 MiB storage limit.
 - Archive paths must be relative, unique and exactly match the manifest. Traversal paths, duplicate ZIP entries, undeclared entries and missing media are rejected.
-- Every imported media file is streamed through IProductionMediaStorage, which re-detects its signature and computes SHA-256. The result must match the manifest's digest, length and declared media type.
+- Every imported media file is streamed through IProductionMediaStorage, which re-detects its signature and computes SHA-256. The result must match the manifest's digest, length and declared media type when those legacy metadata fields are present. Older assets without a stored digest or MIME type are accepted only after signature validation; the destination fills in the detected type and computed digest.
 - Aggregate rehydration reuses the persistence mapper and its ownership, ordering, identity and lifecycle invariants.
 - An import never overwrites a project. If the stable project ID already exists, the operation returns project.duplicate before storing media.
 - Media is stored before the aggregate is inserted. If validation or aggregate insertion fails, newly written media is deleted as compensating cleanup. The project becomes visible only after all media and aggregate validation succeeds.
