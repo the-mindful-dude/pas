@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.AspNetCore.Http.Features;
 using Studio.Production.Application;
 
 namespace Studio.Production.Persistence;
@@ -18,6 +19,13 @@ public static class ProductionPersistenceServiceCollectionExtensions
         if (string.IsNullOrWhiteSpace(dataDirectory))
             throw new ArgumentException("An application data directory is required.", nameof(dataDirectory));
 
+        services.Configure<FormOptions>(options =>
+        {
+            options.MultipartBodyLengthLimit = IProductionMediaStorage.MaximumFileLength + 1024 * 1024;
+            options.ValueCountLimit = 32;
+            options.MultipartHeadersCountLimit = 32;
+            options.MultipartHeadersLengthLimit = 16 * 1024;
+        });
         services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IProductionProjectRepository>(_ => new ProductionProjectRepository(dataDirectory));
         services.AddSingleton<IProductionMediaStorage>(_ => new FileProductionMediaStorage(dataDirectory));
