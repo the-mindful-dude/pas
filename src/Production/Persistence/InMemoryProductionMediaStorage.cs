@@ -21,7 +21,7 @@ public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
         _maximumFileLength = maximumFileLength;
     }
 
-    public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken)
+    public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken, Guid? stableId = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ProductionMediaStorageException("media.stream.unreadable", "The supplied media stream cannot be read.");
@@ -45,10 +45,31 @@ public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
         }
         if (output.Length == 0) throw new ProductionMediaStorageException("media.file.empty", "The uploaded media file is empty.");
         (string mediaType, string extension) = FileProductionMediaStorage.DetectMedia(prefix, prefixLength);
-        string id = Guid.NewGuid().ToString("N");
+        if (stableId.HasValue && stableId.Value == Guid.Empty)
+            throw new ProductionMediaStorageException("media.storage_key.invalid", "A stable media ID cannot be empty.");
+        string id = (stableId ?? Guid.NewGuid()).ToString("N");
         string key = "media/" + id + extension;
         byte[] bytes = output.ToArray();
-        if (!_files.TryAdd(key, bytes)) throw new ProductionMediaStorageException("media.storage.collision", "A media storage key collision occurred.");
+        if (stableId.HasValue)
+        {
+            foreach (var existing in _files)
+            {
+                if (existing.Key.StartsWith("media/" + id + ".", StringComparison.Ordinal))
+                {
+                    if (!string.Equals(existing.Key, key, StringComparison.Ordinal))
+                        throw new ProductionMediaStorageException("media.storage.idempotency_conflict",
+                            "The stable media identity was already stored with a different detected media format.");
+                    if (!existing.Value.AsSpan().SequenceEqual(bytes))
+                        throw new ProductionMediaStorageException("media.storage.idempotency_conflict",
+                            "The stable media identity was already stored with different media bytes.");
+                    string existingName = Path.GetFileNameWithoutExtension(FileProductionMediaStorage.SanitizeFileName(originalFileName)) + extension;
+                    return new StoredProductionMedia(key, existingName, mediaType,
+                        Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.LongLength, AlreadyExisted: true);
+                }
+            }
+        }
+        if (!_files.TryAdd(key, bytes))
+            throw new ProductionMediaStorageException("media.storage.collision", "A media storage key collision occurred.");
         string safeName = FileProductionMediaStorage.SanitizeFileName(originalFileName);
         string normalizedName = Path.GetFileNameWithoutExtension(safeName) + extension;
         return new StoredProductionMedia(key, normalizedName, mediaType,
