@@ -49,7 +49,7 @@ public sealed class ProductionWorkspaceService(IProductionProjectRepository proj
     public async Task UpdateShotAsync(ProjectId projectId, SceneId sceneId, ShotId shotId, string? name, string? brief,
         string? prompt, string? negativePrompt, int? durationMilliseconds, bool clearDuration, long expectedVersion, CancellationToken cancellationToken)
     {
-        if (name is null && brief is null && prompt is null && negativePrompt is null && durationMilliseconds is null)
+        if (name is null && brief is null && prompt is null && negativePrompt is null && durationMilliseconds is null && !clearDuration)
             throw new ProductionDomainException("shot.update.empty", "Supply at least one shot field to update.");
         ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
         DateTimeOffset now = _timeProvider.GetUtcNow();
