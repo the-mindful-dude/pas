@@ -46,6 +46,14 @@ public sealed class ProductionAssetService(IProductionProjectRepository projects
         }
     }
 
+    public async Task<ProductionAsset> GetAsync(ProjectId projectId, AssetId assetId, CancellationToken cancellationToken)
+    {
+        ProductionProject project = await _projects.GetAsync(projectId, cancellationToken)
+            ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
+        return project.Assets.FirstOrDefault(item => item.Id == assetId)
+            ?? throw new ProductionApplicationException("asset.not_found", "The requested asset does not belong to this project.");
+    }
+
     public async Task<Stream> OpenReadAsync(ProjectId projectId, AssetId assetId, CancellationToken cancellationToken)
     {
         ProductionProject project = await _projects.GetAsync(projectId, cancellationToken)
