@@ -47,7 +47,7 @@ public sealed class ProductionWorkspaceService(IProductionProjectRepository proj
     }
 
     public async Task UpdateShotAsync(ProjectId projectId, SceneId sceneId, ShotId shotId, string? name, string? brief,
-        string? prompt, string? negativePrompt, int? durationMilliseconds, long expectedVersion, CancellationToken cancellationToken)
+        string? prompt, string? negativePrompt, int? durationMilliseconds, bool clearDuration, long expectedVersion, CancellationToken cancellationToken)
     {
         if (name is null && brief is null && prompt is null && negativePrompt is null && durationMilliseconds is null)
             throw new ProductionDomainException("shot.update.empty", "Supply at least one shot field to update.");
@@ -60,7 +60,7 @@ public sealed class ProductionWorkspaceService(IProductionProjectRepository proj
             ProductionShot shot = project.FindShot(sceneId, shotId);
             project.UpdateShotPrompts(sceneId, shotId, prompt ?? shot.Prompt, negativePrompt ?? shot.NegativePrompt, now);
         }
-        if (durationMilliseconds.HasValue) project.SetShotDuration(sceneId, shotId, durationMilliseconds, now);
+        if (durationMilliseconds.HasValue || clearDuration) project.SetShotDuration(sceneId, shotId, durationMilliseconds, now);
         await _projects.SaveAsync(project, expectedVersion, cancellationToken);
     }
 
