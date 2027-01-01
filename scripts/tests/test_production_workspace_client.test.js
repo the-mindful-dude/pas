@@ -57,7 +57,7 @@ function makeProject(id, name, version = 1, status = "Draft") {
     return {
         id, name, description: "Description for " + name, status,
         createdUtc: "2027-01-01T00:00:00Z", updatedUtc: "2027-01-01T00:00:00Z", version,
-        sceneCount: 0, shotCount: 0, assetCount: 0, generationCount: 0, canRestore: false
+        sceneCount: 0, shotCount: 0, assetCount: 0, generationCount: 0, canRestore: false, assets: []
     };
 }
 
@@ -97,7 +97,7 @@ function createHarness(initialProjects = []) {
         const [id, resource, resourceId, child, childId, action] = parts;
         const project = projects.get(id);
         if (!project) return jsonResponse({ code: "project.not_found" }, 404);
-        if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []) });
+        if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []), assets: structuredClone(project.assets || []), generationJobs: [] });
         if (method === "PUT" && parts.length === 1) {
             if (rejectNextUpdate) {
                 rejectNextUpdate = false;
@@ -320,6 +320,29 @@ test("creates scenes and shots, edits creative details, reorders and archives wi
 });
 
 
+
+test("renders project-owned media previews and filters the asset library", async () => {
+    const project = makeProject("project-media", "Media production");
+    project.assetCount = 2;
+    project.assets = [
+        { id: "asset-image", fileName: "hero-frame.png", mediaKind: "Image", origin: "Imported",
+            mediaType: "image/png", createdUtc: "2027-01-01T00:00:00Z", contentUrl: "/media/hero.png" },
+        { id: "asset-video", fileName: "final-cut.mp4", mediaKind: "Video", origin: "Generated",
+            mediaType: "video/mp4", createdUtc: "2027-01-01T00:00:00Z", contentUrl: "/media/final.mp4" }
+    ];
+    const app = createHarness([project]);
+    await app.ready();
+    await app.nodes.project_list.children[0].dispatch("click");
+
+    assert.equal(app.nodes.asset_library_count.textContent, "2 assets");
+    assert.equal(app.nodes.asset_library_list.children.length, 2);
+    assert.equal(app.nodes.asset_library_list.children[0].children[0].children[0].src, "/media/hero.png");
+    assert.equal(app.nodes.asset_library_list.children[1].children[0].children[0].controls, true);
+    app.nodes.asset_filter.value = "final";
+    await app.nodes.asset_filter.dispatch("input");
+    assert.equal(app.nodes.asset_library_list.children.length, 1);
+    assert.equal(app.nodes.asset_library_list.children[0].children[1].children[0].textContent, "final-cut.mp4");
+});
 
 test("hands the selected shot prompts to the existing generator and preserves return identity", async () => {
     const app = createHarness();
