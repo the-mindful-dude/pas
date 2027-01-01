@@ -19,13 +19,18 @@ public sealed class ProductionGenerationService(IProductionProjectRepository pro
         string fileName,
         string mediaType,
         string sha256,
+        GenerationJobId sourceJobId,
         long expectedVersion,
         CancellationToken cancellationToken)
     {
         ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        ProductionGenerationJob sourceJob = project.FindJob(sourceJobId);
+        if (sourceJob.Status != GenerationJobStatus.Running)
+            throw new ProductionDomainException("generation.output.job_not_running", "Output assets can only be registered while their source generation job is running.");
+        DateTimeOffset now = _timeProvider.GetUtcNow();
         ProductionAsset asset = new(
             AssetId.New(), projectId, mediaKind, AssetOrigin.Generated, storageKey,
-            _timeProvider.GetUtcNow(), fileName, mediaType, sha256);
+            now, fileName, mediaType, sha256, sourceJobId);
         project.AddAsset(asset, _timeProvider.GetUtcNow());
         await _projects.SaveAsync(project, expectedVersion, cancellationToken);
         return asset;
