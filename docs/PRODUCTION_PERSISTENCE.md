@@ -12,9 +12,12 @@ The host passes its existing application data directory to `AddProductionPersist
 <DataDirectory>/
   Production/
     production.db
+    Media/
+      media/
+        {generated-guid}.{detected-extension}
 ```
 
-The database stores one aggregate document per project, including ordered scenes and shots, project-owned asset metadata, shot/asset links, generation history and nullable pre-archive lifecycle snapshots. The snapshots distinguish records archived by a project operation from records already archived independently. Generation settings are stored as explicit key/value entries so parameter names remain opaque and are not constrained by BSON field-name syntax. It stores opaque asset storage keys, not filesystem paths. Media binaries are deliberately not stored in LiteDB; the later asset-storage phase owns their safe file layout and lifecycle.
+The database stores one aggregate document per project, including ordered scenes and shots, project-owned asset metadata, shot/asset links, generation history and nullable pre-archive lifecycle snapshots. The snapshots distinguish records archived by a project operation from records already archived independently. Generation settings are stored as explicit key/value entries so parameter names remain opaque and are not constrained by BSON field-name syntax. It stores opaque asset storage keys, not filesystem paths. Media binaries are stored separately beneath `Production/Media` by the validated file adapter; the database and media directory must be backed up together.
 
 ## Transactions and concurrency
 
@@ -37,6 +40,8 @@ The `_schema` collection stores the current integer schema version. Version 1 wa
 - `project.not_found`: a save targets a missing project.
 - `ProductionConcurrencyException`: stored version differs from the caller's expected version.
 
+The media adapter accepts PNG, JPEG, GIF, WebP, MP4, WebM, WAV and MP3 signatures up to 256 MiB per file. Uploads are streamed to temporary files, hashed, validated and atomically renamed; media storage keys cannot select arbitrary paths. The no-persistence host uses an in-memory media adapter. If a project metadata commit fails after media storage, the application service removes the newly written file; rollback failures are surfaced explicitly.
+
 The adapter does not catch and conceal cancellation, domain validation or concurrency exceptions.
 
 ## Backup and restore
@@ -53,7 +58,7 @@ The existing ASP.NET host supplies its established `Program.DataDir` during `Web
 services.AddProductionPersistence(existingDataDirectory);
 ```
 
-This registers the repository and the project, workspace and generation application services. The current host integration is in place; `NoPersist` deliberately skips database creation/registration. It does not start ComfyUI, load models, or perform inference. User-facing API/page routes are completed with the project workspace phase.
+This registers the repository, file media storage and project, workspace, asset and generation application services. The current host integration is in place; `NoPersist` deliberately skips database creation/registration and uses process-local project/media adapters. It does not start ComfyUI, load models, or perform inference. User-facing API/page routes are completed with the project workspace phase.
 
 ## Validation
 
