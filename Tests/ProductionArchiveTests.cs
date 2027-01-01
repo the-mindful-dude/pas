@@ -169,6 +169,31 @@ public sealed class ProductionArchiveTests
     }
 
     [Test]
+    public async Task ArchiveImportBackfillsLegacyAssetFormatAndDigestMetadata()
+    {
+        using ProductionProjectRepository sourceRepository = new(_sourceDirectory);
+        FileProductionMediaStorage sourceStorage = new(_sourceDirectory);
+        StoredProductionMedia stored = await sourceStorage.StoreAsync(new MemoryStream(ReferencePng), "legacy.png", CancellationToken.None);
+        ProductionProject project = new(ProjectId.New(), "Legacy metadata", Now);
+        project.AddAsset(new ProductionAsset(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Imported,
+            stored.StorageKey, Now, "legacy.png"), Now);
+        await sourceRepository.AddAsync(project, CancellationToken.None);
+
+        using MemoryStream archive = new();
+        await new ProductionArchiveService(sourceRepository, sourceStorage).ExportAsync(project.Id, archive, CancellationToken.None);
+        using ProductionProjectRepository destinationRepository = new(_destinationDirectory);
+        FileProductionMediaStorage destinationStorage = new(_destinationDirectory);
+        archive.Position = 0;
+        ProductionProjectRecord imported = await new ProductionArchiveService(destinationRepository, destinationStorage)
+            .ImportAsync(archive, CancellationToken.None);
+
+        ProductionAsset restored = imported.Project.Assets.Single();
+        Assert.That(restored.MediaType, Is.EqualTo("image/png"));
+        Assert.That(restored.Sha256, Is.EqualTo(stored.Sha256));
+        Assert.That(restored.FileName, Is.EqualTo("legacy.png"));
+    }
+
+    [Test]
     public async Task ImportRejectsDuplicateProjectBeforeWritingAnyMedia()
     {
         using ProductionProjectRepository repository = new(_sourceDirectory);
