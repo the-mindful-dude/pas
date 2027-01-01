@@ -281,10 +281,10 @@ The selected theme ID is emitted on the document root. Void semantic and Bootstr
 
 ## Production domain and application contracts
 
-The first production domain baseline is implemented under `src/Production/`. It is independent of Razor, HTTP, persistence implementations, ComfyUI classes, and model runtimes.
+The production domain and application baseline is implemented under `src/Production/`. Domain and application services remain independent of Razor, HTTP, persistence implementations, ComfyUI classes, and model runtimes; the HTTP endpoint adapter is isolated in `Studio.Production.Web`.
 
 ```text
-Razor / API endpoints (future adapters)
+Razor / production HTTP endpoints
              |
              v
 Production application services
@@ -309,7 +309,7 @@ Application ports live in `Studio.Production.Application`. `IProductionProjectRe
 
 Domain invariant failures expose stable `ProductionDomainException.Code` values. Application-level not-found and orchestration failures use `ProductionApplicationException.Code`; persistence conflicts have a dedicated concurrency exception. Async application and adapter contracts accept and forward `CancellationToken`. The project service uses .NET `TimeProvider` for deterministic timestamps and testability.
 
-These contracts are the model/application baseline, not a claim that durable storage, HTTP endpoints, a generation dispatcher implementation or production UI already exist. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the complete ownership, lifecycle and adapter contract.
+The project workspace HTTP adapter is implemented in `Studio.Production.Web.ProductionWorkspaceEndpoints` and mapped by the existing ASP.NET host. It exposes versioned list/create/detail/metadata-update/archive/activate operations under `/api/production/projects`. Every mutation requires a positive version and stale writes return HTTP 409. See [PRODUCTION_WORKSPACE.md](PRODUCTION_WORKSPACE.md) for route payloads and lifecycle behavior. A dedicated browser workspace UI, archived-project restoration and a concrete generation dispatcher remain outstanding. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the complete ownership, lifecycle and adapter contract.
 
 
 ## Production persistence adapter
@@ -320,4 +320,4 @@ The adapter persists stable IDs, project metadata, ordered scenes and shots, sho
 
 The schema catalog uses a monotonic integer version. Version 1 is the initial production schema; startup applies the idempotent bootstrap migration and indexes. A database with a newer unsupported schema is rejected rather than downgraded. Versioned repository reads return the aggregate and its current version together. Saves require the caller's expected version, increment the stored version atomically and reject stale writes with `ProductionConcurrencyException`.
 
-`ProductionPersistenceServiceCollectionExtensions.AddProductionPersistence` registers the repository and production application services against an explicitly supplied application data directory. The existing ASP.NET host registers the repository and application services during startup, using the existing `Program.DataDir`. Registration is skipped when the inherited `NoPersist` mode is enabled. Production-facing routes remain part of the project workspace phase.
+`ProductionPersistenceServiceCollectionExtensions.AddProductionPersistence` registers the repository and production application services against an explicitly supplied application data directory. The existing ASP.NET host registers the repository and application services during startup, using the existing `Program.DataDir`. When inherited `NoPersist` mode is enabled, the same services and project routes use `InMemoryProductionProjectRepository`; it deep-copies aggregates at repository boundaries and retains optimistic-concurrency behavior for the process lifetime only.
