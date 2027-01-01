@@ -40,6 +40,13 @@ public static class ProductionPersistenceServiceCollectionExtensions
     public static IServiceCollection AddProductionInMemory(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.Configure<FormOptions>(options =>
+        {
+            options.MultipartBodyLengthLimit = IProductionMediaStorage.MaximumFileLength + 1024 * 1024;
+            options.ValueCountLimit = 32;
+            options.MultipartHeadersCountLimit = 32;
+            options.MultipartHeadersLengthLimit = 16 * 1024;
+        });
         services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IProductionProjectRepository, InMemoryProductionProjectRepository>();
         services.AddSingleton<IProductionMediaStorage, InMemoryProductionMediaStorage>();
