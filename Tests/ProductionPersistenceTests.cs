@@ -136,6 +136,37 @@ public sealed class ProductionPersistenceTests
     }
 
     [Test]
+    public async Task GeneratedAssetRetainsSourceJobProvenanceAcrossRestart()
+    {
+        ProjectId projectId;
+        GenerationJobId jobId;
+        AssetId assetId;
+        using (ProductionProjectRepository repository = new(_dataDirectory))
+        {
+            ProductionProject project = new(ProjectId.New(), "Generated outputs", Now);
+            projectId = project.Id;
+            ProductionScene scene = project.AddScene("Scene", Now);
+            ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+            ProductionGenerationJob job = project.CreateGenerationJob("image", "prompt", "", null, Now, scene.Id, shot.Id);
+            jobId = job.Id;
+            project.StartGenerationJob(job.Id, Now.AddMinutes(1));
+            ProductionAsset asset = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Generated,
+                "generated/jobs/" + job.Id + "/output-0", Now.AddMinutes(2), "output.png", "image/png",
+                sourceGenerationJobId: job.Id);
+            assetId = asset.Id;
+            project.AddAsset(asset, Now.AddMinutes(2));
+            project.CompleteGenerationJob(job.Id, [asset.Id], Now.AddMinutes(3));
+            await repository.AddAsync(project, CancellationToken.None);
+        }
+
+        using ProductionProjectRepository reopened = new(_dataDirectory);
+        ProductionProject restored = await reopened.GetAsync(projectId, CancellationToken.None);
+        Assert.That(restored.Assets.Single().Id, Is.EqualTo(assetId));
+        Assert.That(restored.Assets.Single().SourceGenerationJobId, Is.EqualTo(jobId));
+        Assert.That(restored.FindJob(jobId).OutputAssetIds, Is.EquivalentTo(new[] { assetId }));
+    }
+
+    [Test]
     public async Task ArchivedProjectAndNestedRecordsRemainArchivedAfterRestart()
     {
         ProjectId projectId;
