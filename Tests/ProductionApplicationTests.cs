@@ -243,10 +243,11 @@ public class ProductionApplicationTests
         await workspace.MoveSceneAsync(alpha.Id, finale.Id, 0, 6, CancellationToken.None);
         await workspace.UpdateShotAsync(alpha.Id, opening.Id, wide.Id, "Hero wide", "Reveal the location.", "cinematic wide shot", "blurry, distorted", 12000, false, 7, CancellationToken.None);
         await workspace.MoveShotAsync(alpha.Id, opening.Id, close.Id, 0, 8, CancellationToken.None);
-        await workspace.ArchiveShotAsync(alpha.Id, opening.Id, wide.Id, 9, CancellationToken.None);
+        await workspace.UpdateShotAsync(alpha.Id, opening.Id, wide.Id, null, null, null, null, null, true, 9, CancellationToken.None);
+        await workspace.ArchiveShotAsync(alpha.Id, opening.Id, wide.Id, 10, CancellationToken.None);
 
         ProductionProjectRecord record = await projects.GetVersionedAsync(alpha.Id, CancellationToken.None);
-        Assert.That(record.Version, Is.EqualTo(10));
+        Assert.That(record.Version, Is.EqualTo(11));
         Assert.That(record.Project.Scenes[0].Id, Is.EqualTo(finale.Id));
         ProductionScene updatedScene = record.Project.FindScene(opening.Id);
         Assert.That(updatedScene.Name, Is.EqualTo("Opening sequence"));
@@ -257,7 +258,7 @@ public class ProductionApplicationTests
         Assert.That(updatedShot.CreativeBrief, Is.EqualTo("Reveal the location."));
         Assert.That(updatedShot.Prompt, Is.EqualTo("cinematic wide shot"));
         Assert.That(updatedShot.NegativePrompt, Is.EqualTo("blurry, distorted"));
-        Assert.That(updatedShot.DurationMilliseconds, Is.EqualTo(12000));
+        Assert.That(updatedShot.DurationMilliseconds, Is.Null);
         Assert.That(updatedShot.Status, Is.EqualTo(ShotStatus.Archived));
 
         ProductionProjectRecord isolated = await projects.GetVersionedAsync(beta.Id, CancellationToken.None);
