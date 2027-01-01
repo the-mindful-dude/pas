@@ -52,6 +52,7 @@ public static class ProductionPersistenceServiceCollectionExtensions
         services.AddSingleton<IProductionProjectRepository, InMemoryProductionProjectRepository>();
         services.AddSingleton<IProductionMediaStorage, InMemoryProductionMediaStorage>();
         services.AddSingleton<ProductionAssetService>();
+        services.AddSingleton<ProductionGenerationOutputService>();
         services.AddSingleton<ProductionProjectService>();
         services.AddSingleton<ProductionWorkspaceService>();
         services.AddSingleton<ProductionGenerationService>();
