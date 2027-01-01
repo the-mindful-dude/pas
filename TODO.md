@@ -175,8 +175,10 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Implement versioned project listing with scene, shot, asset and generation-history counts.
 - [x] Implement project detail reads with ordered scene summaries.
 - [x] Implement rename and description editing as one atomic expected-version update.
-- [x] Implement project archival with expected-version validation and retention of nested records.
-- [ ] Define and implement safe restoration that preserves pre-archive project, scene and shot lifecycle states; do not reset nested states during restore.
+- [x] Implement project archival with expected-version validation, retention of nested records and exact nested lifecycle snapshots.
+- [x] Implement versioned project restoration in the application service, HTTP API and browser workspace; hide restore for legacy archived records without recoverable snapshots.
+- [x] Add persistence regression coverage for restart-safe restoration of active projects, completed scenes, approved shots and independently archived nested records; add browser-client restore coverage.
+- [x] Define and implement safe restoration with persisted pre-archive project, scene and shot lifecycle snapshots; independently archived nested records remain archived, and legacy records without snapshots cannot be restored.
 - [x] Implement a dedicated `/Production` browser workspace with loading, empty, error and populated states.
 - [ ] Define deletion safeguards and confirmation; retain assets and generation history by default.
 - [x] Resolve every project-scoped query and command by stable project ID; no ambient project selection is used by the API.
