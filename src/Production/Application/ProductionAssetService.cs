@@ -20,12 +20,10 @@ public sealed class ProductionAssetService(IProductionProjectRepository projects
     {
         ProductionProject project = await _projects.GetAsync(projectId, cancellationToken)
             ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
-        if (shotId.HasValue && !sceneId.HasValue)
-            throw new ProductionDomainException("asset.shot.scene_required", "A shot association requires its scene ID.");
-        if (sceneId.HasValue && shotId.HasValue)
+        if (sceneId.HasValue != shotId.HasValue)
+            throw new ProductionDomainException("asset.shot.association_incomplete", "A shot association requires both scene and shot IDs; omit both for a project-level asset.");
+        if (sceneId.HasValue)
             project.FindShot(sceneId.Value, shotId.Value);
-        else if (sceneId.HasValue)
-            project.FindScene(sceneId.Value);
 
         StoredProductionMedia stored = await _storage.StoreAsync(content, fileName, cancellationToken);
         try
