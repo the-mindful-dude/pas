@@ -82,6 +82,8 @@ public sealed class ProductionArchiveService(
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead || !source.CanSeek)
             throw new ArgumentException("The archive source must be readable and seekable.", nameof(source));
+        if (source.Length > MaximumArchiveLength)
+            throw new ProductionArchiveException("archive.size.invalid", "The production archive exceeds the supported upload size.");
 
         Dictionary<string, ZipArchiveEntry> entries = new(StringComparer.Ordinal);
         List<string> newlyStoredKeys = [];
