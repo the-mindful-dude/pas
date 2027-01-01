@@ -248,3 +248,20 @@
     .production-workspace-grid.has-selected-project .production-hierarchy { grid-template-columns: minmax(0, 1fr); }
     .production-workspace-grid.has-selected-project .production-scene-rail { position: static; }
 }
+
+.production-shot-status.is-approved, .production-shot-status.is-generated {
+    color: var(--state-success, #86a995);
+    border-color: color-mix(in srgb, var(--state-success, #86a995) 32%, var(--pw-border));
+    background: color-mix(in srgb, var(--state-success, #86a995) 7%, transparent);
+}
+.production-shot-status.is-generating, .production-shot-status.is-ready {
+    color: var(--pw-strong);
+    border-color: color-mix(in srgb, var(--focus-ring, #d4d4d8) 32%, var(--pw-border));
+    background: color-mix(in srgb, var(--focus-ring, #d4d4d8) 7%, transparent);
+}
+.production-shot-status.is-rejected, .production-shot-status.is-archived {
+    color: var(--state-warning, #c4aa78);
+    border-color: color-mix(in srgb, var(--state-warning, #c4aa78) 28%, var(--pw-border));
+    background: color-mix(in srgb, var(--state-warning, #c4aa78) 6%, transparent);
+}
+.production-shot-status.is-planned { color: var(--pw-muted); }
