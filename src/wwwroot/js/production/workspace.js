@@ -258,6 +258,7 @@
         if (!details.scenes.some(scene => scene.id === state.selectedSceneId))
             state.selectedSceneId = details.scenes[0].id;
         for (const scene of details.scenes) {
+            const row = element("article", "production-scene-row");
             const button = element("button", "production-scene-card");
             button.type = "button";
             button.dataset.sceneId = scene.id;
@@ -271,7 +272,18 @@
                 state.selectedShotId = null;
                 renderProductionOutline(state.selected);
             });
-            scenes.append(button);
+            const actions = element("div", "production-scene-actions");
+            const up = element("button", "production-icon-button", "↑");
+            up.type = "button"; up.title = "Move scene up"; up.setAttribute("aria-label", "Move scene up");
+            up.disabled = projectArchived || scene.status === "Archived" || scene.order === 0;
+            up.addEventListener("click", () => moveScene(scene, scene.order - 1));
+            const down = element("button", "production-icon-button", "↓");
+            down.type = "button"; down.title = "Move scene down"; down.setAttribute("aria-label", "Move scene down");
+            down.disabled = projectArchived || scene.status === "Archived" || scene.order === details.scenes.length - 1;
+            down.addEventListener("click", () => moveScene(scene, scene.order + 1));
+            actions.append(up, down);
+            row.append(button, actions);
+            scenes.append(row);
         }
         const scene = selectedScene();
         if (!scene) return;
@@ -372,6 +384,10 @@
         } finally { setBusy(false); }
     }
 
+    async function moveScene(scene, order) {
+        await mutateWorkspace(`/scenes/${encodeURIComponent(scene.id)}/move`, "POST", { order }, "Scene order updated.");
+    }
+
     async function moveShot(shot, order) {
         const scene = selectedScene();
         if (!scene) return;
@@ -389,13 +405,13 @@
         const name = byId("new_scene_name").value.trim();
         if (!name || !state.selected || state.busy) return;
         const project = state.selected.project;
-        const oldSceneId = state.selectedSceneId;
+        const previousSceneIds = new Set(state.selected.scenes.map(scene => scene.id));
         setBusy(true);
         try {
             await request(`/${encodeURIComponent(project.id)}/scenes`, { method: "POST", headers: { "If-Match": String(project.version) }, body: JSON.stringify({ name, version: project.version }) });
             byId("new_scene_name").value = "";
             await loadProjects(project.id);
-            const added = state.selected.scenes.find(scene => !state.selected.scenes.some(old => old.id === oldSceneId && old.id === scene.id));
+            const added = state.selected.scenes.find(scene => !previousSceneIds.has(scene.id));
             if (added) state.selectedSceneId = added.id;
             renderProductionOutline(state.selected);
             setStatus("Scene added to the production outline.", "success");
