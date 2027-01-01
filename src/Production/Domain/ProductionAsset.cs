@@ -14,6 +14,7 @@ public sealed class ProductionAsset
     public string MediaType { get; }
     public string Sha256 { get; }
     public DateTimeOffset CreatedUtc { get; }
+    public GenerationJobId? SourceGenerationJobId { get; }
 
     public ProductionAsset(
         AssetId id,
@@ -24,7 +25,8 @@ public sealed class ProductionAsset
         DateTimeOffset createdUtc,
         string fileName = "",
         string mediaType = "",
-        string sha256 = "")
+        string sha256 = "",
+        GenerationJobId? sourceGenerationJobId = null)
     {
         if (id.IsEmpty) throw new ProductionDomainException("asset.id.empty", "An asset requires a non-empty ID.");
         if (projectId.IsEmpty) throw new ProductionDomainException("asset.project.empty", "An asset must belong to a project.");
@@ -41,6 +43,9 @@ public sealed class ProductionAsset
         FileName = fileName?.Trim() ?? "";
         MediaType = mediaType?.Trim() ?? "";
         Sha256 = sha256?.ToLowerInvariant() ?? "";
+        if (sourceGenerationJobId.HasValue && sourceGenerationJobId.Value.IsEmpty)
+            throw new ProductionDomainException("asset.generation_job.invalid", "A generated asset source job ID must be valid.");
+        SourceGenerationJobId = sourceGenerationJobId;
     }
 
     private static bool IsHex(string value)
