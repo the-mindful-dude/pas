@@ -28,7 +28,7 @@ PAS is in its foundation and planning phase.
 | Generation integration | Existing backend and extension architecture, including ComfyUI |
 | Desktop | Optional Avalonia native shell that embeds the web UI |
 | Automated checks | Existing GitHub Actions build/check and NUnit workflows |
-| PAS production workflows | Initial project/scene/shot/asset/job contracts and LiteDB persistence adapter implemented; host routes and production UI remain in the roadmap |
+| PAS production workflows | Project domain, LiteDB persistence, versioned project workspace API and transient no-persistence adapter implemented; dedicated browser workspace UI remains in progress |
 | Local installation | Deferred until the project owner is ready to download runtime dependencies |
 
 The repository does not include model weights. Running the AI generation stack may require substantial downloads for Python packages, PyTorch, backend code, and models. Those downloads are separate from source-code development and GitHub Actions validation.
