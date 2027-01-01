@@ -136,7 +136,8 @@ public sealed class ProductionArchiveService(
             foreach (ProductionAssetDocument asset in document.Assets)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!Guid.TryParse(asset.Id, out _) || string.IsNullOrWhiteSpace(asset.Sha256) || asset.Sha256.Length != 64)
+                if (!Guid.TryParse(asset.Id, out _)
+                    || (!string.IsNullOrWhiteSpace(asset.Sha256) && (asset.Sha256.Length != 64 || asset.Sha256.Any(character => !Uri.IsHexDigit(character)))))
                     throw new ProductionArchiveException("archive.asset_metadata.invalid", "An asset in the archive has invalid identity or integrity metadata.");
                 string entryName = "media/" + asset.Id + ".bin";
                 if (!expectedEntries.Add(entryName) || !entries.TryGetValue(entryName, out ZipArchiveEntry mediaEntry))
@@ -152,7 +153,7 @@ public sealed class ProductionArchiveService(
                     stored = await _mediaStorage.StoreAsync(mediaStream, asset.FileName, cancellationToken);
                 newlyStoredKeys.Add(stored.StorageKey);
                 if (stored.Length != mediaEntry.Length
-                    || !string.Equals(stored.Sha256, asset.Sha256, StringComparison.OrdinalIgnoreCase)
+                    || (!string.IsNullOrWhiteSpace(asset.Sha256) && !string.Equals(stored.Sha256, asset.Sha256, StringComparison.OrdinalIgnoreCase))
                     || (!string.IsNullOrWhiteSpace(asset.MediaType) && !string.Equals(stored.MediaType, asset.MediaType, StringComparison.OrdinalIgnoreCase)))
                     throw new ProductionArchiveException("archive.asset_integrity_failed", $"Media integrity validation failed for '{asset.FileName}'.");
                 asset.StorageKey = stored.StorageKey;
