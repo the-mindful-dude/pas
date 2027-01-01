@@ -205,10 +205,10 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
-- [x] Implement scene creation, editing, reordering and non-destructive archival; defer hard deletion until retention/reference safeguards are implemented.
-- [x] Implement shot creation, editing, reordering and non-destructive archival within a scene; defer hard deletion for the same retention safeguards.
+- [x] Implement scene creation, editing, reordering and non-destructive archival; reject reordering archived scenes and defer hard deletion until retention/reference safeguards are implemented.
+- [x] Implement shot creation, editing, reordering and non-destructive archival within a scene; reject reordering archived shots and archiving scenes/shots with queued or running generation jobs; defer hard deletion for retention safeguards.
 - [x] Add production-relevant scene descriptions and shot creative briefs, positive/negative prompts and optional duration with documented semantics.
-- [x] Implement connected project workspace navigation into a scene rail, ordered shot list and contextual shot editor.
+- [x] Implement connected project workspace navigation into a full-width selected-project view, scene rail, ordered shot list and contextual shot editor; keep project selection/create as a separate entry view.
 - [x] Provide empty, validation, loading, error, archived and concurrency-conflict states across the hierarchy.
 - [x] Persist stable zero-based contiguous scene and shot ordering through expected-version aggregate saves.
 - [x] Prevent shots from being attached to scenes in another project; validate all nested identifiers through the supplied project aggregate.
