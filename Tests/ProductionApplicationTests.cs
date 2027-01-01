@@ -224,4 +224,65 @@ public class ProductionApplicationTests
         Assert.ThrowsAsync<OperationCanceledException>(
             async () => await service.CreateAsync("Cancelled", "", cancellation.Token));
     }
+    [Test]
+    public async Task SceneAndShotWorkspaceOperationsPersistOrderingMetadataAndProjectIsolation()
+    {
+        InMemoryProjectRepository repository = new();
+        FixedTimeProvider clock = new(Now);
+        ProductionProjectService projects = new(repository, clock);
+        ProductionWorkspaceService workspace = new(repository, clock);
+        ProductionProject alpha = await projects.CreateAsync("Alpha", "", CancellationToken.None);
+        ProductionProject beta = await projects.CreateAsync("Beta", "", CancellationToken.None);
+
+        ProductionScene opening = await workspace.AddSceneAsync(alpha.Id, "Opening", 1, CancellationToken.None);
+        ProductionScene finale = await workspace.AddSceneAsync(alpha.Id, "Finale", 2, CancellationToken.None);
+        ProductionShot wide = await workspace.AddShotAsync(alpha.Id, opening.Id, "Wide establishing", 3, CancellationToken.None);
+        ProductionShot close = await workspace.AddShotAsync(alpha.Id, opening.Id, "Close-up", 4, CancellationToken.None);
+
+        await workspace.UpdateSceneAsync(alpha.Id, opening.Id, "Opening sequence", "Exterior at dawn.", 5, CancellationToken.None);
+        await workspace.MoveSceneAsync(alpha.Id, finale.Id, 0, 6, CancellationToken.None);
+        await workspace.UpdateShotAsync(alpha.Id, opening.Id, wide.Id, "Hero wide", "Reveal the location.", "cinematic wide shot", "blurry, distorted", 12000, false, 7, CancellationToken.None);
+        await workspace.MoveShotAsync(alpha.Id, opening.Id, close.Id, 0, 8, CancellationToken.None);
+        await workspace.ArchiveShotAsync(alpha.Id, opening.Id, wide.Id, 9, CancellationToken.None);
+
+        ProductionProjectRecord record = await projects.GetVersionedAsync(alpha.Id, CancellationToken.None);
+        Assert.That(record.Version, Is.EqualTo(10));
+        Assert.That(record.Project.Scenes[0].Id, Is.EqualTo(finale.Id));
+        ProductionScene updatedScene = record.Project.FindScene(opening.Id);
+        Assert.That(updatedScene.Name, Is.EqualTo("Opening sequence"));
+        Assert.That(updatedScene.Description, Is.EqualTo("Exterior at dawn."));
+        Assert.That(updatedScene.Shots[0].Id, Is.EqualTo(close.Id));
+        ProductionShot updatedShot = record.Project.FindShot(opening.Id, wide.Id);
+        Assert.That(updatedShot.Name, Is.EqualTo("Hero wide"));
+        Assert.That(updatedShot.CreativeBrief, Is.EqualTo("Reveal the location."));
+        Assert.That(updatedShot.Prompt, Is.EqualTo("cinematic wide shot"));
+        Assert.That(updatedShot.NegativePrompt, Is.EqualTo("blurry, distorted"));
+        Assert.That(updatedShot.DurationMilliseconds, Is.EqualTo(12000));
+        Assert.That(updatedShot.Status, Is.EqualTo(ShotStatus.Archived));
+
+        ProductionProjectRecord isolated = await projects.GetVersionedAsync(beta.Id, CancellationToken.None);
+        Assert.That(isolated.Version, Is.EqualTo(1));
+        Assert.That(isolated.Project.Scenes, Is.Empty);
+    }
+
+    [Test]
+    public async Task SceneAndShotCommandsRejectForeignProjectOwnershipAndStaleVersions()
+    {
+        InMemoryProjectRepository repository = new();
+        FixedTimeProvider clock = new(Now);
+        ProductionProjectService projects = new(repository, clock);
+        ProductionWorkspaceService workspace = new(repository, clock);
+        ProductionProject owner = await projects.CreateAsync("Owner", "", CancellationToken.None);
+        ProductionProject foreign = await projects.CreateAsync("Foreign", "", CancellationToken.None);
+        ProductionScene foreignScene = await workspace.AddSceneAsync(foreign.Id, "Foreign scene", 1, CancellationToken.None);
+
+        Assert.ThrowsAsync<ProductionConcurrencyException>(async () =>
+            await workspace.AddSceneAsync(owner.Id, "Stale scene", 0, CancellationToken.None));
+        Assert.ThrowsAsync<ProductionDomainException>(async () =>
+            await workspace.AddShotAsync(owner.Id, foreignScene.Id, "Cross-project shot", 1, CancellationToken.None));
+        ProductionProjectRecord ownerRecord = await projects.GetVersionedAsync(owner.Id, CancellationToken.None);
+        Assert.That(ownerRecord.Project.Scenes, Is.Empty);
+        Assert.That(ownerRecord.Version, Is.EqualTo(1));
+    }
+
 }
