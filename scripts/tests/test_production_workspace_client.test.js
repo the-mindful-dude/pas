@@ -69,6 +69,13 @@ function createHarness(initialProjects = []) {
         const method = options.method || "GET";
         if (method === "GET" && url === "/api/production/projects")
             return jsonResponse([...projects.values()].sort((a, b) => b.updatedUtc.localeCompare(a.updatedUtc)));
+        if (method === "POST" && url === "/api/production/projects") {
+            const body = JSON.parse(options.body);
+            const created = makeProject(String(nextId++), body.name);
+            created.description = body.description;
+            projects.set(created.id, created);
+            return jsonResponse({ ...created });
+        }
         const match = url.match(/^\/api\/production\/projects\/([^/]+)(?:\/(archive))?$/);
         if (!match) return jsonResponse({ message: "Unexpected route: " + url }, 404);
         const [, id, action] = match;
@@ -88,13 +95,6 @@ function createHarness(initialProjects = []) {
             project.description = body.description;
             project.version++;
             return jsonResponse({ project: { ...project }, scenes: [] });
-        }
-        if (method === "POST" && !action && id === "") {
-            const body = JSON.parse(options.body);
-            const created = makeProject(String(nextId++), body.name);
-            created.description = body.description;
-            projects.set(created.id, created);
-            return jsonResponse({ ...created });
         }
         if (method === "POST" && action === "archive") {
             if (options.headers?.["If-Match"] !== String(project.version))
