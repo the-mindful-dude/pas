@@ -23,6 +23,15 @@ public static class ProductionWorkspaceEndpoints
         group.MapPut("/{projectId}", UpdateAsync);
         group.MapPost("/{projectId}/archive", ArchiveAsync);
         group.MapPost("/{projectId}/restore", RestoreAsync);
+        group.MapPost("/{projectId}/assets", RegisterOutputAssetAsync);
+        group.MapPost("/{projectId}/generation-jobs", CreateGenerationJobAsync);
+        group.MapGet("/{projectId}/generation-jobs/{jobId}", GetGenerationJobAsync);
+        group.MapPost("/{projectId}/generation-jobs/{jobId}/dispatch", SetDispatchReferenceAsync);
+        group.MapPost("/{projectId}/generation-jobs/{jobId}/start", StartGenerationJobAsync);
+        group.MapPost("/{projectId}/generation-jobs/{jobId}/progress", ReportGenerationProgressAsync);
+        group.MapPost("/{projectId}/generation-jobs/{jobId}/complete", CompleteGenerationJobAsync);
+        group.MapPost("/{projectId}/generation-jobs/{jobId}/fail", FailGenerationJobAsync);
+        group.MapPost("/{projectId}/generation-jobs/{jobId}/cancel", CancelGenerationJobAsync);
         group.MapPost("/{projectId}/scenes", CreateSceneAsync);
         group.MapPut("/{projectId}/scenes/{sceneId}", UpdateSceneAsync);
         group.MapPost("/{projectId}/scenes/{sceneId}/move", MoveSceneAsync);
@@ -256,6 +265,136 @@ public static class ProductionWorkspaceEndpoints
         catch (ProductionDomainException ex) { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
     }
 
+    private static async Task<IResult> RegisterOutputAssetAsync(string projectId, RegisterOutputAssetRequest request,
+        HttpRequest httpRequest, ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        if (!TryGetVersion(httpRequest, request.Version, out long version)) return Results.BadRequest(new { code = "project.version.required" });
+        if (!Enum.IsDefined(typeof(AssetMediaKind), request.MediaKind))
+            return Results.BadRequest(new { code = "asset.media_kind.invalid" });
+        try
+        {
+            ProductionAsset asset = await service.RegisterOutputAssetAsync(id, (AssetMediaKind)request.MediaKind,
+                request.StorageKey, request.FileName ?? "", request.MediaType ?? "", request.Sha256 ?? "", version, cancellationToken);
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            return Results.Created($"/api/production/projects/{id}/assets/{asset.Id}",
+                new AssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(), asset.Origin.ToString(),
+                    asset.StorageKey, asset.FileName, asset.MediaType, asset.Sha256, asset.CreatedUtc, record.Version));
+        }
+        catch (ProductionConcurrencyException ex) { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found") { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["asset"] = [ex.Message] }, extensions: new Dictionary<string, object?> { ["code"] = ex.Code }); }
+    }
+
+    private static async Task<IResult> CreateGenerationJobAsync(string projectId, CreateGenerationJobRequest request,
+        HttpRequest httpRequest, ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        if (!TryGetVersion(httpRequest, request.Version, out long version)) return Results.BadRequest(new { code = "project.version.required" });
+        SceneId? sceneId = null;
+        ShotId? shotId = null;
+        if (!string.IsNullOrWhiteSpace(request.SceneId))
+        {
+            if (!TryParseSceneId(request.SceneId, out SceneId parsedScene)) return Results.BadRequest(new { code = "scene.id.invalid" });
+            sceneId = parsedScene;
+        }
+        if (!string.IsNullOrWhiteSpace(request.ShotId))
+        {
+            if (!TryParseShotId(request.ShotId, out ShotId parsedShot)) return Results.BadRequest(new { code = "shot.id.invalid" });
+            shotId = parsedShot;
+        }
+        try
+        {
+            ProductionGenerationJob job = await service.CreateAsync(id, request.EngineKey, request.Prompt ?? "",
+                request.NegativePrompt ?? "", request.Settings ?? new Dictionary<string, string>(),
+                sceneId, shotId, version, cancellationToken);
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            return Results.Created($"/api/production/projects/{id}/generation-jobs/{job.Id}", ToJob(job, record.Version));
+        }
+        catch (ProductionConcurrencyException ex) { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found") { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["generation"] = [ex.Message] }, extensions: new Dictionary<string, object?> { ["code"] = ex.Code }); }
+    }
+
+    private static async Task<IResult> GetGenerationJobAsync(string projectId, string jobId,
+        ProductionProjectService projects, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id) || !TryParseJobId(jobId, out GenerationJobId jid))
+            return Results.BadRequest(new { code = "generation.id.invalid" });
+        try
+        {
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            ProductionGenerationJob job = record.Project.FindJob(jid);
+            return Results.Ok(ToJob(job, record.Version));
+        }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) when (ex.Code == "project.generation.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+    }
+
+    private static Task<IResult> SetDispatchReferenceAsync(string projectId, string jobId, DispatchReferenceRequest request,
+        HttpRequest httpRequest, ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+        => MutateGenerationAsync(projectId, jobId, httpRequest, projects,
+            (id, jid, version, token) => service.SetDispatchReferenceAsync(id, jid, request.DispatchReference, version, token), cancellationToken);
+
+    private static Task<IResult> StartGenerationJobAsync(string projectId, string jobId, HttpRequest httpRequest,
+        ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+        => MutateGenerationAsync(projectId, jobId, httpRequest, projects, service.StartAsync, cancellationToken);
+
+    private static Task<IResult> ReportGenerationProgressAsync(string projectId, string jobId, ProgressRequest request,
+        HttpRequest httpRequest, ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+        => MutateGenerationAsync(projectId, jobId, httpRequest, projects,
+            (id, jid, version, token) => service.ReportProgressAsync(id, jid, request.Progress, version, token), cancellationToken);
+
+    private static Task<IResult> CompleteGenerationJobAsync(string projectId, string jobId, CompleteGenerationRequest request,
+        HttpRequest httpRequest, ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+        => MutateGenerationAsync(projectId, jobId, httpRequest, projects,
+            (id, jid, version, token) => service.CompleteAsync(id, jid,
+                (request.OutputAssetIds ?? []).Select(value => Guid.TryParse(value, out Guid guid) ? new AssetId(guid) : default),
+                version, token), cancellationToken);
+
+    private static Task<IResult> FailGenerationJobAsync(string projectId, string jobId, FailGenerationRequest request,
+        HttpRequest httpRequest, ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+        => MutateGenerationAsync(projectId, jobId, httpRequest, projects,
+            (id, jid, version, token) => service.FailAsync(id, jid, request.ErrorCode, request.ErrorMessage ?? "", version, token), cancellationToken);
+
+    private static Task<IResult> CancelGenerationJobAsync(string projectId, string jobId, HttpRequest httpRequest,
+        ProductionGenerationService service, ProductionProjectService projects, CancellationToken cancellationToken)
+        => MutateGenerationAsync(projectId, jobId, httpRequest, projects, service.CancelAsync, cancellationToken);
+
+    private static async Task<IResult> MutateGenerationAsync(string projectId, string jobId, HttpRequest httpRequest,
+        ProductionProjectService projects,
+        Func<ProjectId, GenerationJobId, long, CancellationToken, Task> mutation, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id) || !TryParseJobId(jobId, out GenerationJobId jid))
+            return Results.BadRequest(new { code = "generation.id.invalid" });
+        if (!TryGetVersion(httpRequest, null, out long version)) return Results.BadRequest(new { code = "project.version.required" });
+        try
+        {
+            // The delegate performs the aggregate mutation and optimistic save. Resolve the new version afterwards.
+            await mutation(id, jid, version, cancellationToken);
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            return Results.Ok(ToJob(record.Project.FindJob(jid), record.Version));
+        }
+        catch (ProductionConcurrencyException ex) { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found") { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
+    }
+
+    private static GenerationJobSummary ToJob(ProductionGenerationJob job, long version)
+        => new(job.Id.ToString(), job.ProjectId.ToString(), job.SceneId?.ToString(), job.ShotId?.ToString(),
+            job.EngineKey, job.Prompt, job.NegativePrompt, job.Settings, job.OutputAssetIds.Select(id => id.ToString()).ToArray(),
+            job.Status.ToString(), job.Progress, job.DispatchReference, job.ErrorCode, job.ErrorMessage,
+            job.CreatedUtc, job.StartedUtc, job.UpdatedUtc, job.FinishedUtc, version);
+
+    private static bool TryParseJobId(string value, out GenerationJobId id)
+    {
+        bool valid = Guid.TryParseExact(value, "N", out Guid guid) || Guid.TryParse(value, out guid);
+        id = valid ? new GenerationJobId(guid) : default;
+        return valid && !id.IsEmpty;
+    }
+
     private static bool TryParseId(string value, out ProjectId id)
     {
         bool valid = Guid.TryParseExact(value, "N", out Guid guid) || Guid.TryParse(value, out guid);
@@ -303,6 +442,20 @@ public static class ProductionWorkspaceEndpoints
     public sealed record UpdateSceneRequest(string? Name, string? Description, long? Version);
     public sealed record CreateShotRequest(string Name, long? Version);
     public sealed record UpdateShotRequest(string? Name, string? CreativeBrief, string? Prompt, string? NegativePrompt, int? DurationMilliseconds, bool ClearDuration, long? Version);
+    public sealed record RegisterOutputAssetRequest(int MediaKind, string StorageKey, string? FileName, string? MediaType, string? Sha256, long? Version);
+    public sealed record CreateGenerationJobRequest(string EngineKey, string? Prompt, string? NegativePrompt,
+        Dictionary<string, string>? Settings, string? SceneId, string? ShotId, long? Version);
+    public sealed record DispatchReferenceRequest(string DispatchReference);
+    public sealed record ProgressRequest(int Progress);
+    public sealed record CompleteGenerationRequest(string[]? OutputAssetIds);
+    public sealed record FailGenerationRequest(string ErrorCode, string? ErrorMessage);
+    public sealed record AssetSummary(string Id, string MediaKind, string Origin, string StorageKey, string FileName,
+        string MediaType, string Sha256, DateTimeOffset CreatedUtc, long ProjectVersion);
+    public sealed record GenerationJobSummary(string Id, string ProjectId, string? SceneId, string? ShotId,
+        string EngineKey, string Prompt, string NegativePrompt, IReadOnlyDictionary<string, string> Settings,
+        string[] OutputAssetIds, string Status, int Progress, string DispatchReference, string ErrorCode,
+        string ErrorMessage, DateTimeOffset CreatedUtc, DateTimeOffset? StartedUtc, DateTimeOffset UpdatedUtc,
+        DateTimeOffset? FinishedUtc, long ProjectVersion);
     public sealed record MoveItemRequest(int Order, long? Version);
     public sealed record ProjectSummary(string Id, string Name, string Description, string Status, DateTimeOffset CreatedUtc,
         DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version, bool CanRestore);
