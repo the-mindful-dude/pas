@@ -12,6 +12,14 @@ namespace Studio.Production.Persistence;
 public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
 {
     private readonly ConcurrentDictionary<string, byte[]> _files = new(StringComparer.Ordinal);
+    private readonly long _maximumFileLength;
+
+    public InMemoryProductionMediaStorage(long maximumFileLength = IProductionMediaStorage.MaximumFileLength)
+    {
+        if (maximumFileLength <= 0 || maximumFileLength > IProductionMediaStorage.MaximumFileLength)
+            throw new ArgumentOutOfRangeException(nameof(maximumFileLength));
+        _maximumFileLength = maximumFileLength;
+    }
 
     public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken)
     {
@@ -25,8 +33,8 @@ public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
         {
             int read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
             if (read == 0) break;
-            if (output.Length + read > IProductionMediaStorage.MaximumFileLength)
-                throw new ProductionMediaStorageException("media.file.too_large", "The uploaded media file exceeds the 256 MiB limit.");
+            if (output.Length + read > _maximumFileLength)
+                throw new ProductionMediaStorageException("media.file.too_large", "The uploaded media file exceeds the configured media size limit.");
             if (prefixLength < prefix.Length)
             {
                 int take = Math.Min(prefix.Length - prefixLength, read);
