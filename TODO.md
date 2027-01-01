@@ -290,6 +290,11 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 ### Tasks
 
+- [x] Implement versioned .pasprod project export/import, packaging the full aggregate and registered media while preserving stable production IDs and regenerating destination-local storage keys.
+- [x] Validate archive format/version, paths, duplicate/unexpected entries, manifest bounds, media signatures, lengths and SHA-256 digests; reject conflicting project IDs and compensate newly stored media on failed import.
+- [x] Add project workspace export/download and archive import controls, automatically opening a successfully imported production.
+- [x] Document archive contents/exclusions and recommend Organization → Production → Scene → Shot as the future collaboration hierarchy without adding premature organization/authentication tables.
+- [ ] Execute portable archive round-trip, tamper/rollback, workspace Node and full NUnit/Python suites in .NET-capable CI.
 - [ ] Review the complete Project → Scene → Shot → Generation Job → Asset workflow end to end.
 - [ ] Add contextual navigation between projects, scenes, shots, assets and generation history.
 - [ ] Add search/filtering where justified and enforce project-scoped results.
