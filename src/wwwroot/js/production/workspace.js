@@ -357,33 +357,14 @@
         } finally { setBusy(false); }
     }
 
-    async function exportSelectedProduction() {
+    function exportSelectedProduction() {
         const project = state.selected?.project;
         if (!project) return;
-        const button = byId("export_project_button");
-        button.disabled = true;
-        try {
-            const response = await fetch(apiBase + "/" + encodeURIComponent(project.id) + "/export", {
-                headers: { "Accept": "application/vnd.pas.production+zip" }
-            });
-            if (!response.ok) {
-                let detail = {};
-                try { detail = await response.json(); } catch { /* Keep the HTTP status fallback. */ }
-                throw new Error(detail.message || detail.detail || detail.code || "Production export failed (" + response.status + ").");
-            }
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            const link = element("a", "", "");
-            link.href = url;
-            link.download = (project.name || "production").trim().replace(/[^a-z0-9._-]+/gi, "-") + ".pasprod";
-            link.click();
-            URL.revokeObjectURL(url);
-            setStatus("Production archive prepared for download.", "success");
-        } catch (error) {
-            setStatus(error.message, "error");
-        } finally {
-            button.disabled = false;
-        }
+        const link = element("a", "", "");
+        link.href = apiBase + "/" + encodeURIComponent(project.id) + "/export";
+        link.download = (project.name || "production").trim().replace(/[^a-z0-9._-]+/gi, "-") + ".pasprod";
+        link.click();
+        setStatus("Production archive download requested.", "success");
     }
 
     async function importProductionArchive(file) {
