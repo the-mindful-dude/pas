@@ -132,7 +132,7 @@
         try {
             const details = await request("/" + encodeURIComponent(id));
             renderDetails(details);
-            setStatus("");
+            if (showError) setStatus("");
         } catch (error) {
             if (showError) setStatus(error.message, "error");
             throw error;
