@@ -234,13 +234,16 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Implement streamed media ingestion with signature-based format validation, a 256 MiB limit, generated storage keys and path traversal protection.
 - [x] Define storage layout under `Production/Media`, stable asset IDs and collision-safe random filenames.
 - [x] Implement asset metadata persistence and project ownership through the existing versioned project aggregate.
-- [ ] Implement asset listing, filtering, sorting and detail inspection.
-- [ ] Add previews/thumbnails where existing tooling supports them; justify any heavyweight dependency before adding it.
+- [x] Expose project-scoped asset summaries newest-first with stable IDs, detected media metadata, source-job provenance and content URLs while keeping opaque storage keys out of browser summaries.
+- [x] Implement the integrated asset library UI with filename/type/origin filtering, lazy image previews, native video/audio playback, and open/download actions.
+- [x] Add versioned media import from the project workspace; automatically attach imports as shot references when a scene and shot are selected, otherwise retain them at project level.
+- [ ] Add generated/imported asset duplicate detection without destructive automatic deduplication.
 - [x] Support project-owned asset registration and optional scene/shot association; shot usage is explicit.
 - [ ] Define duplicate detection without destructive automatic deduplication.
 - [ ] Implement safe archive/removal behavior and check references from shots and generation history.
 - [ ] Handle missing files, unreadable media and interrupted imports; explicit disk-full recovery/diagnostics remain pending.
-- [x] Add regression coverage for traversal keys, unsupported/empty formats, detected media types, hash/readback, project isolation and rollback after stale metadata commits; duplicate-name policy tests remain pending.
+- [x] Add regression coverage for traversal keys, unsupported/empty formats, detected media types, hash/readback, project isolation and rollback after stale metadata commits.
+- [x] Add workspace source-contract and Node interaction coverage for asset listing, media previews and filtering; run the full test suites in a .NET-capable CI environment remains pending.
 - [x] Document media storage, backup boundary and cleanup behavior.
 
 **Exit criteria:** Assets are discoverable within the correct project; binaries and metadata are separated; paths cannot escape managed storage; references remain valid; multiple projects remain isolated; CI does not require large media or model files.
