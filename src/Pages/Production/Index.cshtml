@@ -113,15 +113,78 @@
                     </div>
                 </form>
 
-                <div class="production-scenes-section">
-                    <div class="production-section-heading">
+                <section class="production-scenes-section" aria-labelledby="production_outline_heading">
+                    <div class="production-section-heading production-outline-heading">
                         <div>
-                            <h3>Scenes</h3>
-                            <p>Scene organization will be available in the next workspace stage.</p>
+                            <p class="production-eyebrow">YOUR PRODUCTION</p>
+                            <h3 id="production_outline_heading">Production outline</h3>
+                            <p>Build the sequence from scenes into individual shots.</p>
+                        </div>
+                        <form id="create_scene_form" class="production-inline-create">
+                            <label class="visually-hidden" for="new_scene_name">New scene name</label>
+                            <input id="new_scene_name" maxlength="160" required placeholder="New scene name…" autocomplete="off" />
+                            <button type="submit" class="production-button production-button-primary" id="create_scene_button">Add scene</button>
+                        </form>
+                    </div>
+                    <div class="production-hierarchy">
+                        <aside class="production-scene-rail" aria-label="Scenes">
+                            <div class="production-rail-heading"><span>SCENES</span><span id="scene_count">0</span></div>
+                            <div class="production-scene-list" id="scene_list"></div>
+                        </aside>
+                        <section class="production-scene-workspace" id="scene_workspace" hidden aria-label="Selected scene">
+                            <div class="production-scene-workspace-header">
+                                <div>
+                                    <p class="production-eyebrow" id="scene_position">SCENE 01</p>
+                                    <h4 id="selected_scene_name">Scene</h4>
+                                    <p id="selected_scene_description">Plan and organize the shots in this scene.</p>
+                                </div>
+                                <div class="production-detail-actions">
+                                    <button type="button" class="production-button production-button-secondary" id="archive_scene_button">Archive scene</button>
+                                </div>
+                            </div>
+                            <form id="edit_scene_form" class="production-scene-edit" hidden>
+                                <label class="production-field"><span>Scene name</span><input id="edit_scene_name" maxlength="160" required /></label>
+                                <label class="production-field"><span>Scene notes</span><textarea id="edit_scene_description" rows="2" maxlength="3000"></textarea></label>
+                                <div class="production-form-actions">
+                                    <button type="button" class="production-button production-button-secondary" id="cancel_edit_scene">Cancel</button>
+                                    <button type="submit" class="production-button production-button-primary">Save scene</button>
+                                </div>
+                            </form>
+                            <div class="production-shot-heading">
+                                <div><h5>Shots</h5><p>Each shot carries its own brief, prompts and review state.</p></div>
+                                <button type="button" class="production-button production-button-secondary" id="edit_scene_button">Edit scene</button>
+                            </div>
+                            <form id="create_shot_form" class="production-inline-create production-shot-create">
+                                <label class="visually-hidden" for="new_shot_name">New shot name</label>
+                                <input id="new_shot_name" maxlength="160" required placeholder="e.g. Wide establishing shot…" autocomplete="off" />
+                                <button type="submit" class="production-button production-button-primary" id="create_shot_button">Add shot</button>
+                            </form>
+                            <div class="production-shot-list" id="shot_list"></div>
+                            <form id="edit_shot_form" class="production-shot-editor" hidden>
+                                <div class="production-shot-editor-heading">
+                                    <div><p class="production-eyebrow">SHOT DESIGN</p><h5 id="shot_editor_title">Edit shot</h5></div>
+                                    <span class="production-pill" id="shot_editor_status">PLANNED</span>
+                                </div>
+                                <label class="production-field"><span>Shot name</span><input id="edit_shot_name" maxlength="160" required /></label>
+                                <label class="production-field"><span>Creative brief</span><textarea id="edit_shot_brief" rows="3" maxlength="5000" placeholder="Describe the visual intent, subject, action and composition…"></textarea></label>
+                                <div class="production-prompt-grid">
+                                    <label class="production-field"><span>Positive prompt</span><textarea id="edit_shot_prompt" rows="4" maxlength="12000" placeholder="Visual prompt for generation…"></textarea></label>
+                                    <label class="production-field"><span>Negative prompt</span><textarea id="edit_shot_negative_prompt" rows="4" maxlength="12000" placeholder="Elements to avoid…"></textarea></label>
+                                </div>
+                                <label class="production-field production-duration-field"><span>Shot duration (milliseconds)</span><input id="edit_shot_duration" type="number" min="1" max="3600000" step="1" placeholder="Optional" /></label>
+                                <div class="production-form-actions">
+                                    <span class="production-editor-hint">Changes are saved to this project.</span>
+                                    <button type="submit" class="production-button production-button-primary" id="save_shot_button">Save shot</button>
+                                </div>
+                            </form>
+                        </section>
+                        <div class="production-scene-placeholder" id="scene_placeholder">
+                            <div class="production-empty-mark">S</div>
+                            <strong>Select a scene to organize its shots</strong>
+                            <span>Create a scene to begin building your production sequence.</span>
                         </div>
                     </div>
-                    <div class="production-scene-list" id="scene_list"></div>
-                </div>
+                </section>
 
                 <footer class="production-detail-footer">
                     <span id="detail_created"></span>
