@@ -159,6 +159,79 @@ public sealed class ProductionPersistenceTests
         Assert.That(restored.FindShot(sceneId, shotId).Status, Is.EqualTo(ShotStatus.Archived));
     }
 
+
+    [Test]
+    public async Task RestoreAfterRestartPreservesProjectSceneAndIndividuallyArchivedShotStates()
+    {
+        ProjectId projectId;
+        SceneId completedSceneId;
+        ShotId approvedShotId;
+        ShotId individuallyArchivedShotId;
+        SceneId individuallyArchivedSceneId;
+        ShotId nestedArchivedShotId;
+        using (ProductionProjectRepository repository = new(_dataDirectory))
+        {
+            ProductionProject project = new(ProjectId.New(), "Restorable production", Now);
+            projectId = project.Id;
+            project.Activate(Now.AddMinutes(1));
+
+            ProductionScene completedScene = project.AddScene("Completed scene", Now.AddMinutes(2));
+            completedSceneId = completedScene.Id;
+            ProductionShot approvedShot = project.AddShot(completedScene.Id, "Approved shot", Now.AddMinutes(3));
+            approvedShotId = approvedShot.Id;
+            project.MarkShotReady(completedScene.Id, approvedShot.Id, Now.AddMinutes(4));
+            project.MarkShotGenerating(completedScene.Id, approvedShot.Id, Now.AddMinutes(5));
+            project.MarkShotGenerated(completedScene.Id, approvedShot.Id, Now.AddMinutes(6));
+            project.ApproveShot(completedScene.Id, approvedShot.Id, Now.AddMinutes(7));
+            project.MarkSceneComplete(completedScene.Id, Now.AddMinutes(8));
+
+            ProductionShot individuallyArchivedShot = project.AddShot(completedScene.Id, "Previously archived shot", Now.AddMinutes(9));
+            individuallyArchivedShotId = individuallyArchivedShot.Id;
+            project.ArchiveShot(completedScene.Id, individuallyArchivedShot.Id, Now.AddMinutes(10));
+
+            ProductionScene individuallyArchivedScene = project.AddScene("Previously archived scene", Now.AddMinutes(11));
+            individuallyArchivedSceneId = individuallyArchivedScene.Id;
+            ProductionShot nestedArchivedShot = project.AddShot(individuallyArchivedScene.Id, "Nested archived shot", Now.AddMinutes(12));
+            nestedArchivedShotId = nestedArchivedShot.Id;
+            project.ArchiveScene(individuallyArchivedScene.Id, Now.AddMinutes(13));
+
+            project.Archive(Now.AddMinutes(14));
+            await repository.AddAsync(project, CancellationToken.None);
+        }
+
+        using (ProductionProjectRepository reopened = new(_dataDirectory))
+        {
+            ProductionProjectRecord archived = await reopened.GetVersionedAsync(projectId, CancellationToken.None);
+            Assert.That(archived.Project.Status, Is.EqualTo(ProjectStatus.Archived));
+            Assert.That(archived.Project.CanRestore, Is.True);
+            Assert.That(archived.Project.FindScene(completedSceneId).Status, Is.EqualTo(SceneStatus.Archived));
+            Assert.That(archived.Project.FindShot(completedSceneId, approvedShotId).Status, Is.EqualTo(ShotStatus.Archived));
+
+            archived.Project.Restore(Now.AddMinutes(15));
+            await reopened.SaveAsync(archived.Project, archived.Version, CancellationToken.None);
+        }
+
+        using ProductionProjectRepository verified = new(_dataDirectory);
+        ProductionProject restored = await verified.GetAsync(projectId, CancellationToken.None);
+        Assert.That(restored.Status, Is.EqualTo(ProjectStatus.Active));
+        Assert.That(restored.CanRestore, Is.False);
+        Assert.That(restored.FindScene(completedSceneId).Status, Is.EqualTo(SceneStatus.Complete));
+        Assert.That(restored.FindShot(completedSceneId, approvedShotId).Status, Is.EqualTo(ShotStatus.Approved));
+        Assert.That(restored.FindShot(completedSceneId, individuallyArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
+        Assert.That(restored.FindScene(individuallyArchivedSceneId).Status, Is.EqualTo(SceneStatus.Archived));
+        Assert.That(restored.FindShot(individuallyArchivedSceneId, nestedArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
+    }
+
+    [Test]
+    public void LegacyArchivedProjectWithoutLifecycleSnapshotCannotBeRestored()
+    {
+        ProductionProject project = new(ProjectId.New(), "Legacy archive", Now);
+        project.RestoreLegacyArchived();
+        Assert.That(project.CanRestore, Is.False);
+        ProductionDomainException error = Assert.Throws<ProductionDomainException>(() => project.Restore(Now.AddMinutes(1)));
+        Assert.That(error.Code, Is.EqualTo("project.restore.unavailable"));
+    }
+
     [Test]
     public async Task SaveUsesOptimisticConcurrencyAndDoesNotOverwriteNewerAggregate()
     {
