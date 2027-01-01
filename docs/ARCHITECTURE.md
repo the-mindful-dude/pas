@@ -128,19 +128,19 @@ The product direction is a local-first AI media production studio. The existing 
 
 ### 6.1 Production domain
 
-The initial production domain baseline is implemented in `src/Production/Domain` and the application ports/use cases in `src/Production/Application`. `ProductionProject` owns its ordered scenes, project-scoped asset catalog and generation history; each scene owns ordered shots. Typed GUID IDs, lifecycle validation, asset reuse links, backend-neutral generation snapshots and repository/dispatcher ports are in place. LiteDB persistence, versioned project lifecycle API endpoints and the `/Production` browser workspace are implemented. The workspace now supports ordered scene and shot creation, editing, reordering and non-destructive archival through project-scoped versioned endpoints. Backend dispatch implementation, asset ingestion, timelines and exports remain future work.
+The initial production domain baseline is implemented in `src/Production/Domain` and the application ports/use cases in `src/Production/Application`. `ProductionProject` owns its ordered scenes, project-scoped asset catalog and generation history; each scene owns ordered shots. Typed GUID IDs, lifecycle validation, asset reuse links, backend-neutral generation snapshots and repository/dispatcher ports are in place. LiteDB persistence, versioned project lifecycle API endpoints and the `/Production` browser workspace are implemented. The workspace now supports ordered scene and shot creation, editing, reordering and non-destructive archival through project-scoped versioned endpoints. Managed project media ingestion and project-scoped content streaming are implemented behind `IProductionMediaStorage`; backend output bytes can be ingested through `ProductionGenerationOutputService` with deterministic retry identities. The concrete adapter from the existing ComfyUI generation lifecycle remains pending, as do the asset-library UI, timelines and exports.
 
 Do not implement these responsibilities in one project manager or one database record. Keep the aggregate root responsible for ownership and invariant enforcement. See [PRODUCTION_DOMAIN.md](PRODUCTION_DOMAIN.md) for the implemented model and its explicit boundaries.
 
 ### 6.2 Application orchestration
 
-Long-running generation and media processing should be represented as explicit jobs with observable state. The orchestration layer should coordinate work; backend adapters and media processors should perform the specialized operations.
+Long-running generation and media processing are represented as explicit jobs with observable state. `ProductionGenerationService` owns backend-neutral lifecycle transitions; `ProductionGenerationOutputService` coordinates backend output ingestion; `IProductionMediaStorage` isolates byte storage. Backend adapters perform request translation and engine-specific operations without moving protocol details into the domain.
 
-Consider cancellation, retries, process restarts, duplicate submissions, partial output, and recoverability when designing job behavior.
+Stable project/job/output identities make output writes retry-safe. New files are removed when aggregate registration fails, while pre-existing files are retained for recovery after a retry. The remaining dispatcher integration must preserve these boundaries across process restarts, cancellation, duplicate callbacks and partial output.
 
 ### 6.3 Media pipeline
 
-Keep media assembly and transformation separate from model inference. Define explicit inputs, outputs, metadata, and failure behavior for each processing stage. External tools such as encoders should be invoked through a controlled adapter with validated arguments and managed process lifetimes.
+Keep media assembly and transformation separate from model inference. The initial media storage adapter streams supported image/audio/video containers to a managed local directory, detects formats from signatures, hashes content and returns opaque keys. It does not transcode or decode media. Future thumbnailing, scanning and assembly tools should be invoked through controlled adapters with validated arguments and managed process lifetimes.
 
 ### 6.4 Persistence
 
