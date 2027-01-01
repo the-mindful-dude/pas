@@ -225,6 +225,53 @@ public sealed class ProductionPersistenceTests
         Assert.That(restored.FindShot(individuallyArchivedSceneId, nestedArchivedShotId).Status, Is.EqualTo(ShotStatus.Archived));
     }
 
+
+    [Test]
+    public async Task VersionOneArchivedRecordsMigrateWithoutInventingRestoreSnapshots()
+    {
+        string databasePath = Path.Combine(_dataDirectory, "Production", "production.db");
+        Directory.CreateDirectory(Path.GetDirectoryName(databasePath));
+        ProjectId projectId = ProjectId.New();
+        using (LiteDatabase database = new(databasePath))
+        {
+            database.GetCollection<BsonDocument>("_schema").Insert(new BsonDocument
+            {
+                ["_id"] = 1,
+                ["Version"] = 1,
+                ["AppliedUtc"] = Now.ToString("O")
+            });
+            database.GetCollection<BsonDocument>("projects").Insert(new BsonDocument
+            {
+                ["_id"] = projectId.ToString(),
+                ["Version"] = 4,
+                ["Name"] = "Legacy archived project",
+                ["Description"] = "",
+                ["Status"] = (int)ProjectStatus.Archived,
+                ["CreatedUtc"] = Now.ToString("O"),
+                ["UpdatedUtc"] = Now.AddMinutes(2).ToString("O"),
+                ["Scenes"] = new BsonArray(),
+                ["Assets"] = new BsonArray(),
+                ["GenerationJobs"] = new BsonArray()
+            });
+        }
+
+        using (ProductionProjectRepository migrated = new(_dataDirectory))
+        {
+            ProductionProjectRecord record = await migrated.GetVersionedAsync(projectId, CancellationToken.None);
+            Assert.That(record.Version, Is.EqualTo(4));
+            Assert.That(record.Project.Status, Is.EqualTo(ProjectStatus.Archived));
+            Assert.That(record.Project.CanRestore, Is.False);
+            ProductionDomainException error = Assert.Throws<ProductionDomainException>(() => record.Project.Restore(Now.AddMinutes(3)));
+            Assert.That(error.Code, Is.EqualTo("project.restore.unavailable"));
+        }
+
+        using LiteDatabase verify = new(databasePath);
+        Assert.That(verify.GetCollection<BsonDocument>("_schema").FindById(1)["Version"].AsInt32,
+            Is.EqualTo(ProductionProjectRepository.CurrentSchemaVersion));
+        Assert.That(verify.GetCollection<BsonDocument>("projects").FindById(projectId.ToString())["Status"].AsInt32,
+            Is.EqualTo((int)ProjectStatus.Archived));
+    }
+
     [Test]
     public async Task SaveUsesOptimisticConcurrencyAndDoesNotOverwriteNewerAggregate()
     {
