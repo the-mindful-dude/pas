@@ -14,7 +14,7 @@ namespace Studio.Production.Persistence;
 /// <summary>LiteDB-backed local repository for complete production project aggregates.</summary>
 public sealed class ProductionProjectRepository : IProductionProjectRepository, IDisposable
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
     private readonly object _gate = new();
     private readonly LiteDatabase _database;
     private readonly ILiteCollection<ProductionProjectDocument> _projects;
@@ -323,6 +323,7 @@ public sealed class ProductionAssetDocument
     public string FileName { get; set; }
     public string MediaType { get; set; }
     public string Sha256 { get; set; }
+    public string SourceGenerationJobId { get; set; }
     public string CreatedUtc { get; set; }
 }
 
@@ -371,7 +372,7 @@ internal static class ProductionProjectDocumentMapper
             {
                 Id = asset.Id.ToString(), MediaKind = (int)asset.MediaKind, Origin = (int)asset.Origin,
                 StorageKey = asset.StorageKey, FileName = asset.FileName, MediaType = asset.MediaType,
-                Sha256 = asset.Sha256, CreatedUtc = Format(asset.CreatedUtc)
+                Sha256 = asset.Sha256, SourceGenerationJobId = asset.SourceGenerationJobId?.ToString(), CreatedUtc = Format(asset.CreatedUtc)
             }).ToList(),
             Scenes = project.Scenes.Select(scene => new ProductionSceneDocument
             {
@@ -413,7 +414,8 @@ internal static class ProductionProjectDocumentMapper
         foreach (ProductionAssetDocument asset in document.Assets ?? [])
             project.AddAsset(new ProductionAsset(new AssetId(Guid.Parse(asset.Id)), projectId,
                 (AssetMediaKind)asset.MediaKind, (AssetOrigin)asset.Origin, asset.StorageKey,
-                Parse(asset.CreatedUtc), asset.FileName, asset.MediaType, asset.Sha256), updated);
+                Parse(asset.CreatedUtc), asset.FileName, asset.MediaType, asset.Sha256,
+                string.IsNullOrWhiteSpace(asset.SourceGenerationJobId) ? null : new GenerationJobId(Guid.Parse(asset.SourceGenerationJobId))), updated);
 
         List<(ProductionSceneDocument Document, ProductionScene Scene)> scenes = [];
         foreach (ProductionSceneDocument sceneDocument in (document.Scenes ?? []).OrderBy(scene => scene.Order))
