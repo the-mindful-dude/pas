@@ -12,6 +12,25 @@ public sealed class ProductionGenerationService(IProductionProjectRepository pro
     private readonly IProductionProjectRepository _projects = projects ?? throw new ArgumentNullException(nameof(projects));
     private readonly TimeProvider _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 
+    public async Task<ProductionAsset> RegisterOutputAssetAsync(
+        ProjectId projectId,
+        AssetMediaKind mediaKind,
+        string storageKey,
+        string fileName,
+        string mediaType,
+        string sha256,
+        long expectedVersion,
+        CancellationToken cancellationToken)
+    {
+        ProductionProject project = await GetProjectAsync(projectId, cancellationToken);
+        ProductionAsset asset = new(
+            AssetId.New(), projectId, mediaKind, AssetOrigin.Generated, storageKey,
+            _timeProvider.GetUtcNow(), fileName, mediaType, sha256);
+        project.AddAsset(asset, _timeProvider.GetUtcNow());
+        await _projects.SaveAsync(project, expectedVersion, cancellationToken);
+        return asset;
+    }
+
     public async Task<ProductionGenerationJob> CreateAsync(
         ProjectId projectId,
         string engineKey,
