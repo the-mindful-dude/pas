@@ -71,7 +71,8 @@ public sealed class ProductionArchiveService(
             ZipArchiveEntry mediaEntry = archive.CreateEntry("media/" + asset.Id + ".bin", CompressionLevel.NoCompression);
             await using Stream source = await _mediaStorage.OpenReadAsync(asset.StorageKey, cancellationToken);
             await using Stream target = mediaEntry.Open();
-            totalMediaLength = checked(totalMediaLength + await CopyAndVerifyMediaAsync(source, target, asset, cancellationToken));
+            ProductionAssetDocument archiveAsset = document.Assets.First(item => item.Id == asset.Id.ToString());
+            totalMediaLength = checked(totalMediaLength + await CopyAndVerifyMediaAsync(source, target, asset, archiveAsset, cancellationToken));
             if (totalMediaLength > MaximumArchiveLength)
                 throw new ProductionArchiveException("archive.size.invalid", "The production media exceeds the supported total archive size.");
         }
@@ -200,10 +201,14 @@ public sealed class ProductionArchiveService(
         }
     }
 
-    private static async Task<long> CopyAndVerifyMediaAsync(Stream source, Stream destination, ProductionAsset asset, CancellationToken cancellationToken)
+    private static async Task<long> CopyAndVerifyMediaAsync(
+        Stream source, Stream destination, ProductionAsset asset, ProductionAssetDocument archiveAsset,
+        CancellationToken cancellationToken)
     {
         using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[81920];
+        byte[] prefix = new byte[16];
+        int prefixLength = 0;
         long length = 0;
         while (true)
         {
@@ -212,13 +217,24 @@ public sealed class ProductionArchiveService(
             length = checked(length + read);
             if (length > IProductionMediaStorage.MaximumFileLength)
                 throw new ProductionArchiveException("archive.asset_size.invalid", $"Asset '{asset.FileName}' exceeds the supported media size.");
+            if (prefixLength < prefix.Length)
+            {
+                int take = Math.Min(prefix.Length - prefixLength, read);
+                Buffer.BlockCopy(buffer, 0, prefix, prefixLength, take);
+                prefixLength += take;
+            }
             hash.AppendData(buffer, 0, read);
             await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
         }
+        if (length == 0)
+            throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media is empty for '{asset.FileName}'.");
+        (string detectedMediaType, _) = FileProductionMediaStorage.DetectMedia(prefix, prefixLength);
         string digest = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
-        if (length == 0 || (!string.IsNullOrWhiteSpace(asset.Sha256)
-            && !string.Equals(digest, asset.Sha256, StringComparison.OrdinalIgnoreCase)))
+        if ((!string.IsNullOrWhiteSpace(asset.Sha256) && !string.Equals(digest, asset.Sha256, StringComparison.OrdinalIgnoreCase))
+            || (!string.IsNullOrWhiteSpace(asset.MediaType) && !string.Equals(detectedMediaType, asset.MediaType, StringComparison.OrdinalIgnoreCase)))
             throw new ProductionArchiveException("archive.asset_integrity_failed", $"Stored media integrity validation failed for '{asset.FileName}'.");
+        archiveAsset.Sha256 = digest;
+        archiveAsset.MediaType = detectedMediaType;
         return length;
     }
 
