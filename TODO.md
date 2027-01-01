@@ -187,7 +187,6 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Add application/repository regression tests for detached aggregate isolation, nested ID preservation, cancellation and optimistic concurrency.
 - [x] Add browser-client Node tests for create/edit/archive, project switching, stale-write recovery and safe text rendering; wire them into the primary build/check workflow.
 - [ ] Add ASP.NET endpoint integration tests and real browser automation when the .NET 10 checkout/runtime is available.
-- [ ] Add ASP.NET endpoint integration tests and real browser automation when the .NET 10 checkout/runtime is available.
 - [x] Document API routes, version contract, persistence modes and production data location.
 
 **Exit criteria:** Users can create and maintain multiple projects; switching never leaks or mutates another project's data; lifecycle operations respect retention rules; production workspaces are distinct from but integrated with the retained generation interface.
