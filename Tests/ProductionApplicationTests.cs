@@ -82,7 +82,7 @@ public class ProductionApplicationTests
         public int DeleteCount { get; private set; }
         public int StoreCount { get; private set; }
 
-        public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken)
+        public async Task<StoredProductionMedia> StoreAsync(Stream source, string originalFileName, CancellationToken cancellationToken, Guid? stableId = null)
         {
             StoreCount++;
             using MemoryStream buffer = new();
@@ -376,6 +376,50 @@ public class ProductionApplicationTests
         Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets.Any(link =>
             link.AssetId == output.Id && link.Usage == ShotAssetUsage.Output), Is.True);
         Assert.That(repository.Versions[project.Id], Is.EqualTo(8));
+    }
+
+    [Test]
+    public async Task GenerationOutputIngestionUsesStableIdentityAcrossRetriesAndCompletion()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProjectService projects = new(repository, new FixedTimeProvider(Now));
+        ProductionGenerationService generation = new(repository, new FixedTimeProvider(Now));
+        InMemoryProductionMediaStorage storage = new();
+        ProductionGenerationOutputService outputs = new(storage, generation);
+
+        ProductionProject project = await projects.CreateAsync("Generated media", "", CancellationToken.None);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+        await repository.SaveAsync(project, 1, CancellationToken.None);
+        ProductionGenerationJob job = await generation.CreateAsync(project.Id, "image", "prompt", "", null,
+            scene.Id, shot.Id, 2, CancellationToken.None);
+        await generation.SetDispatchReferenceAsync(project.Id, job.Id, "backend-task-99", 3, CancellationToken.None);
+        await generation.StartAsync(project.Id, job.Id, 4, CancellationToken.None);
+
+        byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3];
+        ProductionAsset first = await outputs.ImportOutputAsync(project.Id, job.Id, "backend-task-99/output-0",
+            new MemoryStream(png), "render.png", 5, CancellationToken.None);
+        ProductionAsset retry = await outputs.ImportOutputAsync(project.Id, job.Id, "backend-task-99/output-0",
+            new MemoryStream(png), "render.png", 6, CancellationToken.None);
+
+        Assert.That(retry.Id, Is.EqualTo(first.Id));
+        Assert.That(repository.Versions[project.Id], Is.EqualTo(6));
+        ProductionMediaStorageException changedRetry = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
+        {
+            await outputs.ImportOutputAsync(project.Id, job.Id, "backend-task-99/output-0",
+                new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10, 9, 9, 9]), "render.png", 6, CancellationToken.None);
+        });
+        Assert.That(changedRetry.Code, Is.EqualTo("media.storage.idempotency_conflict"));
+        await generation.CompleteAsync(project.Id, job.Id, [first.Id], 6, CancellationToken.None);
+        ProductionAsset lateRetry = await outputs.ImportOutputAsync(project.Id, job.Id, "backend-task-99/output-0",
+            new MemoryStream(png), "render.png", 7, CancellationToken.None);
+
+        Assert.That(lateRetry.Id, Is.EqualTo(first.Id));
+        Assert.That(repository.Versions[project.Id], Is.EqualTo(7));
+        ProductionProject persisted = await projects.GetAsync(project.Id, CancellationToken.None);
+        Assert.That(persisted.Assets, Has.Count.EqualTo(1));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets, Has.Count.EqualTo(1));
+        Assert.That(persisted.FindJob(job.Id).OutputAssetIds, Is.EquivalentTo(new[] { first.Id }));
     }
 
     [Test]
