@@ -83,6 +83,20 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn('TryGetVersion(httpRequest, request.Version, out long version)', self.endpoints)
         self.assertIn('Results.Conflict(new { code = "project.concurrency_conflict"', self.endpoints)
 
+    def test_project_restore_requires_persisted_snapshot_and_preserves_nested_states(self):
+        domain = (ROOT / "src/Production/Domain/ProductionProject.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "src/Production/Domain/ProductionScene.cs").read_text(encoding="utf-8")
+        shot = (ROOT / "src/Production/Domain/ProductionShot.cs").read_text(encoding="utf-8")
+        persistence = (ROOT / "src/Production/Persistence/ProductionProjectRepository.cs").read_text(encoding="utf-8")
+        self.assertIn("public bool CanRestore => Status == ProjectStatus.Archived && StatusBeforeArchive.HasValue", domain)
+        self.assertIn('"project.restore.unavailable"', domain)
+        self.assertIn("StatusBeforeProjectArchive = Status", scene)
+        self.assertIn("StatusBeforeProjectArchive = Status", shot)
+        self.assertIn("CurrentSchemaVersion = 2", persistence)
+        self.assertIn("RestoreLegacyArchived()", persistence)
+        self.assertIn("StatusBeforeProjectArchive = scene.StatusBeforeProjectArchive", persistence)
+        self.assertIn("StatusBeforeProjectArchive = shot.StatusBeforeProjectArchive", persistence)
+
 
 if __name__ == "__main__":
     unittest.main()
