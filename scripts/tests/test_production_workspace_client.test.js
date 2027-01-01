@@ -167,7 +167,7 @@ test("refreshes the selected aggregate after an optimistic concurrency conflict"
     app.nodes.edit_project_description.value = "Conflict";
     await app.nodes.edit_project_form.dispatch("submit", { preventDefault() {} });
     assert.equal(app.nodes.detail_version.textContent, "Version 3");
-    assert.match(app.nodes.workspace_status.textContent, /concurrency_conflict/);
+    assert.match(app.nodes.workspace_status.textContent, /Reload the project/);
 });
 
 test("renders untrusted project names as text rather than HTML", async () => {
