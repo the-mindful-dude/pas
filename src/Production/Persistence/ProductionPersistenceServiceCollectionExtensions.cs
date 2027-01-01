@@ -20,6 +20,8 @@ public static class ProductionPersistenceServiceCollectionExtensions
 
         services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IProductionProjectRepository>(_ => new ProductionProjectRepository(dataDirectory));
+        services.AddSingleton<IProductionMediaStorage>(_ => new FileProductionMediaStorage(dataDirectory));
+        services.AddSingleton<ProductionAssetService>();
         services.AddSingleton<ProductionProjectService>();
         services.AddSingleton<ProductionWorkspaceService>();
         services.AddSingleton<ProductionGenerationService>();
@@ -32,6 +34,8 @@ public static class ProductionPersistenceServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IProductionProjectRepository, InMemoryProductionProjectRepository>();
+        services.AddSingleton<IProductionMediaStorage, InMemoryProductionMediaStorage>();
+        services.AddSingleton<ProductionAssetService>();
         services.AddSingleton<ProductionProjectService>();
         services.AddSingleton<ProductionWorkspaceService>();
         services.AddSingleton<ProductionGenerationService>();
