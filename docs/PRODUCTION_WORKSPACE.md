@@ -4,7 +4,7 @@ The project workspace API is a separate application surface from the retained im
 
 ## Browser workspace
 
-The `/Production` Razor page is a separate project-management surface. It provides project creation, filtering, selection, detail summaries, metadata editing and archive confirmation. The page retains the host installation and login guards and links back to the generation page. Its client is isolated in `src/wwwroot/js/production/workspace.js`; layout and responsive styles live in `src/wwwroot/css/production-workspace.css`. The client uses DOM text nodes rather than HTML string injection, surfaces validation and concurrency errors, refreshes the selected aggregate after a stale write, and sends the selected project version with every mutation. Archived projects are read-only in the UI.
+The `/Production` Razor page is a separate project-management surface. It provides project creation, filtering, selection, detail summaries, metadata editing, archive confirmation and safe restoration when a recoverable lifecycle snapshot exists. Legacy archived records without a snapshot remain read-only. The page retains the host installation and login guards and links back to the generation page. Its client is isolated in `src/wwwroot/js/production/workspace.js`; layout and responsive styles live in `src/wwwroot/css/production-workspace.css`. The client uses DOM text nodes rather than HTML string injection, surfaces validation and concurrency errors, refreshes the selected aggregate after a stale write, and sends the selected project version with every mutation. Archived projects are read-only in the UI.
 
 ## Routes
 
@@ -14,7 +14,8 @@ The `/Production` Razor page is a separate project-management surface. It provid
 | POST | `/api/production/projects` | Create a project from a required name and optional description |
 | GET | `/api/production/projects/{id}` | Read project metadata and ordered scene summaries |
 | PUT | `/api/production/projects/{id}` | Update name and/or description in one versioned save |
-| POST | `/api/production/projects/{id}/archive` | Archive a project using its current version |
+| POST | `/api/production/projects/{id}/archive` | Archive a project using its current version and capture nested lifecycle snapshots |
+| POST | `/api/production/projects/{id}/restore` | Restore a project using its current version and exact pre-archive lifecycle states |
 
 Project IDs are stable GUIDs. Every mutation requires a positive version. The metadata `PUT` accepts the JSON `version` field or the `If-Match` header; the bodyless archive command requires `If-Match`. Successful responses return the incremented version. A stale write returns HTTP 409 with `project.concurrency_conflict`; malformed IDs and missing version tokens are rejected before mutation. Domain validation errors are returned as structured validation responses. A project that cannot be archived because generation is queued or running returns a conflict.
 
