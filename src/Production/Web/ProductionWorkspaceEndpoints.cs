@@ -224,7 +224,7 @@ public static class ProductionWorkspaceEndpoints
         try
         {
             await service.UpdateShotAsync(id, sid, shid, request.Name, request.CreativeBrief, request.Prompt,
-                request.NegativePrompt, request.DurationMilliseconds, version, cancellationToken);
+                request.NegativePrompt, request.DurationMilliseconds, request.ClearDuration, version, cancellationToken);
             return Results.Ok(ToDetails(await projects.GetVersionedAsync(id, cancellationToken)));
         }
         catch (ProductionConcurrencyException ex) { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
@@ -302,7 +302,7 @@ public static class ProductionWorkspaceEndpoints
     public sealed record CreateSceneRequest(string Name, long? Version);
     public sealed record UpdateSceneRequest(string? Name, string? Description, long? Version);
     public sealed record CreateShotRequest(string Name, long? Version);
-    public sealed record UpdateShotRequest(string? Name, string? CreativeBrief, string? Prompt, string? NegativePrompt, int? DurationMilliseconds, long? Version);
+    public sealed record UpdateShotRequest(string? Name, string? CreativeBrief, string? Prompt, string? NegativePrompt, int? DurationMilliseconds, bool ClearDuration, long? Version);
     public sealed record MoveItemRequest(int Order, long? Version);
     public sealed record ProjectSummary(string Id, string Name, string Description, string Status, DateTimeOffset CreatedUtc,
         DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version, bool CanRestore);
