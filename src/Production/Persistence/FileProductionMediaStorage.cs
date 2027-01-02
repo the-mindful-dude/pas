@@ -143,6 +143,11 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage, IProdu
         {
             return new ProductionMediaInspection(ProductionMediaIntegrityStatus.Missing, Detail: "The registered media file is missing.");
         }
+        catch (ProductionMediaStorageException exception) when (exception.Code == "media.storage_key.invalid")
+        {
+            return new ProductionMediaInspection(ProductionMediaIntegrityStatus.Unreadable,
+                Detail: "The registered media reference is invalid. Restore project metadata from a verified backup.");
+        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return new ProductionMediaInspection(ProductionMediaIntegrityStatus.Unreadable, Detail: "The registered media file could not be read. Check storage availability and file permissions.");
