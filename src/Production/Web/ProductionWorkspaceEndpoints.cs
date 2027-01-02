@@ -659,7 +659,7 @@ public static class ProductionWorkspaceEndpoints
             new SceneSummary(scene.Id.ToString(), scene.Name, scene.Description, scene.Order, scene.Status.ToString(), scene.Shots.Select(shot =>
                 new ShotSummary(shot.Id.ToString(), shot.Name, shot.CreativeBrief, shot.Prompt, shot.NegativePrompt,
                     shot.DurationMilliseconds, shot.Order, shot.Status.ToString())).ToArray())).ToArray(),
-            record.Project.GenerationJobs.OrderByDescending(job => job.CreatedUtc).Select(job => ToJob(job, record.Version)).ToArray(),
+            Array.Empty<GenerationJobSummary>(), // History is loaded through the bounded, filterable history endpoint.
             record.Project.Assets.OrderByDescending(asset => asset.CreatedUtc).Select(asset =>
                 new ProjectAssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(), asset.Origin.ToString(),
                     asset.FileName, asset.MediaType, asset.Sha256, asset.SourceGenerationJobId?.ToString(),
