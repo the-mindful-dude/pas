@@ -135,6 +135,17 @@ public sealed class ProductionWorkspaceService(IProductionProjectRepository proj
         await _projects.SaveAsync(project, expectedVersion, cancellationToken);
     }
 
+    public async Task DetachAssetAsync(ProjectId projectId, SceneId sceneId, ShotId shotId, AssetId assetId,
+        ShotAssetUsage usage, long expectedVersion, CancellationToken cancellationToken)
+    {
+        ProductionProjectRecord record = await _projects.GetVersionedAsync(projectId, cancellationToken)
+            ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
+        if (record.Version != expectedVersion)
+            throw new ProductionConcurrencyException("The project changed before the shot asset reference could be detached.");
+        record.Project.DetachAssetFromShot(sceneId, shotId, assetId, usage, _timeProvider.GetUtcNow());
+        await _projects.SaveAsync(record.Project, expectedVersion, cancellationToken);
+    }
+
     private async Task<ProductionProject> GetProjectAsync(ProjectId projectId, CancellationToken cancellationToken)
         => await _projects.GetAsync(projectId, cancellationToken)
             ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
