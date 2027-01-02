@@ -250,6 +250,20 @@
                 body.append(element("span", "production-pill is-warning", "Duplicate content"));
             if (asset.sourceGenerationJobId)
                 body.append(element("span", "production-pill", "Retained generation output"));
+            const references = (state.selected?.scenes || []).flatMap(scene =>
+                scene.shots.flatMap(shot => (shot.assets || [])
+                    .filter(link => link.assetId === asset.id)
+                    .map(link => ({ sceneId: scene.id, shotId: shot.id, sceneName: scene.name, shotName: shot.name, usage: link.usage }))));
+            for (const reference of references) {
+                const referenceRow = element("div", "production-asset-reference");
+                referenceRow.append(element("span", "", "Used by " + reference.sceneName + " / " + reference.shotName + " · " + reference.usage));
+                const detach = element("button", "production-button production-button-secondary", "Detach");
+                detach.type = "button";
+                detach.disabled = archived;
+                detach.addEventListener("click", () => detachShotAsset(asset, reference).catch(() => {}));
+                referenceRow.append(detach);
+                body.append(referenceRow);
+            }
             const actions = element("div", "production-asset-actions");
             const open = element("a", "production-button production-button-secondary", "Open");
             open.href = source;
@@ -260,16 +274,40 @@
             download.download = asset.fileName || "production-media";
             const remove = element("button", "production-button production-button-danger", "Remove");
             remove.type = "button";
-            remove.disabled = archived || Boolean(asset.sourceGenerationJobId);
+            remove.disabled = archived || Boolean(asset.sourceGenerationJobId) || references.length > 0;
             remove.title = asset.sourceGenerationJobId
                 ? "Generation outputs are retained with their history."
-                : archived ? "Restore the project before removing assets." : "Remove this asset from the project.";
+                : references.length ? "Detach this asset from every shot before removing it."
+                    : archived ? "Restore the project before removing assets." : "Remove this asset from the project.";
             remove.addEventListener("click", () => removeProjectAsset(asset).catch(() => {}));
             actions.append(open, download, remove);
             body.append(actions);
             card.append(preview, body);
             list.append(card);
         }
+    }
+
+    async function detachShotAsset(asset, reference) {
+        if (!state.selected || state.busy || !asset || !reference) return;
+        const project = state.selected.project;
+        if (project.status.toLowerCase() === "archived") return;
+        if (!window.confirm("Detach “" + (asset.fileName || "this asset") + "” from “" + reference.shotName + "”? The project asset will remain in the library.")) return;
+        setBusy(true);
+        try {
+            await request("/" + encodeURIComponent(project.id) + "/scenes/" + encodeURIComponent(reference.sceneId)
+                + "/shots/" + encodeURIComponent(reference.shotId) + "/assets/" + encodeURIComponent(asset.id)
+                + "?usage=" + encodeURIComponent(reference.usage), {
+                    method: "DELETE",
+                    headers: { "If-Match": String(project.version) }
+                });
+            await loadProjects(project.id);
+            setStatus("Shot reference detached. The asset remains in the project library.", "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+            if (error.code === "project.concurrency_conflict") {
+                try { await loadProjects(project.id); } catch { /* Preserve the original conflict. */ }
+            }
+        } finally { setBusy(false); }
     }
 
     async function removeProjectAsset(asset) {
