@@ -242,12 +242,16 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         ):
             with self.subTest(contract=contract):
                 self.assertIn(contract, self.endpoints)
-        for element_id in ("generation_history_search", "generation_history_status"):
+        for element_id in ("generation_history_search", "generation_history_status",
+                           "generation_history_scene", "generation_history_shot"):
             with self.subTest(element_id=element_id):
                 self.assertIn(f'id="{element_id}"', self.page)
                 self.assertIn(element_id, self.script)
         self.assertIn("No generation jobs match these filters.", self.script)
         self.assertIn("job.negativePrompt", self.script)
+        self.assertIn("job.sceneId !== sceneFilter", self.script)
+        self.assertIn("job.shotId !== shotFilter", self.script)
+        self.assertIn("populateGenerationHistoryFilters(details.scenes)", self.script)
 
     def test_tool_only_object_builder_outputs_create_production_jobs(self):
         engine = (ROOT / "src/Text2Image/T2IEngine.cs").read_text(encoding="utf-8")
