@@ -494,6 +494,8 @@ public static class ProductionWorkspaceEndpoints
         { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
         catch (ProductionApplicationException ex) when (ex.Code is "project.not_found" or "asset.not_found")
         { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) when (ex.Code == "project.asset.not_found")
+        { return Results.NotFound(new { code = "asset.not_found", message = ex.Message }); }
         catch (ProductionDomainException ex) when (ex.Code == "project.asset.in_use")
         { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
         catch (ProductionDomainException ex)
