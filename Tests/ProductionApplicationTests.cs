@@ -186,6 +186,69 @@ public class ProductionApplicationTests
     }
 
     [Test]
+    public async Task AssetRemovalCommitsMetadataThenDeletesUnreferencedMedia()
+    {
+        InMemoryProjectRepository repository = new();
+        FakeMediaStorage storage = new();
+        FixedTimeProvider clock = new(Now);
+        ProductionProjectService projects = new(repository, clock);
+        ProductionProject project = await projects.CreateAsync("Asset deletion", "", CancellationToken.None);
+        ProductionAssetService assets = new(repository, storage, clock);
+        ProductionAsset imported = await assets.ImportAsync(project.Id, new MemoryStream([1, 2, 3]),
+            "unused.png", null, null, ShotAssetUsage.Reference, 1, CancellationToken.None);
+
+        await assets.RemoveAsync(project.Id, imported.Id, 2, CancellationToken.None);
+
+        Assert.That(repository.Items[project.Id].Assets, Is.Empty);
+        Assert.That(repository.Versions[project.Id], Is.EqualTo(3));
+        Assert.That(storage.DeleteCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task AssetRemovalDoesNotDeleteMediaWhenShotStillReferencesIt()
+    {
+        InMemoryProjectRepository repository = new();
+        FakeMediaStorage storage = new();
+        FixedTimeProvider clock = new(Now);
+        ProductionProjectService projects = new(repository, clock);
+        ProductionProject project = await projects.CreateAsync("Referenced asset", "", CancellationToken.None);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+        await repository.SaveAsync(project, 1, CancellationToken.None);
+        ProductionAssetService assets = new(repository, storage, clock);
+        ProductionAsset imported = await assets.ImportAsync(project.Id, new MemoryStream([1, 2, 3]),
+            "reference.png", scene.Id, shot.Id, ShotAssetUsage.Reference, 2, CancellationToken.None);
+
+        ProductionDomainException inUse = Assert.ThrowsAsync<ProductionDomainException>(async () =>
+            await assets.RemoveAsync(project.Id, imported.Id, 3, CancellationToken.None));
+
+        Assert.That(inUse.Code, Is.EqualTo("project.asset.in_use"));
+        Assert.That(storage.DeleteCount, Is.Zero);
+        Assert.That(repository.Items[project.Id].Assets, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task DuplicateDetectionGroupsOnlyMatchingMediaKindAndVerifiedHash()
+    {
+        InMemoryProjectRepository repository = new();
+        FakeMediaStorage storage = new();
+        FixedTimeProvider clock = new(Now);
+        ProductionProjectService projects = new(repository, clock);
+        ProductionProject project = await projects.CreateAsync("Duplicate assets", "", CancellationToken.None);
+        ProductionAssetService assets = new(repository, storage, clock);
+        await assets.ImportAsync(project.Id, new MemoryStream([1, 2, 3]), "first.png",
+            null, null, ShotAssetUsage.Reference, 1, CancellationToken.None);
+        await assets.ImportAsync(project.Id, new MemoryStream([1, 2, 3]), "second.png",
+            null, null, ShotAssetUsage.Reference, 2, CancellationToken.None);
+
+        var groups = await assets.FindDuplicatesAsync(project.Id, CancellationToken.None);
+
+        Assert.That(groups, Has.Count.EqualTo(1));
+        Assert.That(groups[0], Has.Count.EqualTo(2));
+        Assert.That(groups[0].Select(asset => asset.FileName), Is.EquivalentTo(new[] { "upload.png", "upload.png" }));
+    }
+
+    [Test]
     public async Task WorkspaceAndGenerationServicesPreserveAggregateOwnership()
     {
         InMemoryProjectRepository repository = new();
