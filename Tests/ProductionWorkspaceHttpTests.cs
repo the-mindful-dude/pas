@@ -536,6 +536,55 @@ public sealed class ProductionWorkspaceHttpTests
         }
     }
 
+    [Test]
+    public async Task MediaIntegrityHttpReportIsProjectScopedAndDoesNotExposeStoragePaths()
+    {
+        string dataDirectory = Path.Combine(Path.GetTempPath(), "pas-production-integrity-http-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using WebApplication app = CreateDurableApplication(dataDirectory);
+            await app.StartAsync();
+            string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>().Addresses.Single();
+            using HttpClient client = new() { BaseAddress = new Uri(address) };
+
+            HttpResponseMessage create = await client.PostAsJsonAsync("/api/production/projects",
+                new { name = "Integrity report", description = "" });
+            JsonDocument created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+            string projectId = created.RootElement.GetProperty("id").GetString();
+            long version = created.RootElement.GetProperty("version").GetInt64();
+            using MultipartFormDataContent form = new();
+            form.Add(new ByteArrayContent(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3 }), "file", "verified.png");
+            using HttpRequestMessage upload = new(HttpMethod.Post, $"/api/production/projects/{projectId}/media");
+            upload.Headers.TryAddWithoutValidation("If-Match", version.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            upload.Content = form;
+            HttpResponseMessage uploaded = await client.SendAsync(upload);
+            Assert.That(uploaded.StatusCode, Is.EqualTo(HttpStatusCode.Created), await uploaded.Content.ReadAsStringAsync());
+
+            HttpResponseMessage reportResponse = await client.GetAsync($"/api/production/projects/{projectId}/assets/integrity");
+            Assert.That(reportResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            string reportJson = await reportResponse.Content.ReadAsStringAsync();
+            JsonDocument report = JsonDocument.Parse(reportJson);
+            Assert.That(report.RootElement.GetProperty("total").GetInt32(), Is.EqualTo(1));
+            Assert.That(report.RootElement.GetProperty("healthy").GetInt32(), Is.EqualTo(1));
+            Assert.That(report.RootElement.GetProperty("assets")[0].GetProperty("status").GetString(), Is.EqualTo("Healthy"));
+            Assert.That(reportJson, Does.Not.Contain("storageKey"));
+            Assert.That(reportJson, Does.Not.Contain("Production/Media"));
+
+            HttpResponseMessage other = await client.PostAsJsonAsync("/api/production/projects",
+                new { name = "Isolated project", description = "" });
+            JsonDocument otherProject = JsonDocument.Parse(await other.Content.ReadAsStringAsync());
+            string otherId = otherProject.RootElement.GetProperty("id").GetString();
+            HttpResponseMessage isolatedResponse = await client.GetAsync($"/api/production/projects/{otherId}/assets/integrity");
+            JsonDocument isolated = JsonDocument.Parse(await isolatedResponse.Content.ReadAsStringAsync());
+            Assert.That(isolated.RootElement.GetProperty("total").GetInt32(), Is.Zero);
+            Assert.That(isolated.RootElement.GetProperty("assets").GetArrayLength(), Is.Zero);
+        }
+        finally
+        {
+            if (Directory.Exists(dataDirectory)) Directory.Delete(dataDirectory, recursive: true);
+        }
+    }
+
     private static WebApplication CreateDurableApplication(string dataDirectory)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
