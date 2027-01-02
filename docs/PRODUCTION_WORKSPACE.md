@@ -12,7 +12,7 @@ The `/Production` Razor page is a unified project production workspace. Its hier
 |---|---|---|
 | GET | `/api/production/projects` | List projects with status, activity, scene/shot/asset/job counts and version |
 | POST | `/api/production/projects` | Create a project from a required name and optional description |
-| GET | `/api/production/projects/{id}` | Read project metadata, ordered scenes, generation history and newest-first asset summaries |
+| GET | `/api/production/projects/{id}` | Read project metadata, ordered scenes and newest-first asset summaries; generation history is excluded from this potentially large response |
 | GET | `/api/production/projects/{projectId}/generation-jobs` | Query project-scoped generation history with scene, shot, status, text search and bounded pagination |
 | GET | `/api/production/projects/{projectId}/export` | Export the complete project aggregate and its registered media as a .pasprod archive |
 | POST | `/api/production/projects/import` | Import and validate a raw .pasprod/ZIP archive without overwriting an existing project |
@@ -50,7 +50,7 @@ The API is a local application boundary, not a multi-user authorization system. 
 - **Retention:** scene/shot archive is non-destructive. No hard-delete route is exposed; generation history and asset references remain attached to their stable IDs.
 - **Concurrency:** every mutation uses the aggregate's current version. A stale write returns 409 and the client reloads the selected project before another edit.
 
-The generation history panel supports in-place text search across engine, prompts, dispatch references and failure details, lifecycle-status filtering, and contextual scene/shot filters. Scene selection constrains the shot choices to that scene; changing scenes clears a shot selection that no longer belongs to the selected scene. Its data remains scoped to the selected project; the query endpoint also exposes scene/shot filters and bounded pagination for large histories.
+The generation history panel queries the project-scoped history endpoint rather than downloading every job with project details. It supports debounced text search across engine, prompts, dispatch references and failure details, lifecycle-status filtering, contextual scene/shot filters, and incremental 25-item pagination (up to 100 per API page). Scene selection constrains the shot choices to that scene; changing scenes clears a shot selection that no longer belongs to the selected scene. Requests are correlated so a late response from a previous project or filter cannot overwrite the current result. The API returns a stable newest-first page, total match count and the project version used to shape the result. Project details retain the `generationJobs` field for response compatibility but return an empty array; consumers should use the dedicated paginated endpoint.
 
 The HTTP integration suite runs the actual route group on an ephemeral local Kestrel listener. It exercises project/scene/shot mutations, optimistic concurrency, project ownership, generation-history filters, and a durable LiteDB host restart that re-reads the originating shot and generation-job associations. The test host uses the in-memory adapter for isolated HTTP contract tests and a temporary LiteDB data directory for restart coverage; it does not start ComfyUI or download model files. These integration tests are part of the NUnit project and still require execution in a .NET 10-capable environment.
 
