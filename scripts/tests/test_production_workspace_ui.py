@@ -263,6 +263,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("window.PASProductionGenerationContext={projectId:", bridge)
         self.assertIn("window.PASProductionGenerationContext=null", bridge)
         self.assertNotIn("GenerateHandler.prototype.getGenInput", bridge)
+        generation_page = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
+        self.assertIn('js/production/generation-bridge.js?vary=', generation_page)
 
 if __name__ == "__main__":
     unittest.main()
