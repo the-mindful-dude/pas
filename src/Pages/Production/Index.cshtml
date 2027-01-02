@@ -203,6 +203,7 @@
                         <span class="production-pill" id="asset_library_count">0 assets</span>
                     </div>
                     <div class="production-asset-toolbar">
+                        <button type="button" class="production-button production-button-secondary" id="verify_asset_integrity">Verify media</button>
                         <label class="production-field production-asset-filter">
                             <span class="visually-hidden">Filter project assets</span>
                             <input id="asset_filter" type="search" placeholder="Filter assets…" autocomplete="off" />
@@ -212,6 +213,7 @@
                             <input id="asset_upload_input" type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm,audio/wav,audio/mpeg" />
                         </label>
                     </div>
+                    <p class="production-asset-hint" id="asset_integrity_hint" role="status" aria-live="polite">Media verification reads every registered file and does not modify or repair data.</p>
                     <p class="production-asset-hint" id="asset_upload_hint">PNG, JPEG, GIF, WebP, MP4, WebM, WAV or MP3 · up to 256 MB</p>
                     <div class="production-asset-grid" id="asset_library_list" aria-live="polite">
                         <div class="production-history-empty">Assets added to this project will appear here.</div>
