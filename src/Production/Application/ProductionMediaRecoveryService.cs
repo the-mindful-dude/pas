@@ -10,7 +10,8 @@ using Studio.Production.Domain;
 namespace Studio.Production.Application;
 
 /// <summary>Summary of a conservative pass over durable media storage.</summary>
-public sealed record ProductionMediaRecoveryResult(int Examined, int DeletedOrphans, int RetainedRecentOrphans, long DeletedBytes);
+public sealed record ProductionMediaRecoveryResult(int Examined, int DeletedOrphans, int RetainedRecentOrphans, long DeletedBytes,
+    int DeletedTemporaryFiles = 0, long DeletedTemporaryBytes = 0, int FailedTemporaryFiles = 0);
 
 /// <summary>
 /// Removes only unreferenced managed media older than the retention window. The grace period
@@ -65,7 +66,9 @@ public sealed class ProductionMediaRecoveryService(
             deletedBytes = checked(deletedBytes + file.Length);
         }
 
-        return new(files.Count, deleted, recent, deletedBytes);
+        TemporaryMediaCleanupResult temporary = await _inventory.CleanupTemporaryFilesAsync(cutoff, cancellationToken);
+        return new(files.Count, deleted, recent, deletedBytes,
+            temporary.DeletedFiles, temporary.DeletedBytes, temporary.FailedFiles);
     }
 }
 
@@ -83,8 +86,9 @@ public sealed class ProductionMediaRecoveryHostedService(
         {
             ProductionMediaRecoveryResult result = await _recovery.ReconcileOrphansAsync(cancellationToken);
             _logger.LogInformation(
-                "Production media reconciliation completed. Examined: {Examined}; deleted aged orphans: {DeletedOrphans}; retained recent orphans: {RetainedRecentOrphans}; reclaimed bytes: {DeletedBytes}.",
-                result.Examined, result.DeletedOrphans, result.RetainedRecentOrphans, result.DeletedBytes);
+                "Production media reconciliation completed. Examined: {Examined}; deleted aged orphans: {DeletedOrphans}; retained recent orphans: {RetainedRecentOrphans}; reclaimed bytes: {DeletedBytes}; deleted stale upload temp files: {DeletedTemporaryFiles} ({DeletedTemporaryBytes} bytes); temp cleanup failures: {FailedTemporaryFiles}.",
+                result.Examined, result.DeletedOrphans, result.RetainedRecentOrphans, result.DeletedBytes,
+                result.DeletedTemporaryFiles, result.DeletedTemporaryBytes, result.FailedTemporaryFiles);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
