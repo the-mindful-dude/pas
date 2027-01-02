@@ -53,6 +53,48 @@ public class ProductionDomainTests
     }
 
     [Test]
+    public void AssetRemovalRejectsShotAndGenerationReferencesButAllowsUnusedAssets()
+    {
+        ProductionProject project = new(ProjectId.New(), "Asset lifecycle", Now);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+        ProductionAsset referenced = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Imported,
+            "media/referenced.png", Now);
+        ProductionAsset unused = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Imported,
+            "media/unused.png", Now);
+        project.AddAsset(referenced, Now);
+        project.AddAsset(unused, Now);
+        project.AttachAssetToShot(scene.Id, shot.Id, referenced.Id, ShotAssetUsage.Reference, Now);
+
+        ProductionDomainException inUse = Assert.Throws<ProductionDomainException>(() => project.RemoveAsset(referenced.Id, Now.AddMinutes(1)));
+        Assert.That(inUse.Code, Is.EqualTo("project.asset.in_use"));
+        Assert.That(project.Assets, Has.Count.EqualTo(2));
+
+        ProductionAsset removed = project.RemoveAsset(unused.Id, Now.AddMinutes(2));
+        Assert.That(removed.Id, Is.EqualTo(unused.Id));
+        Assert.That(project.Assets, Has.Count.EqualTo(1));
+        Assert.That(project.Assets[0].Id, Is.EqualTo(referenced.Id));
+    }
+
+    [Test]
+    public void GenerationOutputsRemainRetainedByImmutableHistory()
+    {
+        ProductionProject project = new(ProjectId.New(), "History retention", Now);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+        ProductionGenerationJob job = project.CreateGenerationJob("image", "prompt", "", null, Now, scene.Id, shot.Id);
+        project.StartGenerationJob(job.Id, Now.AddMinutes(1));
+        ProductionAsset output = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Generated,
+            "media/generated.png", Now, sourceGenerationJobId: job.Id);
+        project.AddAsset(output, Now.AddMinutes(2));
+        project.CompleteGenerationJob(job.Id, [output.Id], Now.AddMinutes(3));
+
+        ProductionDomainException inUse = Assert.Throws<ProductionDomainException>(() => project.RemoveAsset(output.Id, Now.AddMinutes(4)));
+        Assert.That(inUse.Code, Is.EqualTo("project.asset.in_use"));
+        Assert.That(project.Assets, Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void ArchivedAggregatesRejectMutations()
     {
         ProductionProject project = new(ProjectId.New(), "Archive me", Now);
