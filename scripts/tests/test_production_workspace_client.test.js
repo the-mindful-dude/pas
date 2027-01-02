@@ -608,7 +608,7 @@ test("verifies project media and renders per-asset integrity findings without mu
     const versionBefore = app.projects.get(project.id).version;
     await app.nodes.verify_asset_integrity.dispatch("click");
     assert(app.calls.some(item => item.url === "/api/production/projects/project-integrity/assets/integrity"));
-    assert.equal(app.nodes.asset_integrity_hint.textContent.includes("Missing files"), true);
+    assert.equal(app.nodes.asset_integrity_hint.textContent.includes("1 missing"), true);
     const card = app.nodes.asset_library_list.children[0];
     assert(card.children[1].children.some(child => child.textContent === "Missing media"));
     assert.equal(app.projects.get(project.id).version, versionBefore);
