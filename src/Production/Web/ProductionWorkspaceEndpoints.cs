@@ -50,6 +50,7 @@ public static class ProductionWorkspaceEndpoints
         group.MapPut("/{projectId}/scenes/{sceneId}/shots/{shotId}", UpdateShotAsync);
         group.MapPost("/{projectId}/scenes/{sceneId}/shots/{shotId}/move", MoveShotAsync);
         group.MapPost("/{projectId}/scenes/{sceneId}/shots/{shotId}/archive", ArchiveShotAsync);
+        group.MapDelete("/{projectId}/scenes/{sceneId}/shots/{shotId}/assets/{assetId}", DetachShotAssetAsync);
         return endpoints;
     }
 
@@ -502,6 +503,33 @@ public static class ProductionWorkspaceEndpoints
         { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
         catch (ProductionMediaStorageException ex) when (ex.Code == "media.delete.deferred")
         { return Results.Ok(new { removed = assetId, cleanupDeferred = true, code = ex.Code, message = ex.Message }); }
+    }
+
+    private static async Task<IResult> DetachShotAssetAsync(string projectId, string sceneId, string shotId,
+        string assetId, string? usage, HttpRequest httpRequest, ProductionWorkspaceService workspace,
+        ProductionProjectService projects, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id) || !TryParseSceneId(sceneId, out SceneId sid)
+            || !TryParseShotId(shotId, out ShotId shid) || !Guid.TryParse(assetId, out Guid assetGuid) || assetGuid == Guid.Empty)
+            return Results.BadRequest(new { code = "asset.id.invalid" });
+        if (!Enum.TryParse(usage, true, out ShotAssetUsage parsedUsage) || !Enum.IsDefined(parsedUsage))
+            return Results.BadRequest(new { code = "asset.usage.invalid", message = "Specify the shot asset usage to detach." });
+        if (!TryGetVersion(httpRequest, null, out long version))
+            return Results.BadRequest(new { code = "project.version.required" });
+        try
+        {
+            await workspace.DetachAssetFromShotAsync(id, sid, shid, new AssetId(assetGuid), parsedUsage, version, cancellationToken);
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            return Results.Ok(new { detached = assetId, projectVersion = record.Version });
+        }
+        catch (ProductionConcurrencyException ex)
+        { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) when (ex.Code is "project.scene.not_found" or "project.shot.not_found" or "project.asset.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex)
+        { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
     }
 
     private static async Task<IResult> GetAssetContentAsync(string projectId, string assetId,
