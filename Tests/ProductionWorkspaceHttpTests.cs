@@ -337,6 +337,27 @@ public sealed class ProductionWorkspaceHttpTests
                 generationJobId = createdJob.RootElement.GetProperty("id").GetString();
                 version = createdJob.RootElement.GetProperty("projectVersion").GetInt64();
 
+                HttpResponseMessage dispatchJob = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/generation-jobs/{generationJobId}/dispatch",
+                    HttpMethod.Post, version, new { dispatchReference = "durable-task-42" });
+                Assert.That(dispatchJob.IsSuccessStatusCode, Is.True);
+                version++;
+                HttpResponseMessage startJob = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/generation-jobs/{generationJobId}/start",
+                    HttpMethod.Post, version);
+                Assert.That(startJob.IsSuccessStatusCode, Is.True);
+                version++;
+                HttpResponseMessage progressJob = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/generation-jobs/{generationJobId}/progress",
+                    HttpMethod.Post, version, new { progress = 67 });
+                Assert.That(progressJob.IsSuccessStatusCode, Is.True);
+                version++;
+                HttpResponseMessage failJob = await SendVersionedAsync(client,
+                    $"/api/production/projects/{projectId}/generation-jobs/{generationJobId}/fail",
+                    HttpMethod.Post, version, new { errorCode = "backend.timeout", errorMessage = "Durable backend timeout" });
+                Assert.That(failJob.IsSuccessStatusCode, Is.True);
+                version++;
+
                 HttpResponseMessage archiveShot = await SendVersionedAsync(client,
                     $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}/archive", HttpMethod.Post, version);
                 Assert.That(archiveShot.IsSuccessStatusCode, Is.True);
@@ -355,7 +376,7 @@ public sealed class ProductionWorkspaceHttpTests
                 HttpResponseMessage response = await client.GetAsync($"/api/production/projects/{projectId}");
                 Assert.That(response.IsSuccessStatusCode, Is.True);
                 JsonDocument restored = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                Assert.That(restored.RootElement.GetProperty("project").GetProperty("version").GetInt64(), Is.EqualTo(7));
+                Assert.That(restored.RootElement.GetProperty("project").GetProperty("version").GetInt64(), Is.EqualTo(11));
                 JsonElement scene = FindScene(restored, sceneId);
                 Assert.That(scene.GetProperty("description").GetString(), Is.EqualTo("A description stored in LiteDB."));
                 JsonElement shot = scene.GetProperty("shots").EnumerateArray().Single(item => item.GetProperty("id").GetString() == shotId);
@@ -370,9 +391,13 @@ public sealed class ProductionWorkspaceHttpTests
                 Assert.That(persistedJob.GetProperty("sceneId").GetString(), Is.EqualTo(sceneId));
                 Assert.That(persistedJob.GetProperty("shotId").GetString(), Is.EqualTo(shotId));
                 Assert.That(persistedJob.GetProperty("settings").GetProperty("seed").GetString(), Is.EqualTo("42"));
+                Assert.That(persistedJob.GetProperty("status").GetString(), Is.EqualTo("Failed"));
+                Assert.That(persistedJob.GetProperty("progress").GetInt32(), Is.EqualTo(67));
+                Assert.That(persistedJob.GetProperty("dispatchReference").GetString(), Is.EqualTo("durable-task-42"));
+                Assert.That(persistedJob.GetProperty("errorCode").GetString(), Is.EqualTo("backend.timeout"));
 
                 HttpResponseMessage historyResponse = await client.GetAsync(
-                    $"/api/production/projects/{projectId}/generation-jobs?sceneId={sceneId}&shotId={shotId}&status=Queued");
+                    $"/api/production/projects/{projectId}/generation-jobs?sceneId={sceneId}&shotId={shotId}&status=Failed");
                 Assert.That(historyResponse.IsSuccessStatusCode, Is.True);
                 JsonDocument history = JsonDocument.Parse(await historyResponse.Content.ReadAsStringAsync());
                 Assert.That(history.RootElement.GetProperty("total").GetInt32(), Is.EqualTo(1));
