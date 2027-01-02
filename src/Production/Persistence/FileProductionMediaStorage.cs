@@ -53,7 +53,16 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage, IProdu
                 int prefixLength = 0;
                 while (true)
                 {
-                    int read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+                    int read;
+                    try
+                    {
+                        read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+                    }
+                    catch (IOException exception)
+                    {
+                        throw new ProductionMediaStorageException("media.stream.read_failed",
+                            "The supplied media stream failed while being read. Check the upload source and retry.", exception);
+                    }
                     if (read == 0) break;
                     length = checked(length + read);
                     if (length > _maximumFileLength)
@@ -65,11 +74,25 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage, IProdu
                         prefixLength += take;
                     }
                     hash.AppendData(buffer, 0, read);
-                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    try
+                    {
+                        await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    }
+                    catch (IOException exception)
+                    {
+                        throw CreateStorageWriteException(exception);
+                    }
                 }
                 if (length == 0) throw new ProductionMediaStorageException("media.file.empty", "The uploaded media file is empty.");
                 (string mediaType, string extension) = DetectMedia(prefix, prefixLength);
-                await output.FlushAsync(cancellationToken);
+                try
+                {
+                    await output.FlushAsync(cancellationToken);
+                }
+                catch (IOException exception)
+                {
+                    throw CreateStorageWriteException(exception);
+                }
                 storageKey = "media/" + id + extension;
                 string finalPath = ResolvePath(storageKey);
                 output.Close();
@@ -110,15 +133,45 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage, IProdu
                 return new StoredProductionMedia(storageKey, normalizedName, mediaType, digest, length);
             }
         }
+        catch (ProductionMediaStorageException)
+        {
+            TryDeleteTemporaryFile(temporaryPath);
+            throw;
+        }
+        catch (IOException exception)
+        {
+            TryDeleteTemporaryFile(temporaryPath);
+            throw CreateStorageWriteException(exception);
+        }
         catch
         {
-            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            TryDeleteTemporaryFile(temporaryPath);
             throw;
         }
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
         }
+    }
+
+    private static ProductionMediaStorageException CreateStorageWriteException(IOException exception)
+    {
+        int nativeCode = exception.HResult & 0xFFFF;
+        if (nativeCode is 28 or 39 or 112)
+            return new ProductionMediaStorageException("media.storage.disk_full",
+                "PAS could not write the media because the storage volume is full. Free disk space on the PAS data volume, then retry the upload. Existing project media was not intentionally replaced.", exception);
+        return new ProductionMediaStorageException("media.storage.write_failed",
+            "PAS could not write the media to its storage volume. Check disk availability and file permissions, then retry.", exception);
+    }
+
+    private static void TryDeleteTemporaryFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     public Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken)
