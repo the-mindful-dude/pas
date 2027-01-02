@@ -73,7 +73,7 @@ test("clearing the shot banner removes production IDs from subsequent requests",
     banner.children[1].children[1].listeners.click();
     assert.equal(banner.removed, true);
     assert.equal(result.window.PASProductionGenerationContext, null);
-    assert.deepEqual(result.getGenInput().extra_metadata, {});
+    assert.equal(Object.keys(result.getGenInput().extra_metadata).length, 0);
 });
 
 test("ordinary generation requests have no production metadata", () => {
