@@ -557,6 +557,10 @@ public class ProductionApplicationTests
             new ProductionGenerationHistoryQuery(null, null, null, "", 0, 101), CancellationToken.None));
         Assert.ThrowsAsync<ProductionDomainException>(() => history.ListAsync(project.Id,
             new ProductionGenerationHistoryQuery(null, null, null, new string('x', 201), 0, 25), CancellationToken.None));
+        Assert.ThrowsAsync<ProductionDomainException>(() => history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(default(SceneId), null, null, "", 0, 25), CancellationToken.None));
+        Assert.ThrowsAsync<ProductionDomainException>(() => history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, (GenerationJobStatus)999, "", 0, 25), CancellationToken.None));
     }
 
 }
