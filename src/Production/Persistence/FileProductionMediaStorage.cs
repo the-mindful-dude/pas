@@ -288,6 +288,48 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage, IProdu
         return Task.FromResult(result);
     }
 
+    public Task<TemporaryMediaCleanupResult> CleanupTemporaryFilesAsync(
+        DateTimeOffset olderThanUtc, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        int deleted = 0, failed = 0;
+        long deletedBytes = 0;
+        foreach (string path in Directory.EnumerateFiles(_root, ".*.tmp", SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string name = Path.GetFileName(path);
+            if (!IsManagedTemporaryFileName(name))
+                continue;
+
+            try
+            {
+                FileInfo info = new(path);
+                if (!info.Exists || info.LastWriteTimeUtc > olderThanUtc.UtcDateTime
+                    || (info.Attributes & FileAttributes.Directory) != 0)
+                    continue;
+
+                long length;
+                // Exclusive access prevents cleanup from removing an upload still holding its temp file.
+                using (FileStream probe = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    length = probe.Length;
+
+                File.Delete(path);
+                deleted++;
+                deletedBytes = checked(deletedBytes + length);
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+            catch (IOException) { failed++; }
+            catch (UnauthorizedAccessException) { failed++; }
+        }
+
+        return Task.FromResult(new TemporaryMediaCleanupResult(deleted, deletedBytes, failed));
+    }
+
+    private static bool IsManagedTemporaryFileName(string name)
+        => name.Length == 37 && name[0] == '.' && name.EndsWith(".tmp", StringComparison.Ordinal)
+            && Guid.TryParseExact(name.Substring(1, 32), "N", out _);
+
     private static bool TryGetStorageKey(string fileName, out string storageKey)
     {
         storageKey = null;
