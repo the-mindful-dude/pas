@@ -236,7 +236,7 @@ namespace SwarmUI.Text2Image
                     (Task<MediaFile> imgTask, string metadata) = copyInput.SourceSession.ApplyMetadata(img.File, copyInput, numImagesGenned, true);
                     img.ActualFileTask = imgTask;
                     saveImages(img, metadata);
-                    if (productionExecution is not null && img.File?.RawData is not null && img.File.Type is not null)
+                    if (productionExecution is not null && img.IsReal && img.File?.RawData is not null && img.File.Type is not null)
                         int outputSequence = productionExecution.NextOutputSequence();
                         productionExecution.QueueOutput($"t2i:{user_input.UserRequestId}:{batchId}:{outputSequence}", img.File.RawData, $"generated-{outputSequence}.{img.File.Type.Extension}");
                     numImagesGenned++;
