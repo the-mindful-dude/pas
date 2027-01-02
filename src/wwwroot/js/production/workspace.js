@@ -2,7 +2,7 @@
     "use strict";
 
     const apiBase = "/api/production/projects";
-    const state = { projects: [], selectedId: null, selected: null, selectedSceneId: null, selectedShotId: null, historyJobs: [], historyTotal: 0, historyOffset: 0, historyLimit: 25, historyRequest: 0, historyLoading: false, busy: false };
+    const state = { projects: [], selectedId: null, selected: null, selectedSceneId: null, selectedShotId: null, historyJobs: [], historyTotal: 0, historyOffset: 0, historyLimit: 25, historyRequest: 0, historyLoading: false, integrityByAsset: new Map(), integrityBusy: false, busy: false };
     const byId = (id) => document.getElementById(id);
     const elements = {
         status: byId("workspace_status"),
@@ -250,6 +250,20 @@
                 body.append(element("span", "production-pill is-warning", "Duplicate content"));
             if (asset.sourceGenerationJobId)
                 body.append(element("span", "production-pill", "Retained generation output"));
+            const integrity = state.integrityByAsset.get(asset.id);
+            if (integrity) {
+                const statusLabel = {
+                    Healthy: "Verified",
+                    Missing: "Missing media",
+                    Unreadable: "Unreadable media",
+                    InvalidFormat: "Invalid media format",
+                    HashMismatch: "Integrity mismatch",
+                    MetadataMismatch: "Metadata mismatch"
+                }[integrity.status] || "Needs attention";
+                body.append(element("span", "production-pill " + (integrity.status === "Healthy" ? "is-success" : "is-warning"), statusLabel));
+                if (integrity.status !== "Healthy")
+                    body.append(element("small", "production-asset-integrity-detail", integrity.detail || "Restore from a known-good production archive or re-import the original media."));
+            }
             const references = (state.selected?.scenes || []).flatMap(scene =>
                 scene.shots.flatMap(shot => (shot.assets || [])
                     .filter(link => link.assetId === asset.id)
@@ -284,6 +298,32 @@
             body.append(actions);
             card.append(preview, body);
             list.append(card);
+        }
+    }
+
+    async function verifyAssetIntegrity() {
+        if (!state.selected || state.integrityBusy) return;
+        const projectId = state.selected.project.id;
+        state.integrityBusy = true;
+        const button = byId("verify_asset_integrity");
+        button.disabled = true;
+        byId("asset_integrity_hint").textContent = "Reading and hashing registered media. Large libraries may take some time…";
+        try {
+            const report = await request("/" + encodeURIComponent(projectId) + "/assets/integrity");
+            if (state.selected?.project.id !== projectId) return;
+            state.integrityByAsset = new Map(report.assets.map(item => [item.assetId, item]));
+            const issues = report.total - report.healthy;
+            byId("asset_integrity_hint").textContent = issues === 0
+                ? "Verified " + report.healthy + " of " + report.total + " assets. No integrity issues found."
+                : "Verified " + report.total + " assets: " + report.healthy + " healthy, " + issues + " requiring attention. Missing files must be restored from a backup or re-imported; hash/format mismatches should be replaced only from a known-good source.";
+            renderAssetLibrary(state.selected.assets, state.selected.project.status.toLowerCase() === "archived");
+            setStatus(issues === 0 ? "Media integrity verification completed." : "Media integrity issues detected. No files were changed.", issues === 0 ? "success" : "info");
+        } catch (error) {
+            byId("asset_integrity_hint").textContent = "Media verification failed: " + error.message;
+            setStatus(error.message, "error");
+        } finally {
+            state.integrityBusy = false;
+            button.disabled = false;
         }
     }
 
@@ -405,6 +445,8 @@
         state.historyTotal = 0;
         state.historyRendered = 0;
         loadGenerationHistory(true);
+        state.integrityByAsset = new Map();
+        byId("asset_integrity_hint").textContent = "Media verification reads every registered file and does not modify or repair data.";
         renderAssetLibrary(details.assets, archived);
         elements.editForm.hidden = true;
         renderList();
@@ -464,6 +506,8 @@
             setStatus(error.message, "error");
         } finally { setBusy(false); }
     });
+
+    byId("verify_asset_integrity").addEventListener("click", () => verifyAssetIntegrity().catch(() => {}));
 
     byId("edit_project_button").addEventListener("click", () => {
         if (!state.selected) return;
