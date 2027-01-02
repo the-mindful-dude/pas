@@ -9,7 +9,7 @@ using Studio.Production.Application;
 namespace Studio.Production.Persistence;
 
 /// <summary>Process-local media storage used when the host's NoPersist mode is enabled.</summary>
-public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
+public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage, IProductionMediaIntegrityReader
 {
     private readonly ConcurrentDictionary<string, byte[]> _files = new(StringComparer.Ordinal);
     private readonly long _maximumFileLength;
@@ -83,6 +83,42 @@ public sealed class InMemoryProductionMediaStorage : IProductionMediaStorage
         string normalizedName = Path.GetFileNameWithoutExtension(safeName) + extension;
         return new StoredProductionMedia(key, normalizedName, mediaType,
             Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.LongLength);
+    }
+
+    public async Task<ProductionMediaInspection> InspectAsync(
+        string storageKey, string expectedMediaType, string expectedSha256, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using Stream input = await OpenReadAsync(storageKey, cancellationToken);
+            using MemoryStream copy = new();
+            await input.CopyToAsync(copy, cancellationToken);
+            byte[] bytes = copy.ToArray();
+            string actualHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            string actualType;
+            try { actualType = FileProductionMediaStorage.DetectMedia(bytes.AsSpan(0, Math.Min(bytes.Length, 16)).ToArray(), Math.Min(bytes.Length, 16)).MediaType; }
+            catch (ProductionMediaStorageException exception) when (exception.Code == "media.file.unsupported")
+            {
+                return new ProductionMediaInspection(ProductionMediaIntegrityStatus.InvalidFormat, bytes.LongLength,
+                    null, actualHash, "The stored bytes do not match a supported media signature.");
+            }
+            if (!string.IsNullOrWhiteSpace(expectedSha256) && !string.Equals(expectedSha256, actualHash, StringComparison.OrdinalIgnoreCase))
+                return new ProductionMediaInspection(ProductionMediaIntegrityStatus.HashMismatch, bytes.LongLength, actualType, actualHash,
+                    "The stored bytes do not match the SHA-256 recorded in project metadata.");
+            if (!string.Equals(expectedMediaType, actualType, StringComparison.OrdinalIgnoreCase))
+                return new ProductionMediaInspection(ProductionMediaIntegrityStatus.MetadataMismatch, bytes.LongLength, actualType, actualHash,
+                    "The detected media format differs from the media type recorded in project metadata.");
+            return new ProductionMediaInspection(ProductionMediaIntegrityStatus.Healthy, bytes.LongLength, actualType, actualHash,
+                "Media bytes, signature and recorded metadata agree.");
+        }
+        catch (ProductionMediaStorageException exception) when (exception.Code == "media.file.missing")
+        {
+            return new ProductionMediaInspection(ProductionMediaIntegrityStatus.Missing, Detail: "The registered media file is missing.");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new ProductionMediaInspection(ProductionMediaIntegrityStatus.Unreadable, Detail: "The registered media file could not be read.");
+        }
     }
 
     public Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken)
