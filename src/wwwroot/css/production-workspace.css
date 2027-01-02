@@ -402,3 +402,19 @@
     color: var(--state-warning, #c4aa78);
     border-color: color-mix(in srgb, var(--state-warning, #c4aa78) 28%, var(--pw-border));
 }
+
+.production-asset-integrity-detail {
+    display: block;
+    padding: .55rem .7rem;
+    border: 1px solid color-mix(in srgb, var(--state-warning, #c4aa78) 24%, var(--pw-border));
+    border-radius: .8rem;
+    background: color-mix(in srgb, var(--state-warning, #c4aa78) 5%, var(--pw-raised));
+    color: var(--pw-muted);
+    font-size: .72rem;
+    line-height: 1.5;
+}
+.production-pill.is-success {
+    color: var(--state-success, #86a995);
+    border-color: color-mix(in srgb, var(--state-success, #86a995) 28%, var(--pw-border));
+}
+#verify_asset_integrity:disabled { cursor: wait; opacity: .6; }
