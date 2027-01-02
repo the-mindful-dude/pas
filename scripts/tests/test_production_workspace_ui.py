@@ -361,6 +361,25 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         generation_page = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
         self.assertIn('js/production/generation-bridge.js?vary=', generation_page)
 
+    def test_startup_media_recovery_reclaims_only_stale_managed_upload_temps(self):
+        inventory = (ROOT / "src/Production/Application/IProductionMediaInventory.cs").read_text(encoding="utf-8")
+        storage = (ROOT / "src/Production/Persistence/FileProductionMediaStorage.cs").read_text(encoding="utf-8")
+        recovery = (ROOT / "src/Production/Application/ProductionMediaRecoveryService.cs").read_text(encoding="utf-8")
+        tests = (ROOT / "Tests/ProductionMediaStorageTests.cs").read_text(encoding="utf-8")
+        for contract in (
+            "CleanupTemporaryFilesAsync",
+            "IsManagedTemporaryFileName",
+            'name.EndsWith(".tmp", StringComparison.Ordinal)',
+            "FileShare.None",
+            "temporary.DeletedFiles",
+            "temporary.FailedFiles",
+        ):
+            with self.subTest(cleanup_contract=contract):
+                self.assertIn(contract, inventory + storage + recovery)
+        self.assertIn("TemporaryCleanupRetainsRecentAndActivelyLockedUploads", tests)
+        self.assertIn("StartupMediaRecoveryDeletesOnlyAgedUnreferencedFiles", tests)
+        self.assertIn("same grace period", (ROOT / "docs/PRODUCTION_PERSISTENCE.md").read_text(encoding="utf-8"))
+
     def test_media_storage_reports_disk_full_separately_and_returns_http_507(self):
         storage = (ROOT / "src/Production/Persistence/FileProductionMediaStorage.cs").read_text(encoding="utf-8")
         storage_tests = (ROOT / "Tests/ProductionMediaStorageTests.cs").read_text(encoding="utf-8")
