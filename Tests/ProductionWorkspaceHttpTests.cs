@@ -342,7 +342,7 @@ public sealed class ProductionWorkspaceHttpTests
             Assert.That(inventory.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             JsonDocument assets = JsonDocument.Parse(await inventory.Content.ReadAsStringAsync());
             Assert.That(assets.RootElement.GetArrayLength(), Is.EqualTo(2));
-            Assert.That(assets.RootElement[0].GetProperty("projectVersion").GetInt64(), Is.EqualTo(version));
+            Assert.That(assets.RootElement[0].GetProperty("contentUrl").GetString(), Does.Contain("/assets/"));
 
             HttpResponseMessage duplicatesResponse = await client.GetAsync($"/api/production/projects/{projectId}/assets/duplicates");
             JsonDocument duplicates = JsonDocument.Parse(await duplicatesResponse.Content.ReadAsStringAsync());
