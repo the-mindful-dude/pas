@@ -99,6 +99,12 @@ The local file adapter stores media beneath `Program.DataDir/Production/Media`. 
 
 The application service writes media bytes before the aggregate metadata. If the expected-version save or shot association fails, it compensates by deleting the newly written file, preventing normal failed imports from leaving orphaned media. In `NoPersist` mode the host uses a process-local media store alongside its in-memory project repository. The media adapter contract remains separate from the domain and can later support additional storage backends without changing project or shot contracts.
 
+### Media integrity verification
+
+The asset library exposes a read-only project-scoped integrity report at `GET /api/production/projects/{projectId}/assets/integrity`. The inspection streams each registered file, recomputes SHA-256, detects its actual container signature and compares the detected media type and digest with project metadata. It classifies healthy, missing, unreadable, invalid-format, hash-mismatch and metadata-mismatch assets. Reports contain asset IDs and diagnostic metadata only; opaque storage keys and filesystem paths are not returned.
+
+The **Verify media** workspace action checks every registered asset and shows per-asset findings. It reads and hashes the complete media bytes, so runtime depends on library size and storage speed. Verification is non-destructive: it never overwrites, deletes or automatically repairs a file. Missing media should be restored from a known-good data-directory backup or re-imported. Hash or format mismatches should be replaced only from a trusted original or verified `.pasprod` archive. Unreadable files require checking storage availability and filesystem permissions. Signature verification is not a full codec/decode or malware scan.
+
 This initial ingestion path deliberately does not perform transcoding, thumbnail generation, codec-level decoding or content scanning. Signature checks establish the supported container family, not that every uploaded file is fully decodable. Missing files are surfaced as not found; no hard-delete or automatic deduplication endpoint is exposed.
 
 
