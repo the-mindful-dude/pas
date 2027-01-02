@@ -39,6 +39,11 @@ public sealed class ProductionGenerationHistoryService(IProductionProjectReposit
             throw new ProductionDomainException("project.id.invalid", "A valid project ID is required.");
         if (query.Offset is < 0 or > 1_000_000 || query.Limit is < 1 or > 100)
             throw new ProductionDomainException("generation.page.invalid", "Generation history pagination is outside the supported range.");
+        if ((query.SceneId.HasValue && query.SceneId.Value.IsEmpty)
+            || (query.ShotId.HasValue && query.ShotId.Value.IsEmpty))
+            throw new ProductionDomainException("generation.filter_id.invalid", "Generation history filters must use non-empty scene and shot IDs.");
+        if (query.Status.HasValue && !Enum.IsDefined(query.Status.Value))
+            throw new ProductionDomainException("generation.status.invalid", "The requested generation status is not supported.");
         string search = query.Search?.Trim() ?? "";
         if (search.Length > 200)
             throw new ProductionDomainException("generation.search.too_long", "Generation history search is limited to 200 characters.");
