@@ -229,6 +229,25 @@ public sealed class ProductionWorkspaceHttpTests
                 HttpMethod.Post, currentVersion, new { errorCode = "backend.timeout", errorMessage = "Backend timeout" });
             Assert.That(fail.IsSuccessStatusCode, Is.True, await fail.Content.ReadAsStringAsync());
 
+            HttpResponseMessage detailResponse = await client.GetAsync($"/api/production/projects/{firstId}");
+            Assert.That(detailResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            JsonDocument detail = JsonDocument.Parse(await detailResponse.Content.ReadAsStringAsync());
+            Assert.That(detail.RootElement.GetProperty("generationJobs").GetArrayLength(), Is.Zero,
+                "Project detail must not serialize an unbounded generation-history collection.");
+            Assert.That(detail.RootElement.GetProperty("project").GetProperty("generationCount").GetInt32(), Is.EqualTo(2));
+
+            HttpResponseMessage firstPageResponse = await client.GetAsync(
+                $"/api/production/projects/{firstId}/generation-jobs?offset=0&limit=1");
+            JsonDocument boundedFirstPage = JsonDocument.Parse(await firstPageResponse.Content.ReadAsStringAsync());
+            Assert.That(boundedFirstPage.RootElement.GetProperty("total").GetInt32(), Is.EqualTo(2));
+            Assert.That(boundedFirstPage.RootElement.GetProperty("limit").GetInt32(), Is.EqualTo(1));
+            Assert.That(boundedFirstPage.RootElement.GetProperty("jobs").GetArrayLength(), Is.EqualTo(1));
+            HttpResponseMessage secondPageResponse = await client.GetAsync(
+                $"/api/production/projects/{firstId}/generation-jobs?offset=1&limit=1");
+            JsonDocument boundedSecondPage = JsonDocument.Parse(await secondPageResponse.Content.ReadAsStringAsync());
+            Assert.That(boundedSecondPage.RootElement.GetProperty("offset").GetInt32(), Is.EqualTo(1));
+            Assert.That(boundedSecondPage.RootElement.GetProperty("jobs").GetArrayLength(), Is.EqualTo(1));
+
             (string secondId, long secondVersion) = await CreateProject("Other owner");
             await CreateJob(secondId, secondVersion, "independent night prompt");
 
