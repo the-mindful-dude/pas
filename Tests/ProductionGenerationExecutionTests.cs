@@ -58,7 +58,7 @@ public sealed class ProductionGenerationExecutionTests
         ProductionAsset asset = persisted.Assets.Single();
         Assert.That(asset.SourceGenerationJobId, Is.EqualTo(job.Id));
         Assert.That(asset.Origin, Is.EqualTo(AssetOrigin.Generated));
-        Assert.That(persisted.FindShot(scene.Id, shot.Id).AssetLinks, Has.Count.EqualTo(1));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets, Has.Count.EqualTo(1));
     }
 
     [Test]
