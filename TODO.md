@@ -264,7 +264,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Preserve the existing generation interface and workflows; the current generator remains the execution surface.
 - [x] Capture reproducibility metadata where available: prompt, settings, backend/model identifiers and timestamps.
 - [x] Implement project-scoped durable job lifecycle APIs for dispatch reference, start, monotonic progress, cancellation, failure and completion.
-- [ ] Connect the existing generation backend to the production job dispatcher so UI generation creates and advances these records automatically.
+- [x] Connect the live generator callback lifecycle to durable production job creation, backend dispatch correlation, throttled progress updates, output ingestion and terminal success/failure/cancellation transitions; preserve non-production generation requests.
 - [x] Register generated output asset metadata and atomically attach completed job outputs to their originating shot.
 - [x] Add a backend-facing output ingestion coordinator that stores bytes and registers job-linked assets using a stable project/job/output identity.
 - [x] Persist backend output provenance (job ID) directly on each asset record (schema v3).
@@ -275,7 +275,7 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Define behavior for jobs without project/shot context and for legacy generation records.
 - [x] Make output registration and completion retries idempotent: source-job/storage-key identity returns the existing asset, conflicting metadata is rejected, and duplicate completion with the same output set is a no-op.
 - [x] Add fake-backed application and domain coverage for job lifecycle, project-owned output registration, shot association and callback retries without real inference.
-- [ ] Add HTTP endpoint integration tests and concrete dispatcher idempotency/retry tests; application-level duplicate callback protection is implemented.
+- [ ] Add HTTP endpoint integration tests and execute the concrete generator callback bridge with a .NET-capable runtime; output identity and aggregate concurrency retries are implemented in the execution coordinator.
 - [x] Document the generation-to-production lifecycle, callback retry semantics and backend limitations.
 
 **Exit criteria:** Generation can be initiated from or explicitly associated with a production shot; jobs have clear ownership and lifecycle state; outputs are discoverable assets linked to their source job; existing generation remains usable; CI tests require no GPU or model downloads.

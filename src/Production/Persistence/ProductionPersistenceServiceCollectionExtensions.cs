@@ -32,6 +32,7 @@ public static class ProductionPersistenceServiceCollectionExtensions
         services.AddSingleton<ProductionAssetService>();
         services.AddSingleton<ProductionArchiveService>();
         services.AddSingleton<ProductionGenerationOutputService>();
+        services.AddSingleton<ProductionGenerationExecutionService>();
         services.AddSingleton<ProductionProjectService>();
         services.AddSingleton<ProductionWorkspaceService>();
         services.AddSingleton<ProductionGenerationService>();
@@ -55,6 +56,7 @@ public static class ProductionPersistenceServiceCollectionExtensions
         services.AddSingleton<ProductionAssetService>();
         services.AddSingleton<ProductionArchiveService>();
         services.AddSingleton<ProductionGenerationOutputService>();
+        services.AddSingleton<ProductionGenerationExecutionService>();
         services.AddSingleton<ProductionProjectService>();
         services.AddSingleton<ProductionWorkspaceService>();
         services.AddSingleton<ProductionGenerationService>();

@@ -8,6 +8,8 @@ using SwarmUI.Utils;
 using SwarmUI.WebAPI;
 using System.Diagnostics;
 using System.IO;
+using Microsoft.Extensions.DependencyInjection;
+using Studio.Production.Application;
 
 namespace SwarmUI.Text2Image
 {
@@ -200,6 +202,7 @@ namespace SwarmUI.Text2Image
             }
             long prepTime = Environment.TickCount64;
             int numImagesGenned = 0;
+            ProductionGenerationExecution productionExecution = null;
             long lastGenTime = Environment.TickCount64;
             string genTimeReport = "? failed!";
             void handleFileOutput(ImageOutput img)
@@ -234,6 +237,8 @@ namespace SwarmUI.Text2Image
                     (Task<MediaFile> imgTask, string metadata) = copyInput.SourceSession.ApplyMetadata(img.File, copyInput, numImagesGenned, true);
                     img.ActualFileTask = imgTask;
                     saveImages(img, metadata);
+                    if (productionExecution is not null && img.File?.RawData is not null && img.File.Type is not null)
+                        productionExecution.QueueOutput($"t2i:{user_input.UserRequestId}:{batchId}:{numImagesGenned}", img.File.RawData, $"generated-{numImagesGenned}.{img.File.Type.Extension}");
                     numImagesGenned++;
                 }
             }
@@ -308,21 +313,35 @@ namespace SwarmUI.Text2Image
                         return;
                     }
                     prepTime = Environment.TickCount64;
+                    if (ProductionGenerationContext.TryRead(user_input.ExtraMeta, out ProductionGenerationContext productionContext))
+                    {
+                        ProductionGenerationExecutionService executionService = WebServer.WebApp?.Services.GetService<ProductionGenerationExecutionService>()
+                            ?? throw new InvalidOperationException("Production generation services are not available in the active web host.");
+                        Dictionary<string, string> generationSettings = new(StringComparer.Ordinal)
+                        {
+                            ["model"] = user_input.Get(T2IParamTypes.Model)?.ToString() ?? "",
+                            ["steps"] = user_input.Get(T2IParamTypes.Steps).ToString(),
+                            ["seed"] = user_input.Get(T2IParamTypes.Seed).ToString(),
+                            ["width"] = user_input.GetImageWidth().ToString(),
+                            ["height"] = user_input.GetImageHeight().ToString()
+                        };
+                        productionExecution = await executionService.BeginAsync(productionContext, backend.Backend.HandlerTypeData.ID,
+                            user_input.Get(T2IParamTypes.Prompt) ?? "", user_input.Get(T2IParamTypes.NegativePrompt) ?? "",
+                            generationSettings, $"t2i-request:{user_input.UserRequestId}:{batchId}", claim.InterruptToken);
+                    }
                     await backend.Backend.GenerateLive(user_input, batchId, obj =>
                     {
-                        if (obj is MediaFile file)
-                        {
-                            handleFileOutput(new() { File = file });
-                        }
-                        else if (obj is ImageOutput imgOut)
-                        {
-                            handleFileOutput(imgOut);
-                        }
+                        if (obj is MediaFile file) handleFileOutput(new() { File = file });
+                        else if (obj is ImageOutput imgOut) handleFileOutput(imgOut);
                         else
                         {
+                            if (obj is JObject progress && double.TryParse(progress["overall_percent"]?.ToString(),
+                                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double percent))
+                                productionExecution?.QueueProgress((int)Math.Clamp(percent * 100, 0, 99));
                             output(new JObject() { ["gen_progress"] = (JToken)obj });
                         }
                     });
+                    if (productionExecution is not null) await productionExecution.CompleteAsync(CancellationToken.None);
                     if (numImagesGenned == 0)
                     {
                         if (claim.ShouldCancel)
@@ -349,6 +368,18 @@ namespace SwarmUI.Text2Image
             }
             catch (Exception ex)
             {
+                if (productionExecution is not null)
+                {
+                    try
+                    {
+                        if (claim.ShouldCancel) await productionExecution.CancelAsync(CancellationToken.None);
+                        else await productionExecution.FailAsync("generation.backend_failed", ex.Message, CancellationToken.None);
+                    }
+                    catch (Exception trackingException)
+                    {
+                        Logs.Error($"Failed to finalize production generation job {productionExecution.JobId}: {trackingException.ReadableString()}");
+                    }
+                }
                 if (ex is AggregateException ae)
                 {
                     while (ae.InnerException is AggregateException e2 && e2 != ex && e2 != ae)
