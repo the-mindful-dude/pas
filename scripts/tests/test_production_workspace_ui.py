@@ -180,6 +180,31 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn(".production-asset-grid", self.styles)
         self.assertIn("@media (max-width: 680px)", self.styles)
 
+    def test_asset_lifecycle_detects_duplicates_and_blocks_referenced_deletion(self):
+        domain = (ROOT / "src/Production/Domain/ProductionProject.cs").read_text(encoding="utf-8")
+        asset_service = (ROOT / "src/Production/Application/ProductionAssetService.cs").read_text(encoding="utf-8")
+        workspace_service = (ROOT / "src/Production/Application/ProductionWorkspaceService.cs").read_text(encoding="utf-8")
+        for contract in (
+            'MapGet("/{projectId}/assets", ListAssetsAsync)',
+            'MapGet("/{projectId}/assets/duplicates", FindDuplicateAssetsAsync)',
+            'MapDelete("/{projectId}/assets/{assetId}", RemoveAssetAsync)',
+            'MapDelete("/{projectId}/scenes/{sceneId}/shots/{shotId}/assets/{assetId}", DetachShotAssetAsync)',
+            'project.asset.in_use',
+            'TryGetVersion(httpRequest, null, out long version)',
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, self.endpoints)
+        self.assertIn("retainedByGeneration", domain)
+        self.assertIn("attachedToShot", domain)
+        self.assertIn("FindDuplicatesAsync", asset_service)
+        self.assertIn("record.Version != expectedVersion", asset_service)
+        self.assertIn("DetachAssetAsync", workspace_service)
+        self.assertIn("Duplicate content", self.script)
+        self.assertIn("removeProjectAsset", self.script)
+        self.assertIn("sourceGenerationJobId", self.script)
+        self.assertIn("AssetRemovalRejectsShotAndGenerationReferences", (ROOT / "Tests/ProductionDomainTests.cs").read_text(encoding="utf-8"))
+        self.assertIn("AssetLibraryListsDuplicatesAndDeletesOnlyUnreferencedMedia", self.http_tests)
+
     def test_portable_production_archive_round_trips_metadata_and_validates_media(self):
         archive = (ROOT / "src/Production/Persistence/ProductionArchiveService.cs").read_text(encoding="utf-8")
         for route in (
