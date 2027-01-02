@@ -45,6 +45,64 @@ public sealed class ProductionMediaStorageTests
             Directory.Delete(_dataDirectory, recursive: true);
     }
 
+    private sealed class IOExceptionWithNativeCode(int nativeCode) : IOException("Simulated storage error.")
+    {
+        public IOExceptionWithNativeCode() : this(0) { }
+        public void SetNativeCode(int value) => HResult = unchecked((int)(0x80070000 | value));
+    }
+
+    private sealed class FailingReadStream : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            IOExceptionWithNativeCode failure = new();
+            failure.SetNativeCode(28);
+            throw failure;
+        }
+    }
+
+    [TestCase(28)]
+    [TestCase(39)]
+    [TestCase(112)]
+    public void StorageWriteFailureMapsKnownDiskFullCodesToInsufficientStorage(int nativeCode)
+    {
+        var classifier = typeof(FileProductionMediaStorage).GetMethod(
+            "CreateStorageWriteException", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        Assert.That(classifier, Is.Not.Null);
+        IOExceptionWithNativeCode failure = new();
+        failure.SetNativeCode(nativeCode);
+
+        ProductionMediaStorageException mapped = (ProductionMediaStorageException)classifier.Invoke(null, [failure]);
+
+        Assert.That(mapped.Code, Is.EqualTo("media.storage.disk_full"));
+        Assert.That(mapped.InnerException, Is.SameAs(failure));
+        Assert.That(mapped.Message, Does.Contain("Free disk space"));
+    }
+
+    [Test]
+    public void NonDiskFullStorageFailureUsesGenericWriteError()
+    {
+        var classifier = typeof(FileProductionMediaStorage).GetMethod(
+            "CreateStorageWriteException", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        IOExceptionWithNativeCode failure = new();
+        failure.SetNativeCode(5);
+
+        ProductionMediaStorageException mapped = (ProductionMediaStorageException)classifier.Invoke(null, [failure]);
+
+        Assert.That(mapped.Code, Is.EqualTo("media.storage.write_failed"));
+    }
+
+    [Test]
+    public async Task SourceReadFailureIsNotMisreportedAsStorageDiskFull()
+    {
+        FileProductionMediaStorage storage = new(_dataDirectory);
+        ProductionMediaStorageException failure = Assert.ThrowsAsync<ProductionMediaStorageException>(async () =>
+            await storage.StoreAsync(new FailingReadStream(), "broken.png", CancellationToken.None));
+
+        Assert.That(failure.Code, Is.EqualTo("media.stream.read_failed"));
+        Assert.That(Directory.GetFiles(Path.Combine(_dataDirectory, "Production", "Media")), Is.Empty);
+    }
+
     [Test]
     public async Task FileStoreDetectsRealFormatAndRoundTripsBytesAndHash()
     {
