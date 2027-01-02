@@ -2,7 +2,7 @@
     "use strict";
 
     const apiBase = "/api/production/projects";
-    const state = { projects: [], selectedId: null, selected: null, selectedSceneId: null, selectedShotId: null, busy: false };
+    const state = { projects: [], selectedId: null, selected: null, selectedSceneId: null, selectedShotId: null, historyJobs: [], busy: false };
     const byId = (id) => document.getElementById(id);
     const elements = {
         status: byId("workspace_status"),
@@ -87,12 +87,24 @@
         const list = byId("generation_history_list");
         list.replaceChildren();
         const records = Array.isArray(jobs) ? jobs : [];
-        byId("generation_history_count").textContent = records.length + (records.length === 1 ? " job" : " jobs");
-        if (!records.length) {
-            list.append(element("div", "production-history-empty", "No generation jobs have been recorded for this project yet."));
+        const query = byId("generation_history_search").value.trim().toLocaleLowerCase();
+        const statusFilter = byId("generation_history_status").value;
+        const filtered = records.filter(job => {
+            if (statusFilter && job.status !== statusFilter) return false;
+            const searchable = [job.engineKey, job.prompt, job.negativePrompt, job.dispatchReference,
+                job.errorCode, job.errorMessage, job.sceneId, job.shotId].join(" ").toLocaleLowerCase();
+            return !query || searchable.includes(query);
+        });
+        byId("generation_history_count").textContent = filtered.length === records.length
+            ? records.length + (records.length === 1 ? " job" : " jobs")
+            : filtered.length + " of " + records.length + " jobs";
+        if (!filtered.length) {
+            list.append(element("div", "production-history-empty", records.length
+                ? "No generation jobs match these filters."
+                : "No generation jobs have been recorded for this project yet."));
             return;
         }
-        for (const job of records) {
+        for (const job of filtered) {
             const row = element("article", "production-generation-job");
             const identity = element("div", "production-generation-job-identity");
             const title = element("strong", "", job.engineKey || "Generation job");
@@ -244,7 +256,8 @@
         byId("restore_project_button").hidden = !archived || !project.canRestore;
         byId("edit_project_button").hidden = archived;
         renderProductionOutline(details);
-        renderGenerationHistory(details.generationJobs);
+        state.historyJobs = Array.isArray(details.generationJobs) ? details.generationJobs : [];
+        renderGenerationHistory(state.historyJobs);
         renderAssetLibrary(details.assets, archived);
         elements.editForm.hidden = true;
         renderList();
@@ -730,6 +743,8 @@
         catch (error) { setStatus(error.message, "error"); }
     });
     elements.filter.addEventListener("input", renderList);
+    byId("generation_history_search").addEventListener("input", () => renderGenerationHistory(state.historyJobs));
+    byId("generation_history_status").addEventListener("change", () => renderGenerationHistory(state.historyJobs));
 
     const returnContext = new URLSearchParams(window.location.search);
     state.selectedSceneId = returnContext.get("sceneId");
