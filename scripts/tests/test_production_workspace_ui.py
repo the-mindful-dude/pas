@@ -202,6 +202,9 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("Duplicate content", self.script)
         self.assertIn("removeProjectAsset", self.script)
         self.assertIn("sourceGenerationJobId", self.script)
+        self.assertIn("detachShotAsset", self.script)
+        self.assertIn("production-asset-reference", self.script)
+        self.assertIn("ShotAssetSummary[] Assets", self.endpoints)
         self.assertIn("AssetRemovalRejectsShotAndGenerationReferences", (ROOT / "Tests/ProductionDomainTests.cs").read_text(encoding="utf-8"))
         self.assertIn("AssetLibraryListsDuplicatesAndDeletesOnlyUnreferencedMedia", self.http_tests)
 
