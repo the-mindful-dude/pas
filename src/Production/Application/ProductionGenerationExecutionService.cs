@@ -94,7 +94,15 @@ public sealed class ProductionGenerationExecution
     private readonly ProductionGenerationOutputService _outputs;
     private readonly ProjectId _projectId;
     private readonly GenerationJobId _jobId;
-    private readonly Channel<WorkItem> _queue = Channel.CreateUnbounded<WorkItem>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+    private const int MaximumQueuedWorkItems = 2;
+    private readonly object _queueGate = new();
+    private readonly Channel<WorkItem> _queue = Channel.CreateBounded<WorkItem>(
+        new BoundedChannelOptions(MaximumQueuedWorkItems)
+        {
+            FullMode = BoundedChannelFullMode.Wait,
+            SingleReader = true,
+            SingleWriter = false
+        });
     private readonly Task _worker;
     private readonly List<AssetId> _outputAssetIds = [];
     private Exception _workerFailure;
@@ -115,21 +123,42 @@ public sealed class ProductionGenerationExecution
 
     public void QueueProgress(int progress)
     {
-        if (Volatile.Read(ref _closed) != 0) return;
         progress = Math.Clamp(progress, 0, 99);
-        while (true)
+        lock (_queueGate)
         {
-            int previous = Volatile.Read(ref _lastQueuedProgress);
+            if (_closed != 0) return;
+            int previous = _lastQueuedProgress;
             if (progress <= previous || (progress < 99 && progress - previous < 5)) return;
-            if (Interlocked.CompareExchange(ref _lastQueuedProgress, progress, previous) == previous) break;
+            if (_queue.Writer.TryWrite(new(progress, null, null, null)))
+                _lastQueuedProgress = progress;
         }
-        _queue.Writer.TryWrite(new(progress, null, null, null));
     }
 
+    /// <summary>
+    /// Enqueues a final backend output without dropping it when ingestion is slower than generation.
+    /// The bounded queue applies backpressure to the synchronous backend callback.
+    /// </summary>
     public void QueueOutput(string outputIdentity, byte[] bytes, string fileName)
     {
-        if (Volatile.Read(ref _closed) != 0 || bytes is null || bytes.Length == 0) return;
-        _queue.Writer.TryWrite(new(null, outputIdentity, bytes, fileName));
+        if (string.IsNullOrWhiteSpace(outputIdentity))
+            throw new ArgumentException("A stable backend output identity is required.", nameof(outputIdentity));
+        if (bytes is null || bytes.Length == 0)
+            throw new ArgumentException("A final generation output cannot be empty.", nameof(bytes));
+
+        lock (_queueGate)
+        {
+            if (_closed != 0)
+                throw new InvalidOperationException("The production generation execution has already closed.");
+            try
+            {
+                _queue.Writer.WriteAsync(new(null, outputIdentity, bytes, fileName)).AsTask().GetAwaiter().GetResult();
+            }
+            catch (Exception exception)
+            {
+                RecordWorkerFailure(exception);
+                throw;
+            }
+        }
     }
 
     public async Task CompleteAsync(CancellationToken cancellationToken)
@@ -142,8 +171,9 @@ public sealed class ProductionGenerationExecution
         }
         if (_outputAssetIds.Count == 0)
         {
-            await TryFailAsync("generation.output.none", "The backend completed without a registered production output.", cancellationToken);
-            return;
+            const string message = "The backend completed without a registered production output.";
+            await TryFailAsync("generation.output.none", message, cancellationToken);
+            throw new ProductionApplicationException("generation.output.none", message);
         }
         await MutateWithRetryAsync((version, token) => _generation.CompleteAsync(_projectId, _jobId, _outputAssetIds, version, token), cancellationToken);
     }
@@ -163,7 +193,14 @@ public sealed class ProductionGenerationExecution
 
     private async Task CloseAndDrainAsync()
     {
-        if (Interlocked.Exchange(ref _closed, 1) == 0) _queue.Writer.TryComplete();
+        lock (_queueGate)
+        {
+            if (_closed == 0)
+            {
+                _closed = 1;
+                _queue.Writer.TryComplete();
+            }
+        }
         await _worker;
     }
 
@@ -182,9 +219,12 @@ public sealed class ProductionGenerationExecution
                     if (!_outputAssetIds.Contains(asset.Id)) _outputAssetIds.Add(asset.Id);
                 }
             }
-            catch (Exception exception) { _workerFailure ??= exception; }
+            catch (Exception exception) { RecordWorkerFailure(exception); }
         }
     }
+
+    private void RecordWorkerFailure(Exception exception)
+        => Interlocked.CompareExchange(ref _workerFailure, exception, null);
 
     private async Task<ProductionAsset> ImportOutputWithRetryAsync(WorkItem item, CancellationToken cancellationToken)
     {
