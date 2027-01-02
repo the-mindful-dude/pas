@@ -55,7 +55,7 @@ public sealed class ProductionAssetIntegrityTests
         Assert.That(mismatch.HashMismatch, Is.EqualTo(1));
         Assert.That(mismatch.Assets.Single().ActualSha256, Is.Not.EqualTo(stored.Sha256));
 
-        await File.WriteAllBytesAsync(path, [1, 2, 3, 4, 5, 6]);
+        await File.WriteAllBytesAsync(path, new byte[] { 1, 2, 3, 4, 5, 6 });
         ProductionAssetIntegrityReport invalid = await integrity.InspectProjectAsync(project.Id, CancellationToken.None);
         Assert.That(invalid.InvalidFormat, Is.EqualTo(1));
 
