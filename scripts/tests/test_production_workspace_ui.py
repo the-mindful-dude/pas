@@ -239,11 +239,14 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         for contract in (
             'MapGet("/{projectId}/generation-jobs", ListGenerationJobsAsync)',
             'sceneId', 'shotId', 'generation.status.invalid', 'generation.search.too_long',
-            'generation.page.invalid', 'GenerationJobPage', 'OrderByDescending(job => job.CreatedUtc)',
-            'StringComparison.OrdinalIgnoreCase',
+            'generation.page.invalid', 'GenerationJobPage',
         ):
             with self.subTest(contract=contract):
                 self.assertIn(contract, self.endpoints)
+        for contract in ("OrderByDescending(job => job.CreatedUtc)", "StringComparison.OrdinalIgnoreCase",
+                         "query.SceneId", "query.ShotId", "query.Status", "query.Offset", "query.Limit"):
+            with self.subTest(history_service_contract=contract):
+                self.assertIn(contract, self.history_service)
         for element_id in ("generation_history_search", "generation_history_status",
                            "generation_history_scene", "generation_history_shot"):
             with self.subTest(element_id=element_id):
