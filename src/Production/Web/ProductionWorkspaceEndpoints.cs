@@ -414,6 +414,10 @@ public static class ProductionWorkspaceEndpoints
         {
             form = await httpRequest.ReadFormAsync(cancellationToken);
         }
+        catch (InvalidDataException)
+        {
+            return Results.BadRequest(new { code = "media.form.invalid", message = "The multipart upload form is malformed." });
+        }
         catch (IOException)
         {
             return Results.Problem("PAS could not buffer the multipart upload. Check free space and permissions on the operating-system temporary storage volume, then retry.",
