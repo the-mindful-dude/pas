@@ -251,9 +251,14 @@ public sealed class ProductionMediaStorageTests
         File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, referenced.StorageKey.Substring(6)), now.AddDays(-9).UtcDateTime);
         File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, orphan.StorageKey.Substring(6)), now.AddDays(-9).UtcDateTime);
         File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, recent.StorageKey.Substring(6)), now.AddDays(-2).UtcDateTime);
-        string interruptedTemporary = Path.Combine(mediaRoot, ".interrupted-upload.tmp");
+        string interruptedTemporary = Path.Combine(mediaRoot, "." + Guid.NewGuid().ToString("N") + ".tmp");
+        string recentTemporary = Path.Combine(mediaRoot, "." + Guid.NewGuid().ToString("N") + ".tmp");
+        string unrecognizedTemporary = Path.Combine(mediaRoot, ".not-a-guid.tmp");
         string unrelatedFile = Path.Combine(mediaRoot, Guid.NewGuid().ToString("N") + ".txt");
         await File.WriteAllTextAsync(interruptedTemporary, "partial");
+        File.SetLastWriteTimeUtc(interruptedTemporary, now.AddDays(-9).UtcDateTime);
+        await File.WriteAllTextAsync(recentTemporary, "active upload");
+        await File.WriteAllTextAsync(unrecognizedTemporary, "unrecognized");
         await File.WriteAllTextAsync(unrelatedFile, "not managed media");
 
         TimeProvider clock = new FixedMediaTimeProvider(now);
@@ -266,16 +271,47 @@ public sealed class ProductionMediaStorageTests
         Assert.That(result.DeletedOrphans, Is.EqualTo(1));
         Assert.That(result.RetainedRecentOrphans, Is.EqualTo(1));
         Assert.That(result.DeletedBytes, Is.EqualTo(png.Length));
+        Assert.That(result.DeletedTemporaryFiles, Is.EqualTo(1));
+        Assert.That(result.DeletedTemporaryBytes, Is.EqualTo("partial".Length));
+        Assert.That(result.FailedTemporaryFiles, Is.Zero);
         Assert.That(File.Exists(Path.Combine(mediaRoot, referenced.StorageKey.Substring(6))), Is.True);
         Assert.That(File.Exists(Path.Combine(mediaRoot, orphan.StorageKey.Substring(6))), Is.False);
         Assert.That(File.Exists(Path.Combine(mediaRoot, recent.StorageKey.Substring(6))), Is.True);
-        Assert.That(File.Exists(interruptedTemporary), Is.True);
+        Assert.That(File.Exists(interruptedTemporary), Is.False);
+        Assert.That(File.Exists(recentTemporary), Is.True);
+        Assert.That(File.Exists(unrecognizedTemporary), Is.True);
         Assert.That(File.Exists(unrelatedFile), Is.True);
     }
 
     private sealed class FixedMediaTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Test]
+    public async Task TemporaryCleanupRetainsRecentAndActivelyLockedUploads()
+    {
+        FileProductionMediaStorage storage = new(_dataDirectory);
+        string mediaRoot = Path.Combine(_dataDirectory, "Production", "Media");
+        string stale = Path.Combine(mediaRoot, "." + Guid.NewGuid().ToString("N") + ".tmp");
+        string locked = Path.Combine(mediaRoot, "." + Guid.NewGuid().ToString("N") + ".tmp");
+        string recent = Path.Combine(mediaRoot, "." + Guid.NewGuid().ToString("N") + ".tmp");
+        await File.WriteAllTextAsync(stale, "stale");
+        await File.WriteAllTextAsync(locked, "locked");
+        await File.WriteAllTextAsync(recent, "recent");
+        DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddDays(-7);
+        File.SetLastWriteTimeUtc(stale, cutoff.AddDays(-1).UtcDateTime);
+        File.SetLastWriteTimeUtc(locked, cutoff.AddDays(-1).UtcDateTime);
+
+        await using FileStream activeUpload = new(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        TemporaryMediaCleanupResult result = await storage.CleanupTemporaryFilesAsync(cutoff, CancellationToken.None);
+
+        Assert.That(result.DeletedFiles, Is.EqualTo(1));
+        Assert.That(result.DeletedBytes, Is.EqualTo("stale".Length));
+        Assert.That(result.FailedFiles, Is.EqualTo(1));
+        Assert.That(File.Exists(stale), Is.False);
+        Assert.That(File.Exists(locked), Is.True);
+        Assert.That(File.Exists(recent), Is.True);
     }
 
     [Test]
