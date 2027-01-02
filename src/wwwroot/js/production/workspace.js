@@ -201,6 +201,12 @@
         const filter = byId("asset_filter");
         const query = filter.value.trim().toLocaleLowerCase();
         const records = Array.isArray(assets) ? assets : [];
+        const duplicateCounts = new Map();
+        for (const asset of records) {
+            if (!asset.sha256) continue;
+            const key = asset.mediaKind + ":" + asset.sha256.toLowerCase();
+            duplicateCounts.set(key, (duplicateCounts.get(key) || 0) + 1);
+        }
         const filtered = records.filter(asset =>
             [asset.fileName, asset.mediaKind, asset.origin, asset.mediaType].join(" ").toLocaleLowerCase().includes(query));
         byId("asset_library_count").textContent = records.length + (records.length === 1 ? " asset" : " assets");
@@ -239,6 +245,11 @@
             const body = element("div", "production-asset-copy");
             body.append(element("strong", "", asset.fileName || "Untitled media"));
             body.append(element("span", "", [asset.mediaKind, asset.origin, dateLabel(asset.createdUtc)].join(" · ")));
+            const duplicateKey = asset.mediaKind + ":" + String(asset.sha256 || "").toLowerCase();
+            if (asset.sha256 && duplicateCounts.get(duplicateKey) > 1)
+                body.append(element("span", "production-pill is-warning", "Duplicate content"));
+            if (asset.sourceGenerationJobId)
+                body.append(element("span", "production-pill", "Retained generation output"));
             const actions = element("div", "production-asset-actions");
             const open = element("a", "production-button production-button-secondary", "Open");
             open.href = source;
@@ -247,11 +258,41 @@
             const download = element("a", "production-asset-download", "Download");
             download.href = source;
             download.download = asset.fileName || "production-media";
-            actions.append(open, download);
+            const remove = element("button", "production-button production-button-danger", "Remove");
+            remove.type = "button";
+            remove.disabled = archived || Boolean(asset.sourceGenerationJobId);
+            remove.title = asset.sourceGenerationJobId
+                ? "Generation outputs are retained with their history."
+                : archived ? "Restore the project before removing assets." : "Remove this asset from the project.";
+            remove.addEventListener("click", () => removeProjectAsset(asset).catch(() => {}));
+            actions.append(open, download, remove);
             body.append(actions);
             card.append(preview, body);
             list.append(card);
         }
+    }
+
+    async function removeProjectAsset(asset) {
+        if (!state.selected || state.busy || !asset) return;
+        const project = state.selected.project;
+        if (project.status.toLowerCase() === "archived" || asset.sourceGenerationJobId) return;
+        if (!window.confirm("Remove “" + (asset.fileName || "this asset") + "”? The media file will be deleted if no production records reference it.")) return;
+        setBusy(true);
+        try {
+            const result = await request("/" + encodeURIComponent(project.id) + "/assets/" + encodeURIComponent(asset.id), {
+                method: "DELETE",
+                headers: { "If-Match": String(project.version) }
+            });
+            await loadProjects(project.id);
+            setStatus(result.cleanupDeferred
+                ? "Asset removed from the project. Physical file cleanup was deferred."
+                : "Asset removed from the project.", result.cleanupDeferred ? "info" : "success");
+        } catch (error) {
+            setStatus(error.message, "error");
+            if (error.code === "project.concurrency_conflict" || error.code === "project.asset.in_use") {
+                try { await loadProjects(project.id); } catch { /* Preserve the original action error. */ }
+            }
+        } finally { setBusy(false); }
     }
 
     async function uploadProjectAsset(file) {
