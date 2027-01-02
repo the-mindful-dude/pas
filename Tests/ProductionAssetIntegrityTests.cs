@@ -30,6 +30,28 @@ public sealed class ProductionAssetIntegrityTests
     }
 
     [Test]
+    public async Task InspectionDetectsMediaTypeMetadataMismatch()
+    {
+        using ProductionProjectRepository repository = new(_dataDirectory);
+        FileProductionMediaStorage storage = new(_dataDirectory);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        ProductionProject project = new(ProjectId.New(), "Metadata mismatch", now);
+        byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3];
+        StoredProductionMedia stored = await storage.StoreAsync(new MemoryStream(png), "frame.png", CancellationToken.None);
+        ProductionAsset asset = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Imported,
+            stored.StorageKey, now, stored.FileName, "image/jpeg", stored.Sha256);
+        project.AddAsset(asset, now);
+        await repository.AddAsync(project, CancellationToken.None);
+
+        ProductionAssetIntegrityService integrity = new(repository, storage, TimeProvider.System);
+        ProductionAssetIntegrityReport report = await integrity.InspectProjectAsync(project.Id, CancellationToken.None);
+
+        Assert.That(report.MetadataMismatch, Is.EqualTo(1));
+        Assert.That(report.Assets.Single().ActualMediaType, Is.EqualTo("image/png"));
+        Assert.That(report.Assets.Single().Status, Is.EqualTo("MetadataMismatch"));
+    }
+
+    [Test]
     public async Task InspectionDetectsHealthyTamperedInvalidAndMissingMediaWithoutMutatingProject()
     {
         using ProductionProjectRepository repository = new(_dataDirectory);
