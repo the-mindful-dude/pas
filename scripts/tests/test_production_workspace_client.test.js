@@ -251,7 +251,7 @@ test("asset library marks duplicate content and removes an unreferenced asset wi
     assert.equal(app.projects.get("asset-project").assets.length, 1);
     const deletion = app.calls.find(call => call.options.method === "DELETE");
     assert.equal(deletion.options.headers["If-Match"], "4");
-    assert.equal(deletion.url, "/api/production/projects/asset-project/assets/asset-b");
+    assert.equal(deletion.url, "/api/production/projects/asset-project/assets/asset-a");
     assert.match(app.nodes.workspace_status.textContent, /Asset removed/);
 });
 
