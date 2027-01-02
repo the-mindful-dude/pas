@@ -241,8 +241,9 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Support project-owned asset registration and optional scene/shot association; shot usage is explicit.
 - [ ] Define duplicate detection without destructive automatic deduplication.
 - [ ] Implement safe archive/removal behavior and check references from shots and generation history.
-- [ ] Handle missing files, unreadable media and interrupted imports; explicit disk-full recovery/diagnostics remain pending.
-- [x] Add regression coverage for traversal keys, unsupported/empty formats, detected media types, hash/readback, project isolation and rollback after stale metadata commits.
+- [x] Reconcile aged unreferenced media during durable startup with a seven-day grace period; project-referenced media (including archived projects) is never removed.
+- [ ] Handle missing referenced files, unreadable media and interrupted imports beyond orphan cleanup; explicit disk-full recovery/diagnostics remain pending.
+- [x] Add regression coverage for traversal keys, unsupported/empty formats, detected media types, hash/readback, project isolation, rollback after stale metadata commits and conservative startup orphan cleanup.
 - [x] Add workspace source-contract and Node interaction coverage for asset listing, media previews and filtering; run the full test suites in a .NET-capable CI environment remains pending.
 - [x] Document media storage, backup boundary and cleanup behavior.
 
