@@ -481,4 +481,82 @@ public class ProductionApplicationTests
     }
 
 
+
+    [Test]
+    public async Task GenerationHistoryQueryFiltersBySceneShotStatusAndTextWithStablePagination()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProject project = new(ProjectId.New(), "History", Now);
+        ProductionScene opening = project.AddScene("Opening", Now);
+        ProductionShot wide = project.AddShot(opening.Id, "Wide", Now);
+        ProductionGenerationJob queued = project.CreateGenerationJob("comfyui", "sunrise wide shot", "blur",
+            new Dictionary<string, string>(), Now, opening.Id, wide.Id);
+        ProductionGenerationJob failed = project.CreateGenerationJob("comfyui", "night city", "noise",
+            new Dictionary<string, string>(), Now.AddMinutes(1), opening.Id, wide.Id);
+        project.StartGenerationJob(failed.Id, Now.AddMinutes(2));
+        project.FailGenerationJob(failed.Id, "backend.timeout", "Backend timed out", Now.AddMinutes(3));
+        await repository.AddAsync(project, CancellationToken.None);
+
+        ProductionGenerationHistoryService history = new(repository);
+        ProductionGenerationHistoryPage all = await history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, null, "", 0, 25), CancellationToken.None);
+        Assert.That(all.Total, Is.EqualTo(2));
+        Assert.That(all.Jobs[0].Id, Is.EqualTo(failed.Id));
+
+        ProductionGenerationHistoryPage promptMatch = await history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(opening.Id, wide.Id, GenerationJobStatus.Queued, "SUNRISE", 0, 25),
+            CancellationToken.None);
+        Assert.That(promptMatch.Total, Is.EqualTo(1));
+        Assert.That(promptMatch.Jobs[0].Id, Is.EqualTo(queued.Id));
+
+        ProductionGenerationHistoryPage failureMatch = await history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, GenerationJobStatus.Failed, "timed out", 0, 25),
+            CancellationToken.None);
+        Assert.That(failureMatch.Total, Is.EqualTo(1));
+        Assert.That(failureMatch.Jobs[0].Id, Is.EqualTo(failed.Id));
+
+        ProductionGenerationHistoryPage firstPage = await history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, null, "", 0, 1), CancellationToken.None);
+        ProductionGenerationHistoryPage secondPage = await history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, null, "", 1, 1), CancellationToken.None);
+        Assert.That(firstPage.Jobs, Has.Count.EqualTo(1));
+        Assert.That(secondPage.Jobs, Has.Count.EqualTo(1));
+        Assert.That(firstPage.Jobs[0].Id, Is.Not.EqualTo(secondPage.Jobs[0].Id));
+        Assert.That(firstPage.ProjectVersion, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task GenerationHistoryQueryCannotReadAnotherProjectsJobs()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProject first = new(ProjectId.New(), "First", Now);
+        first.CreateGenerationJob("comfyui", "first prompt", "", new Dictionary<string, string>(), Now);
+        ProductionProject second = new(ProjectId.New(), "Second", Now);
+        second.CreateGenerationJob("comfyui", "secret prompt", "", new Dictionary<string, string>(), Now);
+        await repository.AddAsync(first, CancellationToken.None);
+        await repository.AddAsync(second, CancellationToken.None);
+
+        ProductionGenerationHistoryService history = new(repository);
+        ProductionGenerationHistoryPage result = await history.ListAsync(first.Id,
+            new ProductionGenerationHistoryQuery(null, null, null, "secret", 0, 25), CancellationToken.None);
+        Assert.That(result.Total, Is.Zero);
+        Assert.That(result.Jobs, Is.Empty);
+    }
+
+    [Test]
+    public async Task GenerationHistoryQueryRejectsInvalidPageBoundsAndLongSearches()
+    {
+        InMemoryProjectRepository repository = new();
+        ProductionProject project = new(ProjectId.New(), "History", Now);
+        await repository.AddAsync(project, CancellationToken.None);
+        ProductionGenerationHistoryService history = new(repository);
+
+        Assert.ThrowsAsync<ProductionDomainException>(() => history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, null, "", -1, 25), CancellationToken.None));
+        Assert.ThrowsAsync<ProductionDomainException>(() => history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, null, "", 0, 101), CancellationToken.None));
+        Assert.ThrowsAsync<ProductionDomainException>(() => history.ListAsync(project.Id,
+            new ProductionGenerationHistoryQuery(null, null, null, new string('x', 201), 0, 25), CancellationToken.None));
+    }
+
 }
