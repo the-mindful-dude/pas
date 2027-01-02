@@ -242,9 +242,10 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 - [x] Implement versioned asset removal with domain-level shot-link and immutable generation-output reference checks; expose explicit shot detachment before removal.
 - [x] Reconcile aged unreferenced media during durable startup with a seven-day grace period; project-referenced media (including archived projects) is never removed.
-- [ ] Handle missing referenced files, unreadable media and interrupted imports beyond orphan cleanup; explicit disk-full recovery/diagnostics remain pending.
-- [x] Add regression coverage for traversal keys, unsupported/empty formats, detected media types, hash/readback, project isolation, rollback after stale metadata commits, conservative startup orphan cleanup, reference-safe deletion, stale-version protection and duplicate grouping.
-- [x] Add workspace source-contract, Node interaction and HTTP integration coverage for asset inventory, media previews, filtering, duplicate grouping, versioned removal and shot detachment; run the full test suites in a .NET-capable CI environment remains pending.
+- [x] Add read-only project media integrity inspection for missing files, unreadable storage, unsupported signatures, SHA-256 mismatches and media-type metadata mismatches; expose per-asset findings in the workspace without automatic repair.
+- [ ] Add explicit disk-full recovery/diagnostics and interrupted-import recovery beyond conservative orphan cleanup.
+- [x] Add regression coverage for traversal keys, unsupported/empty formats, detected media types, hash/readback, project isolation, rollback after stale metadata commits, conservative startup orphan cleanup, reference-safe deletion, stale-version protection, duplicate grouping and media integrity classification (authored; runtime execution pending).
+- [x] Add workspace source-contract, Node interaction and HTTP integration coverage for asset inventory, media previews, filtering, duplicate grouping, versioned removal, shot detachment and integrity verification; run the full test suites in a .NET-capable CI environment remains pending.
 - [x] Document media storage, backup boundary and cleanup behavior.
 
 **Exit criteria:** Assets are discoverable within the correct project; binaries and metadata are separated; paths cannot escape managed storage; references remain valid; multiple projects remain isolated; CI does not require large media or model files.
