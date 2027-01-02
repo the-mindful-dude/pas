@@ -20,6 +20,7 @@ class FakeElement {
         this.value = "";
         this.textContent = "";
         this.className = "";
+        this.style = {};
         this.disabled = false;
         this.classList = { add: name => { this.className = (this.className + " " + name).trim(); }, remove: name => { this.className = this.className.split(" ").filter(item => item !== name).join(" "); } };
     }
