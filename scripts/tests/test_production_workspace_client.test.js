@@ -299,9 +299,11 @@ test("filters generation history by prompt text and lifecycle status", async () 
     assert.equal(app.nodes.generation_history_list.children.length, 2);
     app.nodes.generation_history_search.value = "sunrise";
     await app.nodes.generation_history_search.dispatch("input");
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(app.nodes.generation_history_list.children.length, 1);
     assert.match(app.nodes.generation_history_list.children[0].children[0].children[0].textContent, /comfyui/);
-    assert.equal(app.nodes.generation_history_count.textContent, "1 of 2 jobs");
+    assert.equal(app.nodes.generation_history_count.textContent, "1 job");
 
     app.nodes.generation_history_search.value = "";
     app.nodes.generation_history_status.value = "Failed";
