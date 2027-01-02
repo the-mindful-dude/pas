@@ -233,6 +233,22 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
         self.assertIn('byId("back_to_projects").addEventListener("click"', self.script)
 
+    def test_generation_history_supports_project_scoped_queries_and_workspace_filters(self):
+        for contract in (
+            'MapGet("/{projectId}/generation-jobs", ListGenerationJobsAsync)',
+            'sceneId', 'shotId', 'generation.status.invalid', 'generation.search.too_long',
+            'generation.page.invalid', 'GenerationJobPage', 'OrderByDescending(job => job.CreatedUtc)',
+            'StringComparison.OrdinalIgnoreCase',
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, self.endpoints)
+        for element_id in ("generation_history_search", "generation_history_status"):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', self.page)
+                self.assertIn(element_id, self.script)
+        self.assertIn("No generation jobs match these filters.", self.script)
+        self.assertIn("job.negativePrompt", self.script)
+
     def test_tool_only_object_builder_outputs_create_production_jobs(self):
         engine = (ROOT / "src/Text2Image/T2IEngine.cs").read_text(encoding="utf-8")
         for contract in (
