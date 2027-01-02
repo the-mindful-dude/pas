@@ -83,14 +83,47 @@
         }
     }
 
+    function populateGenerationHistoryFilters(scenes) {
+        const sceneSelect = byId("generation_history_scene");
+        const shotSelect = byId("generation_history_shot");
+        const previousScene = sceneSelect.value;
+        const previousShot = shotSelect.value;
+        sceneSelect.replaceChildren(element("option", "", "All scenes"));
+        sceneSelect.children[0].value = "";
+        const sceneRecords = Array.isArray(scenes) ? scenes : [];
+        for (const scene of sceneRecords) {
+            const option = element("option", "", scene.name);
+            option.value = scene.id;
+            sceneSelect.append(option);
+        }
+        sceneSelect.value = sceneRecords.some(scene => scene.id === previousScene) ? previousScene : "";
+
+        const shots = sceneRecords
+            .filter(scene => !sceneSelect.value || scene.id === sceneSelect.value)
+            .flatMap(scene => scene.shots.map(shot => ({ ...shot, sceneName: scene.name })));
+        shotSelect.replaceChildren(element("option", "", "All shots"));
+        shotSelect.children[0].value = "";
+        for (const shot of shots) {
+            const option = element("option", "", sceneSelect.value ? shot.name : shot.sceneName + " / " + shot.name);
+            option.value = shot.id;
+            shotSelect.append(option);
+        }
+        shotSelect.value = shots.some(shot => shot.id === previousShot) ? previousShot : "";
+        shotSelect.disabled = shots.length === 0;
+    }
+
     function renderGenerationHistory(jobs) {
         const list = byId("generation_history_list");
         list.replaceChildren();
         const records = Array.isArray(jobs) ? jobs : [];
         const query = byId("generation_history_search").value.trim().toLocaleLowerCase();
         const statusFilter = byId("generation_history_status").value;
+        const sceneFilter = byId("generation_history_scene").value;
+        const shotFilter = byId("generation_history_shot").value;
         const filtered = records.filter(job => {
             if (statusFilter && job.status !== statusFilter) return false;
+            if (sceneFilter && job.sceneId !== sceneFilter) return false;
+            if (shotFilter && job.shotId !== shotFilter) return false;
             const searchable = [job.engineKey, job.prompt, job.negativePrompt, job.dispatchReference,
                 job.errorCode, job.errorMessage, job.sceneId, job.shotId].join(" ").toLocaleLowerCase();
             return !query || searchable.includes(query);
@@ -256,6 +289,7 @@
         byId("restore_project_button").hidden = !archived || !project.canRestore;
         byId("edit_project_button").hidden = archived;
         renderProductionOutline(details);
+        populateGenerationHistoryFilters(details.scenes);
         state.historyJobs = Array.isArray(details.generationJobs) ? details.generationJobs : [];
         renderGenerationHistory(state.historyJobs);
         renderAssetLibrary(details.assets, archived);
@@ -745,6 +779,11 @@
     elements.filter.addEventListener("input", renderList);
     byId("generation_history_search").addEventListener("input", () => renderGenerationHistory(state.historyJobs));
     byId("generation_history_status").addEventListener("change", () => renderGenerationHistory(state.historyJobs));
+    byId("generation_history_scene").addEventListener("change", () => {
+        if (state.selected) populateGenerationHistoryFilters(state.selected.scenes);
+        renderGenerationHistory(state.historyJobs);
+    });
+    byId("generation_history_shot").addEventListener("change", () => renderGenerationHistory(state.historyJobs));
 
     const returnContext = new URLSearchParams(window.location.search);
     state.selectedSceneId = returnContext.get("sceneId");
