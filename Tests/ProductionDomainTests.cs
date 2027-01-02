@@ -87,9 +87,11 @@ public class ProductionDomainTests
         ProductionAsset output = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Generated,
             "media/generated.png", Now, sourceGenerationJobId: job.Id);
         project.AddAsset(output, Now.AddMinutes(2));
-        project.CompleteGenerationJob(job.Id, [output.Id], Now.AddMinutes(3));
+        ProductionDomainException pendingOutput = Assert.Throws<ProductionDomainException>(() => project.RemoveAsset(output.Id, Now.AddMinutes(3)));
+        Assert.That(pendingOutput.Code, Is.EqualTo("project.asset.in_use"));
+        project.CompleteGenerationJob(job.Id, [output.Id], Now.AddMinutes(4));
 
-        ProductionDomainException inUse = Assert.Throws<ProductionDomainException>(() => project.RemoveAsset(output.Id, Now.AddMinutes(4)));
+        ProductionDomainException inUse = Assert.Throws<ProductionDomainException>(() => project.RemoveAsset(output.Id, Now.AddMinutes(5)));
         Assert.That(inUse.Code, Is.EqualTo("project.asset.in_use"));
         Assert.That(project.Assets, Has.Count.EqualTo(1));
     }
