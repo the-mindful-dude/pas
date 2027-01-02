@@ -361,5 +361,30 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         generation_page = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
         self.assertIn('js/production/generation-bridge.js?vary=', generation_page)
 
+    def test_asset_integrity_inspection_is_read_only_project_scoped_and_visible(self):
+        integrity_service = (ROOT / "src/Production/Application/ProductionAssetIntegrityService.cs").read_text(encoding="utf-8")
+        integrity_reader = (ROOT / "src/Production/Application/IProductionMediaIntegrityReader.cs").read_text(encoding="utf-8")
+        for contract in (
+            'MapGet("/{projectId}/assets/integrity", InspectAssetIntegrityAsync)',
+            "ProductionAssetIntegrityReport",
+            "InspectProjectAsync(id, cancellationToken)",
+        ):
+            with self.subTest(endpoint_contract=contract):
+                self.assertIn(contract, self.endpoints)
+        for status in ("Healthy", "Missing", "Unreadable", "InvalidFormat", "HashMismatch", "MetadataMismatch"):
+            with self.subTest(status=status):
+                self.assertIn(status, integrity_reader)
+                self.assertIn(status, integrity_service)
+        for element_id in ("verify_asset_integrity", "asset_integrity_hint"):
+            with self.subTest(element_id=element_id):
+                self.assertIn(f'id="{element_id}"', self.page)
+                self.assertIn(element_id, self.script)
+        self.assertIn("integrityByAsset", self.script)
+        self.assertIn("Media verification reads every registered file", self.script)
+        self.assertIn("IProductionMediaIntegrityReader", self.service_registration)
+        self.assertEqual(self.service_registration.count("AddSingleton<ProductionAssetIntegrityService>()"), 2)
+        self.assertIn("InspectionDetectsHealthyTamperedInvalidAndMissingMediaWithoutMutatingProject",
+                      (ROOT / "Tests/ProductionAssetIntegrityTests.cs").read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     unittest.main()
