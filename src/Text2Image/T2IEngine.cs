@@ -202,7 +202,6 @@ namespace SwarmUI.Text2Image
             }
             long prepTime = Environment.TickCount64;
             int numImagesGenned = 0;
-            int localOutputSequence = 0;
             long lastGenTime = Environment.TickCount64;
             string genTimeReport = "? failed!";
             void handleFileOutput(ImageOutput img)

@@ -22,10 +22,13 @@ public sealed record ProductionGenerationContext(ProjectId ProjectId, SceneId Sc
         if (metadata is null) return false;
         bool hasProject = metadata.ContainsKey(ProjectMetadataKey), hasScene = metadata.ContainsKey(SceneMetadataKey), hasShot = metadata.ContainsKey(ShotMetadataKey);
         if (!hasProject && !hasScene && !hasShot) return false;
+        string projectText = metadata.TryGetValue(ProjectMetadataKey, out object projectValue) ? Convert.ToString(projectValue, CultureInfo.InvariantCulture) : null;
+        string sceneText = metadata.TryGetValue(SceneMetadataKey, out object sceneValue) ? Convert.ToString(sceneValue, CultureInfo.InvariantCulture) : null;
+        string shotText = metadata.TryGetValue(ShotMetadataKey, out object shotValue) ? Convert.ToString(shotValue, CultureInfo.InvariantCulture) : null;
         if (!hasProject || !hasScene || !hasShot
-            || !Guid.TryParse(Convert.ToString(metadata.GetValueOrDefault(ProjectMetadataKey), CultureInfo.InvariantCulture), out Guid projectGuid)
-            || !Guid.TryParse(Convert.ToString(metadata.GetValueOrDefault(SceneMetadataKey), CultureInfo.InvariantCulture), out Guid sceneGuid)
-            || !Guid.TryParse(Convert.ToString(metadata.GetValueOrDefault(ShotMetadataKey), CultureInfo.InvariantCulture), out Guid shotGuid))
+            || !Guid.TryParse(projectText, out Guid projectGuid)
+            || !Guid.TryParse(sceneText, out Guid sceneGuid)
+            || !Guid.TryParse(shotText, out Guid shotGuid))
             throw new ProductionDomainException("generation.context.invalid", "The production handoff is incomplete or contains invalid identifiers.");
         context = new(new ProjectId(projectGuid), new SceneId(sceneGuid), new ShotId(shotGuid));
         if (context.ProjectId.IsEmpty || context.SceneId.IsEmpty || context.ShotId.IsEmpty)
@@ -49,10 +52,10 @@ public sealed class ProductionGenerationExecutionService(ProductionProjectServic
             settings, context.SceneId, context.ShotId, record.Version, cancellationToken);
         try
         {
-            record = await _projects.GetVersionedAsync(context.ProjectId, cancellationToken);
-            await _generation.SetDispatchReferenceAsync(context.ProjectId, job.Id, dispatchReference, record.Version, cancellationToken);
-            record = await _projects.GetVersionedAsync(context.ProjectId, cancellationToken);
-            await _generation.StartAsync(context.ProjectId, job.Id, record.Version, cancellationToken);
+            await MutateWithRetryAsync(context.ProjectId,
+                (version, token) => _generation.SetDispatchReferenceAsync(context.ProjectId, job.Id, dispatchReference, version, token), cancellationToken);
+            await MutateWithRetryAsync(context.ProjectId,
+                (version, token) => _generation.StartAsync(context.ProjectId, job.Id, version, token), cancellationToken);
         }
         catch (Exception exception)
         {
@@ -67,6 +70,18 @@ public sealed class ProductionGenerationExecutionService(ProductionProjectServic
             throw;
         }
         return new(_projects, _generation, _outputs, context.ProjectId, job.Id);
+    }
+
+    private async Task MutateWithRetryAsync(ProjectId projectId, Func<long, CancellationToken, Task> mutation, CancellationToken cancellationToken)
+    {
+        ProductionConcurrencyException lastConflict = null;
+        for (int attempt = 0; attempt < 6; attempt++)
+        {
+            ProductionProjectRecord latest = await _projects.GetVersionedAsync(projectId, cancellationToken);
+            try { await mutation(latest.Version, cancellationToken); return; }
+            catch (ProductionConcurrencyException exception) when (attempt < 5) { lastConflict = exception; }
+        }
+        throw lastConflict ?? new ProductionConcurrencyException("The production changed repeatedly while the generation job was starting.");
     }
 }
 
