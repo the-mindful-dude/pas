@@ -233,5 +233,21 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
         self.assertIn('byId("back_to_projects").addEventListener("click"', self.script)
 
+    def test_tool_only_object_builder_outputs_create_production_jobs(self):
+        engine = (ROOT / "src/Text2Image/T2IEngine.cs").read_text(encoding="utf-8")
+        for contract in (
+            'ProductionGenerationContext.TryRead(user_input.ExtraMeta, out ProductionGenerationContext toolContext)',
+            'BeginProductionExecutionAsync(user_input, toolContext, "pas.object-builder"',
+            "toolExecution.CompleteAsync(CancellationToken.None)",
+            'toolExecution.FailAsync("generation.tool_failed"',
+            "backend.Backend.HandlerTypeData.ID,",
+            "productionExecution.QueueOutput(",
+            "if (productionExecution is not null && img.IsReal && img.File?.RawData is not null && img.File.Type is not null)\n                    {",
+            "if (productionExecution is null && ProductionGenerationContext.TryRead(user_input.ExtraMeta, out ProductionGenerationContext productionContext))",
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, engine)
+        self.assertIn("pas.object-builder", (ROOT / "docs/PRODUCTION_WORKSPACE.md").read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     unittest.main()
