@@ -301,6 +301,74 @@ public sealed class ProductionWorkspaceHttpTests
     }
 
     [Test]
+    public async Task AssetLibraryListsDuplicatesAndDeletesOnlyUnreferencedMedia()
+    {
+        string dataDirectory = Path.Combine(Path.GetTempPath(), "pas-production-assets-http-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using WebApplication app = CreateDurableApplication(dataDirectory);
+            await app.StartAsync();
+            string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>().Addresses.Single();
+            using HttpClient client = new() { BaseAddress = new Uri(address) };
+
+            HttpResponseMessage create = await client.PostAsJsonAsync("/api/production/projects",
+                new { name = "Asset library HTTP", description = "" });
+            Assert.That(create.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            JsonDocument created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+            string projectId = created.RootElement.GetProperty("id").GetString();
+            long version = created.RootElement.GetProperty("version").GetInt64();
+            byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4];
+
+            async Task<string> Upload(string name, long expectedVersion)
+            {
+                using MultipartFormDataContent form = new();
+                ByteArrayContent bytes = new(png);
+                form.Add(bytes, "file", name);
+                using HttpRequestMessage request = new(HttpMethod.Post, $"/api/production/projects/{projectId}/media");
+                request.Headers.TryAddWithoutValidation("If-Match", expectedVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                request.Content = form;
+                HttpResponseMessage response = await client.SendAsync(request);
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created), await response.Content.ReadAsStringAsync());
+                JsonDocument result = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                return result.RootElement.GetProperty("id").GetString();
+            }
+
+            string firstAsset = await Upload("first.png", version++);
+            string secondAsset = await Upload("second.png", version++);
+            HttpResponseMessage inventory = await client.GetAsync($"/api/production/projects/{projectId}/assets");
+            Assert.That(inventory.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            JsonDocument assets = JsonDocument.Parse(await inventory.Content.ReadAsStringAsync());
+            Assert.That(assets.RootElement.GetArrayLength(), Is.EqualTo(2));
+            Assert.That(assets.RootElement[0].GetProperty("projectVersion").GetInt64(), Is.EqualTo(version));
+
+            HttpResponseMessage duplicatesResponse = await client.GetAsync($"/api/production/projects/{projectId}/assets/duplicates");
+            JsonDocument duplicates = JsonDocument.Parse(await duplicatesResponse.Content.ReadAsStringAsync());
+            Assert.That(duplicates.RootElement.GetArrayLength(), Is.EqualTo(1));
+            Assert.That(duplicates.RootElement[0].GetArrayLength(), Is.EqualTo(2));
+
+            using HttpRequestMessage remove = new(HttpMethod.Delete, $"/api/production/projects/{projectId}/assets/{firstAsset}");
+            remove.Headers.TryAddWithoutValidation("If-Match", version.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            HttpResponseMessage removed = await client.SendAsync(remove);
+            Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.OK), await removed.Content.ReadAsStringAsync());
+
+            HttpResponseMessage content = await client.GetAsync($"/api/production/projects/{projectId}/assets/{firstAsset}/content");
+            Assert.That(content.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            HttpResponseMessage remaining = await client.GetAsync($"/api/production/projects/{projectId}/assets");
+            JsonDocument remainingAssets = JsonDocument.Parse(await remaining.Content.ReadAsStringAsync());
+            Assert.That(remainingAssets.RootElement.GetArrayLength(), Is.EqualTo(1));
+
+            using HttpRequestMessage staleRemove = new(HttpMethod.Delete, $"/api/production/projects/{projectId}/assets/{secondAsset}");
+            staleRemove.Headers.TryAddWithoutValidation("If-Match", version.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            HttpResponseMessage stale = await client.SendAsync(staleRemove);
+            Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        }
+        finally
+        {
+            if (Directory.Exists(dataDirectory)) Directory.Delete(dataDirectory, recursive: true);
+        }
+    }
+
+    [Test]
     public async Task ProductionHierarchySurvivesHttpHostRestartWithDurableLiteDb()
     {
         string dataDirectory = Path.Combine(Path.GetTempPath(), "pas-production-http-" + Guid.NewGuid().ToString("N"));
