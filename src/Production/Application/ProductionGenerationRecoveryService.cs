@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,7 +10,7 @@ using Studio.Production.Domain;
 namespace Studio.Production.Application;
 
 /// <summary>Summary of durable generation jobs reconciled during application startup.</summary>
-public sealed record ProductionGenerationRecoveryResult(int RecoveredOutputs, int FailedInterruptedJobs, int AlreadyTerminalJobs);
+public sealed record ProductionGenerationRecoveryResult(int RecoveredOutputs, int FailedInterruptedJobs);
 
 /// <summary>
 /// Reconciles generation jobs left active by an unclean process shutdown.
@@ -24,7 +25,7 @@ public sealed class ProductionGenerationRecoveryService(
 
     public async Task<ProductionGenerationRecoveryResult> RecoverInterruptedJobsAsync(CancellationToken cancellationToken)
     {
-        int recovered = 0, failed = 0, terminal = 0;
+        int recovered = 0, failed = 0;
         IReadOnlyList<ProductionProjectRecord> snapshot = await _projects.ListVersionedAsync(cancellationToken);
         foreach (ProductionProjectRecord projectRecord in snapshot)
         {
@@ -37,7 +38,7 @@ public sealed class ProductionGenerationRecoveryService(
                 else failed++;
             }
         }
-        return new(recovered, failed, terminal);
+        return new(recovered, failed);
     }
 
     private async Task<bool> ReconcileJobAsync(ProjectId projectId, GenerationJobId jobId, CancellationToken cancellationToken)
