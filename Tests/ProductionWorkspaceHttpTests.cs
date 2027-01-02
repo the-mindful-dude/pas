@@ -36,6 +36,8 @@ public sealed class ProductionWorkspaceHttpTests
         builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
         builder.Services.AddSingleton<ProductionProjectService>();
         builder.Services.AddSingleton<ProductionWorkspaceService>();
+        builder.Services.AddSingleton<ProductionGenerationService>();
+        builder.Services.AddSingleton<ProductionGenerationHistoryService>();
 
         await using WebApplication app = builder.Build();
         app.MapProductionWorkspaceEndpoints();
@@ -157,6 +159,96 @@ public sealed class ProductionWorkspaceHttpTests
     }
 
 
+
+    [Test]
+    public async Task GenerationHistoryRoutesFilterByStatusAndSearchAndRemainProjectScoped()
+    {
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = "Development",
+            ApplicationName = typeof(ProductionWorkspaceEndpoints).Assembly.FullName
+        });
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddSingleton<InMemoryProductionProjectRepository>();
+        builder.Services.AddSingleton<IProductionProjectRepository>(services => services.GetRequiredService<InMemoryProductionProjectRepository>());
+        builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+        builder.Services.AddSingleton<ProductionProjectService>();
+        builder.Services.AddSingleton<ProductionGenerationService>();
+        builder.Services.AddSingleton<ProductionGenerationHistoryService>();
+
+        await using WebApplication app = builder.Build();
+        app.MapProductionWorkspaceEndpoints();
+        await app.StartAsync();
+        try
+        {
+            string address = app.Services.GetRequiredService<IServer>()
+                .Features.Get<IServerAddressesFeature>().Addresses.Single();
+            using HttpClient client = new() { BaseAddress = new Uri(address) };
+
+            async Task<(string Id, long Version)> CreateProject(string name)
+            {
+                HttpResponseMessage response = await client.PostAsJsonAsync("/api/production/projects",
+                    new { name, description = "" });
+                Assert.That((int)response.StatusCode, Is.EqualTo(201));
+                JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                return (document.RootElement.GetProperty("id").GetString(),
+                    document.RootElement.GetProperty("version").GetInt64());
+            }
+
+            async Task CreateJob(string projectId, long version, string prompt)
+            {
+                HttpResponseMessage response = await client.PostAsJsonAsync(
+                    $"/api/production/projects/{projectId}/generation-jobs",
+                    new { engineKey = "comfyui", prompt, negativePrompt = "", settings = new { width = "1280" }, version });
+                Assert.That((int)response.StatusCode, Is.EqualTo(201), await response.Content.ReadAsStringAsync());
+            }
+
+            (string firstId, long firstVersion) = await CreateProject("History owner");
+            await CreateJob(firstId, firstVersion, "private sunrise prompt");
+            (string secondId, long secondVersion) = await CreateProject("Other owner");
+            await CreateJob(secondId, secondVersion, "independent night prompt");
+
+            HttpResponseMessage firstHistory = await client.GetAsync(
+                $"/api/production/projects/{firstId}/generation-jobs?search=SUNRISE&status=Queued&offset=0&limit=5");
+            Assert.That(firstHistory.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            JsonDocument firstPage = JsonDocument.Parse(await firstHistory.Content.ReadAsStringAsync());
+            Assert.That(firstPage.RootElement.GetProperty("total").GetInt32(), Is.EqualTo(1));
+            Assert.That(firstPage.RootElement.GetProperty("jobs")[0].GetProperty("prompt").GetString(),
+                Is.EqualTo("private sunrise prompt"));
+
+            HttpResponseMessage crossProjectSearch = await client.GetAsync(
+                $"/api/production/projects/{firstId}/generation-jobs?search=independent");
+            JsonDocument isolatedPage = JsonDocument.Parse(await crossProjectSearch.Content.ReadAsStringAsync());
+            Assert.That(isolatedPage.RootElement.GetProperty("total").GetInt32(), Is.Zero);
+
+            HttpResponseMessage invalidStatus = await client.GetAsync(
+                $"/api/production/projects/{firstId}/generation-jobs?status=not-a-status");
+            Assert.That(invalidStatus.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            JsonDocument invalidStatusBody = JsonDocument.Parse(await invalidStatus.Content.ReadAsStringAsync());
+            Assert.That(invalidStatusBody.RootElement.GetProperty("code").GetString(),
+                Is.EqualTo("generation.status.invalid"));
+
+            HttpResponseMessage invalidOffset = await client.GetAsync(
+                $"/api/production/projects/{firstId}/generation-jobs?offset=-1");
+            Assert.That(invalidOffset.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            JsonDocument invalidOffsetBody = JsonDocument.Parse(await invalidOffset.Content.ReadAsStringAsync());
+            Assert.That(invalidOffsetBody.RootElement.GetProperty("code").GetString(),
+                Is.EqualTo("generation.page.invalid"));
+
+            HttpResponseMessage staleUpdate = await client.PutAsJsonAsync(
+                $"/api/production/projects/{firstId}",
+                new { name = "Stale replacement", description = (string)null, version = firstVersion });
+            Assert.That(staleUpdate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            JsonDocument conflict = JsonDocument.Parse(await staleUpdate.Content.ReadAsStringAsync());
+            Assert.That(conflict.RootElement.GetProperty("code").GetString(),
+                Is.EqualTo("project.concurrency_conflict"));
+        }
+        finally
+        {
+            await app.StopAsync();
+        }
+    }
+
     [Test]
     public async Task ProductionHierarchySurvivesHttpHostRestartWithDurableLiteDb()
     {
@@ -203,6 +295,15 @@ public sealed class ProductionWorkspaceHttpTests
                 JsonDocument updatedShot = JsonDocument.Parse(await editShot.Content.ReadAsStringAsync());
                 version = updatedShot.RootElement.GetProperty("project").GetProperty("version").GetInt64();
 
+                HttpResponseMessage createJob = await client.PostAsJsonAsync(
+                    $"/api/production/projects/{projectId}/generation-jobs",
+                    new { engineKey = "comfyui", prompt = "persisted shot prompt", negativePrompt = "blur",
+                        settings = new { seed = "42" }, sceneId, shotId, version });
+                Assert.That(createJob.IsSuccessStatusCode, Is.True, await createJob.Content.ReadAsStringAsync());
+                JsonDocument createdJob = JsonDocument.Parse(await createJob.Content.ReadAsStringAsync());
+                string generationJobId = createdJob.RootElement.GetProperty("id").GetString();
+                version = createdJob.RootElement.GetProperty("projectVersion").GetInt64();
+
                 HttpResponseMessage archiveShot = await SendVersionedAsync(client,
                     $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}/archive", HttpMethod.Post, version);
                 Assert.That(archiveShot.IsSuccessStatusCode, Is.True);
@@ -221,7 +322,7 @@ public sealed class ProductionWorkspaceHttpTests
                 HttpResponseMessage response = await client.GetAsync($"/api/production/projects/{projectId}");
                 Assert.That(response.IsSuccessStatusCode, Is.True);
                 JsonDocument restored = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                Assert.That(restored.RootElement.GetProperty("project").GetProperty("version").GetInt64(), Is.EqualTo(6));
+                Assert.That(restored.RootElement.GetProperty("project").GetProperty("version").GetInt64(), Is.EqualTo(7));
                 JsonElement scene = FindScene(restored, sceneId);
                 Assert.That(scene.GetProperty("description").GetString(), Is.EqualTo("A description stored in LiteDB."));
                 JsonElement shot = scene.GetProperty("shots").EnumerateArray().Single(item => item.GetProperty("id").GetString() == shotId);
@@ -230,6 +331,18 @@ public sealed class ProductionWorkspaceHttpTests
                 Assert.That(shot.GetProperty("prompt").GetString(), Is.EqualTo("cinematic close-up"));
                 Assert.That(shot.GetProperty("durationMilliseconds").GetInt32(), Is.EqualTo(6000));
                 Assert.That(shot.GetProperty("status").GetString(), Is.EqualTo("Archived"));
+                JsonElement persistedJob = restored.RootElement.GetProperty("generationJobs").EnumerateArray()
+                    .Single(item => item.GetProperty("id").GetString() == generationJobId);
+                Assert.That(persistedJob.GetProperty("prompt").GetString(), Is.EqualTo("persisted shot prompt"));
+                Assert.That(persistedJob.GetProperty("sceneId").GetString(), Is.EqualTo(sceneId));
+                Assert.That(persistedJob.GetProperty("shotId").GetString(), Is.EqualTo(shotId));
+                Assert.That(persistedJob.GetProperty("settings").GetProperty("seed").GetString(), Is.EqualTo("42"));
+
+                HttpResponseMessage historyResponse = await client.GetAsync(
+                    $"/api/production/projects/{projectId}/generation-jobs?sceneId={sceneId}&shotId={shotId}&status=Queued");
+                Assert.That(historyResponse.IsSuccessStatusCode, Is.True);
+                JsonDocument history = JsonDocument.Parse(await historyResponse.Content.ReadAsStringAsync());
+                Assert.That(history.RootElement.GetProperty("total").GetInt32(), Is.EqualTo(1));
 
                 HttpResponseMessage isolatedResponse = await client.GetAsync($"/api/production/projects/{otherProjectId}");
                 JsonDocument isolated = JsonDocument.Parse(await isolatedResponse.Content.ReadAsStringAsync());
