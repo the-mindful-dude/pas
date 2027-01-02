@@ -83,6 +83,33 @@ public sealed class ProductionGenerationExecutionTests
     }
 
     [Test]
+    public async Task ToolOnlyObjectBuilderOutputUsesTheSameDurableShotLifecycle()
+    {
+        Repository repository = new();
+        ProductionProject project = new(ProjectId.New(), "Feature", Now);
+        ProductionScene scene = project.AddScene("Opening", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Hero reveal", Now);
+        await repository.AddAsync(project, CancellationToken.None);
+        FixedTimeProvider clock = new(Now.AddMinutes(1));
+        ProductionProjectService projects = new(repository, clock);
+        ProductionGenerationService generation = new(repository, clock);
+        ProductionGenerationOutputService outputs = new(new InMemoryProductionMediaStorage(), generation);
+        ProductionGenerationExecutionService executions = new(projects, generation, outputs);
+        ProductionGenerationExecution execution = await executions.BeginAsync(new(project.Id, scene.Id, shot.Id),
+            "pas.object-builder", "build a hero image", "", new Dictionary<string, string>(),
+            "t2i-request:44:1:object-builder", CancellationToken.None);
+        execution.QueueOutput("object-builder:request-44:final", Png, "object-builder-final.png");
+        await execution.CompleteAsync(CancellationToken.None);
+        ProductionProject persisted = await repository.GetAsync(project.Id, CancellationToken.None);
+        ProductionGenerationJob job = persisted.FindJob(execution.JobId);
+        Assert.That(job.EngineKey, Is.EqualTo("pas.object-builder"));
+        Assert.That(job.DispatchReference, Is.EqualTo("t2i-request:44:1:object-builder"));
+        Assert.That(job.Status, Is.EqualTo(GenerationJobStatus.Succeeded));
+        Assert.That(job.OutputAssetIds, Has.Count.EqualTo(1));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets, Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void ContextParserRequiresAllThreeStableIdentifiers()
     {
         Assert.That(ProductionGenerationContext.TryRead(new Dictionary<string, object>(), out _), Is.False);

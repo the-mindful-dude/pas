@@ -260,11 +260,12 @@ This roadmap is the ordered implementation plan for the repository's next stages
 
 - [x] Map the production generation request and job lifecycle to backend-neutral application/domain contracts and a dispatch request mapper.
 - [x] Implement durable production-aware orchestration associating generation jobs and outputs with selected projects, scenes and shots; the shot-to-generator prompt handoff and project-scoped lifecycle API are implemented.
-- [x] Keep backend-specific request translation behind the generation dispatch adapter boundary; the concrete engine adapter remains pending.
+- [x] Keep backend-specific request translation behind the generation dispatch adapter boundary; the live T2I engine adapter now connects backend selection, callback tracking and managed output ingestion.
 - [x] Preserve the existing generation interface and workflows; the current generator remains the execution surface.
 - [x] Capture reproducibility metadata where available: prompt, settings, backend/model identifiers and timestamps.
 - [x] Implement project-scoped durable job lifecycle APIs for dispatch reference, start, monotonic progress, cancellation, failure and completion.
 - [x] Connect the live generator callback lifecycle to durable production job creation, backend dispatch correlation, throttled progress updates, output ingestion and terminal success/failure/cancellation transitions; preserve non-production generation requests.
+- [x] Track the pre-backend object-builder fast path as its own production job and ingest its final image without fabricating a normal backend selection.
 - [x] Register generated output asset metadata and atomically attach completed job outputs to their originating shot.
 - [x] Add a backend-facing output ingestion coordinator that stores bytes and registers job-linked assets using a stable project/job/output identity.
 - [x] Persist backend output provenance (job ID) directly on each asset record (schema v3).
