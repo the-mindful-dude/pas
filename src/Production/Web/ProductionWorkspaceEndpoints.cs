@@ -181,6 +181,12 @@ public static class ProductionWorkspaceEndpoints
             return Results.Problem(ex.Message, statusCode: StatusCodes.Status422UnprocessableEntity,
                 extensions: new Dictionary<string, object?> { ["code"] = "archive.zip.invalid" });
         }
+        catch (IOException)
+        {
+            return Results.Problem("PAS could not buffer or read the production archive. Check free space and permissions on the operating-system temporary storage volume, then retry.",
+                statusCode: StatusCodes.Status507InsufficientStorage,
+                extensions: new Dictionary<string, object?> { ["code"] = "archive.spool.unavailable" });
+        }
     }
 
     private static async Task<IResult> UpdateAsync(string projectId, UpdateProjectRequest request, HttpRequest httpRequest, ProductionProjectService service, CancellationToken cancellationToken)
@@ -403,7 +409,17 @@ public static class ProductionWorkspaceEndpoints
         if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
         if (!TryGetVersion(httpRequest, null, out long version)) return Results.BadRequest(new { code = "project.version.required" });
         if (!httpRequest.HasFormContentType) return Results.BadRequest(new { code = "media.form.required" });
-        IFormCollection form = await httpRequest.ReadFormAsync(cancellationToken);
+        IFormCollection form;
+        try
+        {
+            form = await httpRequest.ReadFormAsync(cancellationToken);
+        }
+        catch (IOException)
+        {
+            return Results.Problem("PAS could not buffer the multipart upload. Check free space and permissions on the operating-system temporary storage volume, then retry.",
+                statusCode: StatusCodes.Status507InsufficientStorage,
+                extensions: new Dictionary<string, object?> { ["code"] = "media.upload_buffer.unavailable" });
+        }
         IFormFile file = form.Files.GetFile("file");
         if (file is null || file.Length == 0) return Results.BadRequest(new { code = "media.file.required" });
         if (file.Length > IProductionMediaStorage.MaximumFileLength)
