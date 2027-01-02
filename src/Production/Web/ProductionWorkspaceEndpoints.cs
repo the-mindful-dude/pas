@@ -171,9 +171,14 @@ public static class ProductionWorkspaceEndpoints
         }
         catch (ProductionMediaStorageException ex)
         {
-            int status = ex.Code == "media.file.too_large" ? StatusCodes.Status413PayloadTooLarge
-                : ex.Code == "media.storage.disk_full" ? StatusCodes.Status507InsufficientStorage
-                : StatusCodes.Status422UnprocessableEntity;
+            int status = ex.Code switch
+            {
+                "media.file.too_large" => StatusCodes.Status413PayloadTooLarge,
+                "media.storage.disk_full" => StatusCodes.Status507InsufficientStorage,
+                "media.storage.write_failed" or "media.rollback.failed" => StatusCodes.Status500InternalServerError,
+                "media.storage.idempotency_conflict" => StatusCodes.Status409Conflict,
+                _ => StatusCodes.Status422UnprocessableEntity
+            };
             return Results.Problem(ex.Message, statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
         }
         catch (InvalidDataException ex)
@@ -461,9 +466,14 @@ public static class ProductionWorkspaceEndpoints
         catch (ProductionDomainException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["asset"] = [ex.Message] }, extensions: new Dictionary<string, object?> { ["code"] = ex.Code }); }
         catch (ProductionMediaStorageException ex)
         {
-            int status = ex.Code == "media.file.too_large" ? StatusCodes.Status413PayloadTooLarge
-                : ex.Code == "media.storage.disk_full" ? StatusCodes.Status507InsufficientStorage
-                : StatusCodes.Status400BadRequest;
+            int status = ex.Code switch
+            {
+                "media.file.too_large" => StatusCodes.Status413PayloadTooLarge,
+                "media.storage.disk_full" => StatusCodes.Status507InsufficientStorage,
+                "media.storage.write_failed" or "media.rollback.failed" => StatusCodes.Status500InternalServerError,
+                "media.storage.idempotency_conflict" => StatusCodes.Status409Conflict,
+                _ => StatusCodes.Status400BadRequest
+            };
             return Results.Problem(ex.Message, statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
         }
     }
