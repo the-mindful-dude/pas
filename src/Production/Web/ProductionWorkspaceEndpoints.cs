@@ -29,6 +29,9 @@ public static class ProductionWorkspaceEndpoints
         group.MapPost("/{projectId}/restore", RestoreAsync);
         group.MapPost("/{projectId}/assets", RegisterOutputAssetAsync);
         group.MapPost("/{projectId}/media", ImportMediaAsync);
+        group.MapGet("/{projectId}/assets", ListAssetsAsync);
+        group.MapGet("/{projectId}/assets/duplicates", FindDuplicateAssetsAsync);
+        group.MapDelete("/{projectId}/assets/{assetId}", RemoveAssetAsync);
         group.MapGet("/{projectId}/assets/{assetId}/content", GetAssetContentAsync);
         group.MapPost("/{projectId}/generation-jobs", CreateGenerationJobAsync);
         group.MapGet("/{projectId}/generation-jobs", ListGenerationJobsAsync);
@@ -437,6 +440,65 @@ public static class ProductionWorkspaceEndpoints
             int status = ex.Code == "media.file.too_large" ? StatusCodes.Status413PayloadTooLarge : StatusCodes.Status400BadRequest;
             return Results.Problem(ex.Message, statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = ex.Code });
         }
+    }
+
+    private static async Task<IResult> ListAssetsAsync(string projectId, ProductionAssetService assets,
+        CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        try
+        {
+            var items = await assets.ListAsync(id, cancellationToken);
+            return Results.Ok(items.Select(asset => new AssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(),
+                asset.Origin.ToString(), asset.StorageKey, asset.FileName, asset.MediaType, asset.Sha256,
+                asset.SourceGenerationJobId?.ToString(), asset.CreatedUtc, 0)));
+        }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+    }
+
+    private static async Task<IResult> FindDuplicateAssetsAsync(string projectId, ProductionAssetService assets,
+        CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        try
+        {
+            var groups = await assets.FindDuplicatesAsync(id, cancellationToken);
+            return Results.Ok(groups.Select(group => group.Select(asset => new
+            {
+                id = asset.Id.ToString(), fileName = asset.FileName, mediaType = asset.MediaType,
+                mediaKind = asset.MediaKind.ToString(), sha256 = asset.Sha256, createdUtc = asset.CreatedUtc,
+                contentUrl = $"/api/production/projects/{id}/assets/{asset.Id}/content"
+            })));
+        }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+    }
+
+    private static async Task<IResult> RemoveAssetAsync(string projectId, string assetId, HttpRequest httpRequest,
+        ProductionAssetService assets, ProductionProjectService projects, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id) || !Guid.TryParse(assetId, out Guid assetGuid) || assetGuid == Guid.Empty)
+            return Results.BadRequest(new { code = "asset.id.invalid" });
+        if (!TryGetVersion(httpRequest, null, out long version))
+            return Results.BadRequest(new { code = "project.version.required", message = "Supply the current project version in If-Match." });
+        try
+        {
+            await assets.RemoveAsync(id, new AssetId(assetGuid), version, cancellationToken);
+            ProductionProjectRecord updated = await projects.GetVersionedAsync(id, cancellationToken);
+            return Results.Ok(new { removed = assetId, projectVersion = updated.Version });
+        }
+        catch (ProductionConcurrencyException ex)
+        { return Results.Conflict(new { code = "project.concurrency_conflict", message = ex.Message }); }
+        catch (ProductionApplicationException ex) when (ex.Code is "project.not_found" or "asset.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex) when (ex.Code == "project.asset.in_use")
+        { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionDomainException ex)
+        { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
+        catch (ProductionMediaStorageException ex) when (ex.Code == "media.delete.deferred")
+        { return Results.Problem(ex.Message, statusCode: StatusCodes.Status202Accepted,
+            extensions: new Dictionary<string, object?> { ["code"] = ex.Code, ["removed"] = true }); }
     }
 
     private static async Task<IResult> GetAssetContentAsync(string projectId, string assetId,
