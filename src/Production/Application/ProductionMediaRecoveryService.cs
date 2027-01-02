@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Studio.Production.Domain;
 
 namespace Studio.Production.Application;
 
@@ -35,7 +36,7 @@ public sealed class ProductionMediaRecoveryService(
         if (grace <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(retention), "Media orphan retention must be positive.");
 
-        IReadOnlyList<ProductionProject.Domain.ProductionProjectRecord> records =
+        IReadOnlyList<ProductionProjectRecord> records =
             await _projects.ListVersionedAsync(cancellationToken);
         HashSet<string> referenced = new(StringComparer.Ordinal);
         foreach (var record in records)
