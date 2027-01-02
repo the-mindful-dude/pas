@@ -394,6 +394,10 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
             with self.subTest(storage_contract=contract):
                 self.assertIn(contract, storage)
         self.assertIn("StatusCodes.Status507InsufficientStorage", self.endpoints)
+        self.assertIn("media.upload_buffer.unavailable", self.endpoints)
+        self.assertIn("archive.spool.unavailable", self.endpoints)
+        self.assertIn("media.storage.write_failed", self.endpoints)
+        self.assertIn("StatusCodes.Status500InternalServerError", self.endpoints)
         self.assertIn("StorageWriteFailureMapsKnownDiskFullCodesToInsufficientStorage", storage_tests)
         self.assertIn("SourceReadFailureIsNotMisreportedAsStorageDiskFull", storage_tests)
         self.assertIn("Disk-full write failures", (ROOT / "docs/PRODUCTION_PERSISTENCE.md").read_text(encoding="utf-8"))
