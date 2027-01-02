@@ -177,6 +177,10 @@ public sealed class ProductionMediaStorageTests
         File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, referenced.StorageKey.Substring(6)), now.AddDays(-9).UtcDateTime);
         File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, orphan.StorageKey.Substring(6)), now.AddDays(-9).UtcDateTime);
         File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, recent.StorageKey.Substring(6)), now.AddDays(-2).UtcDateTime);
+        string interruptedTemporary = Path.Combine(mediaRoot, ".interrupted-upload.tmp");
+        string unrelatedFile = Path.Combine(mediaRoot, Guid.NewGuid().ToString("N") + ".txt");
+        await File.WriteAllTextAsync(interruptedTemporary, "partial");
+        await File.WriteAllTextAsync(unrelatedFile, "not managed media");
 
         TimeProvider clock = new FixedMediaTimeProvider(now);
         ProductionProjectService projects = new(repository, clock);
@@ -191,6 +195,8 @@ public sealed class ProductionMediaStorageTests
         Assert.That(File.Exists(Path.Combine(mediaRoot, referenced.StorageKey.Substring(6))), Is.True);
         Assert.That(File.Exists(Path.Combine(mediaRoot, orphan.StorageKey.Substring(6))), Is.False);
         Assert.That(File.Exists(Path.Combine(mediaRoot, recent.StorageKey.Substring(6))), Is.True);
+        Assert.That(File.Exists(interruptedTemporary), Is.True);
+        Assert.That(File.Exists(unrelatedFile), Is.True);
     }
 
     private sealed class FixedMediaTimeProvider(DateTimeOffset now) : TimeProvider
