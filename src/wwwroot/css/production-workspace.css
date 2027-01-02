@@ -418,3 +418,10 @@
     border-color: color-mix(in srgb, var(--state-success, #86a995) 28%, var(--pw-border));
 }
 #verify_asset_integrity:disabled { cursor: wait; opacity: .6; }
+
+.production-asset-integrity-observed {
+    display: block;
+    color: var(--pw-muted);
+    font-size: .68rem;
+    overflow-wrap: anywhere;
+}
