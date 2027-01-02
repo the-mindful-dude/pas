@@ -256,6 +256,7 @@ public sealed class ProductionWorkspaceHttpTests
         string projectId = null;
         string sceneId = null;
         string shotId = null;
+        string generationJobId = null;
         string otherProjectId = null;
         try
         {
@@ -301,7 +302,7 @@ public sealed class ProductionWorkspaceHttpTests
                         settings = new { seed = "42" }, sceneId, shotId, version });
                 Assert.That(createJob.IsSuccessStatusCode, Is.True, await createJob.Content.ReadAsStringAsync());
                 JsonDocument createdJob = JsonDocument.Parse(await createJob.Content.ReadAsStringAsync());
-                string generationJobId = createdJob.RootElement.GetProperty("id").GetString();
+                generationJobId = createdJob.RootElement.GetProperty("id").GetString();
                 version = createdJob.RootElement.GetProperty("projectVersion").GetInt64();
 
                 HttpResponseMessage archiveShot = await SendVersionedAsync(client,
