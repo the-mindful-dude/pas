@@ -425,4 +425,65 @@ public sealed class ProductionPersistenceTests
         Assert.ThrowsAsync<OperationCanceledException>(
             async () => await repository.ListAsync(cancellation.Token));
     }
+
+    [Test]
+    public async Task StartupRecoveryCompletesDurableOutputsAndFailsJobsInterruptedBeforeOutput()
+    {
+        ProjectId projectId;
+        GenerationJobId queuedId;
+        GenerationJobId interruptedId;
+        GenerationJobId recoverableId;
+        ShotId shotId;
+        using (ProductionProjectRepository repository = new(_dataDirectory))
+        {
+            ProductionProject project = new(ProjectId.New(), "Interrupted production", Now);
+            projectId = project.Id;
+            ProductionScene scene = project.AddScene("Scene", Now);
+            ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+            shotId = shot.Id;
+
+            ProductionGenerationJob queued = project.CreateGenerationJob("comfyui", "queued", "", null, Now, scene.Id, shot.Id);
+            queuedId = queued.Id;
+            ProductionGenerationJob interrupted = project.CreateGenerationJob("comfyui", "interrupted", "", null, Now, scene.Id, shot.Id);
+            interruptedId = interrupted.Id;
+            project.SetGenerationDispatchReference(interrupted.Id, "dispatch-interrupted", Now);
+            project.StartGenerationJob(interrupted.Id, Now);
+
+            ProductionGenerationJob recoverable = project.CreateGenerationJob("comfyui", "output stored", "", null, Now, scene.Id, shot.Id);
+            recoverableId = recoverable.Id;
+            project.SetGenerationDispatchReference(recoverable.Id, "dispatch-output-stored", Now);
+            project.StartGenerationJob(recoverable.Id, Now);
+            project.ReportGenerationProgress(recoverable.Id, 82, Now);
+            ProductionAsset output = new(AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Generated,
+                "media/recovery-output.png", Now, "recovery-output.png", "image/png", new string('a', 64), recoverable.Id);
+            project.AddAsset(output, Now);
+
+            await repository.AddAsync(project, CancellationToken.None);
+        }
+
+        using ProductionProjectRepository reopened = new(_dataDirectory);
+        ProductionGenerationService generation = new(reopened, new FixedRecoveryTimeProvider(Now.AddMinutes(1)));
+        ProductionGenerationRecoveryService recovery = new(reopened, generation);
+
+        ProductionGenerationRecoveryResult result = await recovery.RecoverInterruptedJobsAsync(CancellationToken.None);
+        Assert.That(result.RecoveredOutputs, Is.EqualTo(1));
+        Assert.That(result.FailedInterruptedJobs, Is.EqualTo(2));
+
+        ProductionProject restored = await reopened.GetAsync(projectId, CancellationToken.None);
+        Assert.That(restored.FindJob(queuedId).Status, Is.EqualTo(GenerationJobStatus.Failed));
+        Assert.That(restored.FindJob(queuedId).ErrorCode, Is.EqualTo("generation.interrupted"));
+        Assert.That(restored.FindJob(interruptedId).Status, Is.EqualTo(GenerationJobStatus.Failed));
+        Assert.That(restored.FindJob(recoverableId).Status, Is.EqualTo(GenerationJobStatus.Succeeded));
+        Assert.That(restored.FindJob(recoverableId).OutputAssetIds, Has.Count.EqualTo(1));
+        Assert.That(restored.FindShot(restored.Scenes.Single().Id, shotId).Assets, Has.Count.EqualTo(1));
+
+        ProductionGenerationRecoveryResult secondPass = await recovery.RecoverInterruptedJobsAsync(CancellationToken.None);
+        Assert.That(secondPass.RecoveredOutputs, Is.Zero);
+        Assert.That(secondPass.FailedInterruptedJobs, Is.Zero);
+    }
+
+    private sealed class FixedRecoveryTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 }
