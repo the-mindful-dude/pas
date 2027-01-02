@@ -319,11 +319,14 @@ public sealed class ProductionWorkspaceHttpTests
             long version = created.RootElement.GetProperty("version").GetInt64();
             byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4];
 
-            async Task<string> Upload(string name, long expectedVersion)
+            async Task<string> Upload(string name, long expectedVersion, string sceneId = null, string shotId = null)
             {
                 using MultipartFormDataContent form = new();
                 ByteArrayContent bytes = new(png);
                 form.Add(bytes, "file", name);
+                if (sceneId is not null) form.Add(new StringContent(sceneId), "sceneId");
+                if (shotId is not null) form.Add(new StringContent(shotId), "shotId");
+                if (shotId is not null) form.Add(new StringContent("Reference"), "usage");
                 using HttpRequestMessage request = new(HttpMethod.Post, $"/api/production/projects/{projectId}/media");
                 request.Headers.TryAddWithoutValidation("If-Match", expectedVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 request.Content = form;
@@ -361,6 +364,38 @@ public sealed class ProductionWorkspaceHttpTests
             staleRemove.Headers.TryAddWithoutValidation("If-Match", version.ToString(System.Globalization.CultureInfo.InvariantCulture));
             HttpResponseMessage stale = await client.SendAsync(staleRemove);
             Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+
+            HttpResponseMessage createScene = await SendVersionedAsync(client,
+                $"/api/production/projects/{projectId}/scenes", HttpMethod.Post, version + 1, new { name = "Referenced scene" });
+            JsonDocument sceneDetails = JsonDocument.Parse(await createScene.Content.ReadAsStringAsync());
+            long currentVersion = sceneDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+            string sceneId = sceneDetails.RootElement.GetProperty("scenes")[0].GetProperty("id").GetString();
+            HttpResponseMessage createShot = await SendVersionedAsync(client,
+                $"/api/production/projects/{projectId}/scenes/{sceneId}/shots", HttpMethod.Post, currentVersion, new { name = "Reference shot" });
+            JsonDocument shotDetails = JsonDocument.Parse(await createShot.Content.ReadAsStringAsync());
+            currentVersion = shotDetails.RootElement.GetProperty("project").GetProperty("version").GetInt64();
+            string shotId = shotDetails.RootElement.GetProperty("scenes")[0].GetProperty("shots")[0].GetProperty("id").GetString();
+            string attachedAsset = await Upload("attached.png", currentVersion++, sceneId, shotId);
+
+            using HttpRequestMessage blockedRemove = new(HttpMethod.Delete,
+                $"/api/production/projects/{projectId}/assets/{attachedAsset}");
+            blockedRemove.Headers.TryAddWithoutValidation("If-Match", currentVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            HttpResponseMessage blocked = await client.SendAsync(blockedRemove);
+            Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            JsonDocument blockedBody = JsonDocument.Parse(await blocked.Content.ReadAsStringAsync());
+            Assert.That(blockedBody.RootElement.GetProperty("code").GetString(), Is.EqualTo("project.asset.in_use"));
+
+            using HttpRequestMessage detach = new(HttpMethod.Delete,
+                $"/api/production/projects/{projectId}/scenes/{sceneId}/shots/{shotId}/assets/{attachedAsset}?usage=Reference");
+            detach.Headers.TryAddWithoutValidation("If-Match", currentVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            HttpResponseMessage detached = await client.SendAsync(detach);
+            Assert.That(detached.StatusCode, Is.EqualTo(HttpStatusCode.OK), await detached.Content.ReadAsStringAsync());
+            currentVersion++;
+            using HttpRequestMessage finalRemove = new(HttpMethod.Delete,
+                $"/api/production/projects/{projectId}/assets/{attachedAsset}");
+            finalRemove.Headers.TryAddWithoutValidation("If-Match", currentVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            HttpResponseMessage finalRemoved = await client.SendAsync(finalRemove);
+            Assert.That(finalRemoved.StatusCode, Is.EqualTo(HttpStatusCode.OK), await finalRemoved.Content.ReadAsStringAsync());
         }
         finally
         {
