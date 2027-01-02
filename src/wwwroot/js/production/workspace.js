@@ -261,8 +261,14 @@
                     MetadataMismatch: "Metadata mismatch"
                 }[integrity.status] || "Needs attention";
                 body.append(element("span", "production-pill " + (integrity.status === "Healthy" ? "is-success" : "is-warning"), statusLabel));
-                if (integrity.status !== "Healthy")
-                    body.append(element("small", "production-asset-integrity-detail", integrity.detail || "Restore from a known-good production archive or re-import the original media."));
+                if (integrity.status !== "Healthy") {
+                    body.append(element("small", "production-asset-integrity-detail",
+                        integrity.detail || "Restore from a known-good production archive or re-import the original media."));
+                    const observed = [integrity.actualMediaType ? "Detected " + integrity.actualMediaType : null,
+                        integrity.actualLength !== null && integrity.actualLength !== undefined ? Number(integrity.actualLength).toLocaleString() + " bytes" : null,
+                        integrity.actualSha256 ? "SHA-256 " + integrity.actualSha256.slice(0, 12) + "…" : null].filter(Boolean).join(" · ");
+                    if (observed) body.append(element("small", "production-asset-integrity-observed", observed));
+                }
             }
             const references = (state.selected?.scenes || []).flatMap(scene =>
                 scene.shots.flatMap(shot => (shot.assets || [])
@@ -315,7 +321,10 @@
             const issues = report.total - report.healthy;
             byId("asset_integrity_hint").textContent = issues === 0
                 ? "Verified " + report.healthy + " of " + report.total + " assets. No integrity issues found."
-                : "Verified " + report.total + " assets: " + report.healthy + " healthy, " + issues + " requiring attention. Missing files must be restored from a backup or re-imported; hash/format mismatches should be replaced only from a known-good source.";
+                : "Verified " + report.total + " assets: " + report.healthy + " healthy; " +
+                    report.missing + " missing, " + report.unreadable + " unreadable, " + report.invalidFormat +
+                    " invalid format, " + report.hashMismatch + " hash mismatch, " + report.metadataMismatch +
+                    " metadata mismatch. Restore missing media from a backup or re-import; replace mismatched bytes only from a trusted source.";
             renderAssetLibrary(state.selected.assets, state.selected.project.status.toLowerCase() === "archived");
             setStatus(issues === 0 ? "Media integrity verification completed." : "Media integrity issues detected. No files were changed.", issues === 0 ? "success" : "info");
         } catch (error) {
