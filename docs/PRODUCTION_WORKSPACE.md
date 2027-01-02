@@ -82,6 +82,8 @@ Output registration is retry-safe: the source job ID plus opaque storage key ide
 
 The deterministic application tests cover queue, dispatch reference, start, monotonic progress, output registration, repeated output callbacks, conflicting retries, duplicate completion, optimistic versions and shot output attachment without starting inference or downloading model weights.
 
+Live callback ingestion uses a bounded two-item work queue. Final-output callbacks apply backpressure while media storage catches up, preventing unbounded image-byte accumulation and silent output loss. Queue closure is synchronized with output submission; late callbacks are rejected. Progress updates are coalesced and best-effort. If a backend reports completion without any registered production output, the job is failed with `generation.output.none` and an application error is propagated rather than returning a false success.
+
 
 ## Project media import and retrieval
 
