@@ -155,6 +155,50 @@ public sealed class ProductionMediaStorageTests
     }
 
     [Test]
+    public async Task StartupMediaRecoveryDeletesOnlyAgedUnreferencedFiles()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        using ProductionProjectRepository repository = new(_dataDirectory);
+        ProductionProject project = new(ProjectId.New(), "Referenced media", now);
+        Guid referencedId = Guid.NewGuid();
+        ProductionAsset referencedAsset = new(
+            AssetId.New(), project.Id, AssetMediaKind.Image, AssetOrigin.Imported,
+            "media/" + referencedId.ToString("N") + ".png", now, "kept.png", "image/png", new string('a', 64));
+        project.AddAsset(referencedAsset, now);
+        await repository.AddAsync(project, CancellationToken.None);
+
+        FileProductionMediaStorage storage = new(_dataDirectory);
+        byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3];
+        StoredProductionMedia referenced = await storage.StoreAsync(new MemoryStream(png), "kept.png", CancellationToken.None, referencedId);
+        StoredProductionMedia orphan = await storage.StoreAsync(new MemoryStream(png), "orphan.png", CancellationToken.None);
+        StoredProductionMedia recent = await storage.StoreAsync(new MemoryStream(png), "recent.png", CancellationToken.None);
+
+        string mediaRoot = Path.Combine(_dataDirectory, "Production", "Media");
+        File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, referenced.StorageKey.Substring(6)), now.AddDays(-9).UtcDateTime);
+        File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, orphan.StorageKey.Substring(6)), now.AddDays(-9).UtcDateTime);
+        File.SetLastWriteTimeUtc(Path.Combine(mediaRoot, recent.StorageKey.Substring(6)), now.AddDays(-2).UtcDateTime);
+
+        TimeProvider clock = new FixedMediaTimeProvider(now);
+        ProductionProjectService projects = new(repository, clock);
+        ProductionMediaRecoveryService recovery = new(projects, storage, storage, clock);
+        ProductionMediaRecoveryResult result = await recovery.ReconcileOrphansAsync(
+            CancellationToken.None, TimeSpan.FromDays(7));
+
+        Assert.That(result.Examined, Is.EqualTo(3));
+        Assert.That(result.DeletedOrphans, Is.EqualTo(1));
+        Assert.That(result.RetainedRecentOrphans, Is.EqualTo(1));
+        Assert.That(result.DeletedBytes, Is.EqualTo(png.Length));
+        Assert.That(File.Exists(Path.Combine(mediaRoot, referenced.StorageKey.Substring(6))), Is.True);
+        Assert.That(File.Exists(Path.Combine(mediaRoot, orphan.StorageKey.Substring(6))), Is.False);
+        Assert.That(File.Exists(Path.Combine(mediaRoot, recent.StorageKey.Substring(6))), Is.True);
+    }
+
+    private sealed class FixedMediaTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Test]
     public async Task InMemoryStoreUsesSameSignatureRulesAndSupportsReadback()
     {
         InMemoryProductionMediaStorage storage = new();
