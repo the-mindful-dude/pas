@@ -361,6 +361,24 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         generation_page = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
         self.assertIn('js/production/generation-bridge.js?vary=', generation_page)
 
+    def test_media_storage_reports_disk_full_separately_and_returns_http_507(self):
+        storage = (ROOT / "src/Production/Persistence/FileProductionMediaStorage.cs").read_text(encoding="utf-8")
+        storage_tests = (ROOT / "Tests/ProductionMediaStorageTests.cs").read_text(encoding="utf-8")
+        for contract in (
+            'media.storage.disk_full',
+            'media.storage.write_failed',
+            'media.stream.read_failed',
+            'nativeCode is 28 or 39 or 112',
+            "TryDeleteTemporaryFile(temporaryPath)",
+            "Free disk space on the PAS data volume",
+        ):
+            with self.subTest(storage_contract=contract):
+                self.assertIn(contract, storage)
+        self.assertIn("StatusCodes.Status507InsufficientStorage", self.endpoints)
+        self.assertIn("StorageWriteFailureMapsKnownDiskFullCodesToInsufficientStorage", storage_tests)
+        self.assertIn("SourceReadFailureIsNotMisreportedAsStorageDiskFull", storage_tests)
+        self.assertIn("Disk-full write failures", (ROOT / "docs/PRODUCTION_PERSISTENCE.md").read_text(encoding="utf-8"))
+
     def test_asset_integrity_inspection_is_read_only_project_scoped_and_visible(self):
         integrity_service = (ROOT / "src/Production/Application/ProductionAssetIntegrityService.cs").read_text(encoding="utf-8")
         integrity_reader = (ROOT / "src/Production/Application/IProductionMediaIntegrityReader.cs").read_text(encoding="utf-8")
