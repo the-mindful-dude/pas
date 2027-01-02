@@ -31,6 +31,7 @@ public static class ProductionWorkspaceEndpoints
         group.MapPost("/{projectId}/media", ImportMediaAsync);
         group.MapGet("/{projectId}/assets", ListAssetsAsync);
         group.MapGet("/{projectId}/assets/duplicates", FindDuplicateAssetsAsync);
+        group.MapGet("/{projectId}/assets/integrity", InspectAssetIntegrityAsync);
         group.MapDelete("/{projectId}/assets/{assetId}", RemoveAssetAsync);
         group.MapGet("/{projectId}/assets/{assetId}/content", GetAssetContentAsync);
         group.MapPost("/{projectId}/generation-jobs", CreateGenerationJobAsync);
@@ -454,6 +455,19 @@ public static class ProductionWorkspaceEndpoints
                 asset.Origin.ToString(), asset.FileName, asset.MediaType, asset.Sha256,
                 asset.SourceGenerationJobId?.ToString(), asset.CreatedUtc,
                 $"/api/production/projects/{id}/assets/{asset.Id}/content")));
+        }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
+        { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
+    }
+
+    private static async Task<IResult> InspectAssetIntegrityAsync(string projectId,
+        ProductionAssetIntegrityService integrity, CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
+        try
+        {
+            ProductionAssetIntegrityReport report = await integrity.InspectProjectAsync(id, cancellationToken);
+            return Results.Ok(report);
         }
         catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
         { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
