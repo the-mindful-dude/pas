@@ -28,7 +28,9 @@ public static class ProductionPersistenceServiceCollectionExtensions
         });
         services.TryAddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IProductionProjectRepository>(_ => new ProductionProjectRepository(dataDirectory));
-        services.AddSingleton<IProductionMediaStorage>(_ => new FileProductionMediaStorage(dataDirectory));
+        services.AddSingleton<FileProductionMediaStorage>(_ => new FileProductionMediaStorage(dataDirectory));
+        services.AddSingleton<IProductionMediaStorage>(provider => provider.GetRequiredService<FileProductionMediaStorage>());
+        services.AddSingleton<IProductionMediaInventory>(provider => provider.GetRequiredService<FileProductionMediaStorage>());
         services.AddSingleton<ProductionAssetService>();
         services.AddSingleton<ProductionArchiveService>();
         services.AddSingleton<ProductionGenerationOutputService>();
@@ -39,6 +41,8 @@ public static class ProductionPersistenceServiceCollectionExtensions
         services.AddSingleton<ProductionGenerationHistoryService>();
         services.AddSingleton<ProductionGenerationRecoveryService>();
         services.AddHostedService<ProductionGenerationRecoveryHostedService>();
+        services.AddSingleton<ProductionMediaRecoveryService>();
+        services.AddHostedService<ProductionMediaRecoveryHostedService>();
         return services;
     }
 
