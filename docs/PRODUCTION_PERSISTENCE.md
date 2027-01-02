@@ -50,6 +50,12 @@ Stop PAS cleanly before copying the complete `Production` directory. Restore it 
 
 The repository does not delete archived projects or referenced assets. Durable startup performs a conservative media reconciliation pass: it inventories only files matching PAS-managed media keys, builds the referenced-key set from every project (including archived projects), and deletes only unreferenced files older than seven days. Recent orphans are retained to protect interrupted uploads and generation-output commits. This is storage recovery, not user-facing asset deletion; it never removes a project-owned asset.
 
+## Media write failures and disk-full recovery
+
+Media ingestion maps storage write failures to stable application codes. Recognized disk-full native error values (POSIX `ENOSPC` 28 and Windows `ERROR_HANDLE_DISK_FULL` 39 / `ERROR_DISK_FULL` 112) become `media.storage.disk_full`; other storage I/O failures become `media.storage.write_failed`. Failures while reading the caller-supplied upload stream are kept separate as `media.stream.read_failed`, so a broken client stream is not misdiagnosed as a full PAS volume.
+
+The project media upload and .pasprod import endpoints return HTTP 507 Insufficient Storage for `media.storage.disk_full`, with instructions to free space on the PAS data volume and retry. The write path still uses same-volume temporary files and atomic finalization. On failure it attempts best-effort temporary-file cleanup without masking the original storage error. It deliberately does not rely on a free-space preflight: available-space checks race with other writers and cannot guarantee a subsequent write will succeed.
+
 ## Portable production archives
 
 The Production workspace provides a versioned .pasprod ZIP archive for moving one complete project between PAS installations. Its manifest preserves the full project aggregate and maps each owned asset to a media entry. Import revalidates archive paths, format signatures, lengths and SHA-256 digests before adding the project. Media storage keys are regenerated for the destination; project, scene, shot, asset and generation-job IDs remain stable. Existing project IDs are rejected rather than overwritten. If import fails before the aggregate is committed, newly stored media is removed as compensating cleanup.
