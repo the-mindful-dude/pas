@@ -13,6 +13,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         cls.styles = (ROOT / "src/wwwroot/css/production-workspace.css").read_text(encoding="utf-8")
         cls.navigation = (ROOT / "src/Pages/Text2Image.cshtml").read_text(encoding="utf-8-sig")
         cls.endpoints = (ROOT / "src/Production/Web/ProductionWorkspaceEndpoints.cs").read_text(encoding="utf-8")
+        cls.history_service = (ROOT / "src/Production/Application/ProductionGenerationHistoryService.cs").read_text(encoding="utf-8")
+        cls.service_registration = (ROOT / "src/Production/Persistence/ProductionPersistenceServiceCollectionExtensions.cs").read_text(encoding="utf-8")
 
     def test_workspace_page_preserves_host_installation_and_login_guards(self):
         self.assertIn('if (!Program.ServerSettings.IsInstalled)', self.page)
@@ -252,6 +254,11 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn("job.sceneId !== sceneFilter", self.script)
         self.assertIn("job.shotId !== shotFilter", self.script)
         self.assertIn("populateGenerationHistoryFilters(details.scenes)", self.script)
+        self.assertIn("ProductionGenerationHistoryService history", self.endpoints)
+        self.assertIn("history.ListAsync(id", self.endpoints)
+        self.assertIn("IProductionProjectRepository", self.history_service)
+        self.assertIn("GetVersionedAsync(projectId, cancellationToken)", self.history_service)
+        self.assertEqual(self.service_registration.count("AddSingleton<ProductionGenerationHistoryService>()"), 2)
 
     def test_tool_only_object_builder_outputs_create_production_jobs(self):
         engine = (ROOT / "src/Text2Image/T2IEngine.cs").read_text(encoding="utf-8")
