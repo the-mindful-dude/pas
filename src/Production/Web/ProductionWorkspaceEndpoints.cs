@@ -750,7 +750,8 @@ public static class ProductionWorkspaceEndpoints
         => new(ToSummary(record), record.Project.Scenes.Select(scene =>
             new SceneSummary(scene.Id.ToString(), scene.Name, scene.Description, scene.Order, scene.Status.ToString(), scene.Shots.Select(shot =>
                 new ShotSummary(shot.Id.ToString(), shot.Name, shot.CreativeBrief, shot.Prompt, shot.NegativePrompt,
-                    shot.DurationMilliseconds, shot.Order, shot.Status.ToString())).ToArray())).ToArray(),
+                    shot.DurationMilliseconds, shot.Order, shot.Status.ToString(),
+                    shot.Assets.Select(link => new ShotAssetSummary(link.AssetId.ToString(), link.Usage.ToString(), link.Order)).ToArray())).ToArray())).ToArray(),
             Array.Empty<GenerationJobSummary>(), // History is loaded through the bounded, filterable history endpoint.
             record.Project.Assets.OrderByDescending(asset => asset.CreatedUtc).Select(asset =>
                 new ProjectAssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(), asset.Origin.ToString(),
@@ -788,5 +789,6 @@ public static class ProductionWorkspaceEndpoints
         string MediaType, string Sha256, string? SourceGenerationJobId, DateTimeOffset CreatedUtc, string ContentUrl);
     public sealed record SceneSummary(string Id, string Name, string Description, int Order, string Status, ShotSummary[] Shots)
     { public int ShotCount => Shots.Length; }
-    public sealed record ShotSummary(string Id, string Name, string CreativeBrief, string Prompt, string NegativePrompt, int? DurationMilliseconds, int Order, string Status);
+    public sealed record ShotSummary(string Id, string Name, string CreativeBrief, string Prompt, string NegativePrompt, int? DurationMilliseconds, int Order, string Status, ShotAssetSummary[] Assets);
+    public sealed record ShotAssetSummary(string AssetId, string Usage, int Order);
 }
