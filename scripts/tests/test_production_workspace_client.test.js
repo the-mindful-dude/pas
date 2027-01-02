@@ -53,7 +53,7 @@ const elementIds = [
     "shot_editor_title", "shot_editor_status", "edit_shot_name", "edit_shot_brief", "edit_shot_prompt",
     "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button", "generate_shot_button",
     "generation_history_list", "generation_history_count", "generation_history_search", "generation_history_status",
-    "generation_history_scene", "generation_history_shot", "generation_history_load_more"
+    "generation_history_scene", "generation_history_shot", "generation_history_load_more", "asset_library_list", "asset_library_count", "asset_upload_input", "asset_upload_hint", "asset_filter"
 ];
 
 function makeProject(id, name, version = 1, status = "Draft") {
@@ -111,6 +111,14 @@ function createHarness(initialProjects = []) {
         const [id, resource, resourceId, child, childId, action] = parts;
         const project = projects.get(id);
         if (!project) return jsonResponse({ code: "project.not_found" }, 404);
+        if (method === "DELETE" && resource === "assets" && resourceId) {
+            if (options.headers?.["If-Match"] !== String(project.version))
+                return jsonResponse({ code: "project.concurrency_conflict", message: "Project version changed." }, 409);
+            project.assets = (project.assets || []).filter(asset => asset.id !== resourceId);
+            project.assetCount = project.assets.length;
+            project.version++;
+            return jsonResponse({ removed: resourceId, cleanupDeferred: false });
+        }
         if (method === "GET" && resource === "generation-jobs") {
             const all = project.generationJobs || [];
             const query = parsedUrl.searchParams;
@@ -219,6 +227,33 @@ function createHarness(initialProjects = []) {
         rejectNextUpdate() { rejectNextUpdate = true; }
     };
 }
+
+test("asset library marks duplicate content and removes an unreferenced asset with the project version", async () => {
+    const project = makeProject("asset-project", "Asset project", 4);
+    project.assets = [
+        { id: "asset-a", fileName: "first.png", mediaKind: "Image", origin: "Imported", mediaType: "image/png",
+            sha256: "a".repeat(64), sourceGenerationJobId: null, createdUtc: "2027-01-01T00:00:00Z",
+            contentUrl: "/asset-a" },
+        { id: "asset-b", fileName: "second.png", mediaKind: "Image", origin: "Imported", mediaType: "image/png",
+            sha256: "a".repeat(64), sourceGenerationJobId: null, createdUtc: "2027-01-02T00:00:00Z",
+            contentUrl: "/asset-b" }
+    ];
+    project.assetCount = 2;
+    const app = createHarness([project]);
+    await app.ready();
+    const cards = app.nodes.asset_library_list.children;
+    assert.equal(cards.length, 2);
+    assert(cards.every(card => card.children[1].children.some(child => child.textContent === "Duplicate content")));
+    const firstBody = cards[0].children[1];
+    const actions = firstBody.children[firstBody.children.length - 1];
+    const removeButton = actions.children[2];
+    await removeButton.dispatch("click");
+    assert.equal(app.projects.get("asset-project").assets.length, 1);
+    const deletion = app.calls.find(call => call.options.method === "DELETE");
+    assert.equal(deletion.options.headers["If-Match"], "4");
+    assert.equal(deletion.url, "/api/production/projects/asset-project/assets/asset-b");
+    assert.match(app.nodes.workspace_status.textContent, /Asset removed/);
+});
 
 test("creates, selects, edits and archives a project with exact version tokens", async () => {
     const app = createHarness();
