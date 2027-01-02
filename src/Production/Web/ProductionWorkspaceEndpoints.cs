@@ -521,9 +521,9 @@ public static class ProductionWorkspaceEndpoints
         if (query.Length > 200)
             return Results.BadRequest(new { code = "generation.search.too_long" });
 
-        int start = Math.Max(0, offset ?? 0);
+        int start = offset ?? 0;
         int pageSize = limit ?? 25;
-        if (start > 1_000_000 || pageSize is < 1 or > 100)
+        if (start is < 0 or > 1_000_000 || pageSize is < 1 or > 100)
             return Results.BadRequest(new { code = "generation.page.invalid", message = "Offset must be between 0 and 1,000,000 and limit between 1 and 100." });
 
         try
