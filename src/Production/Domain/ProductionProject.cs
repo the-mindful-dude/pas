@@ -304,6 +304,25 @@ public sealed class ProductionProject
         UpdatedUtc = now;
     }
 
+    /// <summary>Removes an asset only when no shot or generation record still references it.</summary>
+    public ProductionAsset RemoveAsset(AssetId assetId, DateTimeOffset now)
+    {
+        EnsureEditable();
+        ProductionAsset asset = _assets.FirstOrDefault(item => item.Id == assetId)
+            ?? throw new ProductionDomainException("project.asset.not_found", "The asset is not registered in this project.");
+
+        bool attachedToShot = _scenes.SelectMany(scene => scene.Shots)
+            .Any(shot => shot.Assets.Any(link => link.AssetId == assetId));
+        bool retainedByGeneration = _generationJobs.Any(job => job.OutputAssetIds.Contains(assetId));
+        if (attachedToShot || retainedByGeneration)
+            throw new ProductionDomainException("project.asset.in_use",
+                "The asset is still referenced by a shot or generation history. Detach shot references first; generation outputs are retained as immutable history.");
+
+        _assets.Remove(asset);
+        UpdatedUtc = now;
+        return asset;
+    }
+
     public ProductionAsset AddAsset(ProductionAsset asset, DateTimeOffset now)
     {
         EnsureEditable();
