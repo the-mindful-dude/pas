@@ -331,3 +331,6 @@ The schema catalog uses a monotonic integer version. Version 1 is the initial pr
 ### Live generator to production execution bridge
 
 The existing T2I engine remains the generation execution surface. A shot handoff adds stable production IDs to request extra metadata; the engine resolves the application-layer execution coordinator through the host service provider only when those IDs are present. The coordinator creates and starts a backend-neutral job, consumes throttled progress and accepted output callbacks, stores outputs through the media-storage port and finalizes the job. Optimistic-concurrency retries refresh aggregate versions after concurrent project edits. No production dependency is added to the ComfyUI backend protocol, and requests without production metadata are unchanged.
+
+
+The object-builder fast path is also tracked: when its cleanup factor is zero and it returns the final image directly, the engine opens a production execution under `pas.object-builder`, registers the returned image and completes the job without fabricating a normal backend dispatch.

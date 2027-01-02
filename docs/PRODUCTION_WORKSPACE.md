@@ -97,3 +97,8 @@ This initial ingestion path deliberately does not perform transcoding, thumbnail
 ## Automatic generator integration
 
 The shot handoff carries stable project, scene and shot IDs in generator extra metadata. The server validates these identifiers against the project aggregate and creates a durable job after backend selection. It records the backend handler key, selected model and core generation parameters, plus a request-scoped dispatch correlation reference. The live generator callback feeds throttled progress into the job and queues accepted final media outputs for managed storage. Output ingestion uses a stable request/batch/output identity, records source-job provenance and attaches assets to the originating shot. Completion, backend failure and cancellation advance the durable job independently of browser state. Requests without production metadata retain the existing generator path. The coordinator serializes callbacks and retries optimistic-concurrency conflicts. Pre-backend tool-only paths that return media before backend selection remain outside this integration.
+
+
+### Tool-only object-builder generations
+
+Object-builder requests that return a final image without selecting a normal generation backend now create a production job under the stable engine key `pas.object-builder`. The final image is ingested and linked to the selected shot through the same managed output coordinator. Requests that continue into a normal backend still create one job for the final backend execution; intermediate builder images are not registered as shot outputs.

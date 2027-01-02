@@ -179,6 +179,24 @@ namespace SwarmUI.Text2Image
             };
         }
 
+        private static async Task<ProductionGenerationExecution> BeginProductionExecutionAsync(T2IParamInput input, ProductionGenerationContext context,
+            string engineKey, string dispatchReference, CancellationToken cancellationToken)
+        {
+            ProductionGenerationExecutionService executionService = WebServer.WebApp?.Services.GetService<ProductionGenerationExecutionService>()
+                ?? throw new InvalidOperationException("Production generation services are not available in the active web host.");
+            Dictionary<string, string> settings = new(StringComparer.Ordinal)
+            {
+                ["model"] = input.Get(T2IParamTypes.Model)?.ToString() ?? "",
+                ["steps"] = input.Get(T2IParamTypes.Steps).ToString(),
+                ["seed"] = input.Get(T2IParamTypes.Seed).ToString(),
+                ["width"] = input.GetImageWidth().ToString(),
+                ["height"] = input.GetImageHeight().ToString()
+            };
+            return await executionService.BeginAsync(context, engineKey,
+                input.Get(T2IParamTypes.Prompt) ?? "", input.Get(T2IParamTypes.NegativePrompt) ?? "",
+                settings, dispatchReference, cancellationToken);
+        }
+
         /// <summary>Internal handler route to create an image based on a user request.</summary>
         public static async Task CreateImageTask(T2IParamInput user_input, string batchId, Session.GenClaim claim, Action<JObject> output, Action<string> setError, bool isWS, Action<ImageOutput, string> saveImages)
         {
@@ -237,8 +255,10 @@ namespace SwarmUI.Text2Image
                     img.ActualFileTask = imgTask;
                     saveImages(img, metadata);
                     if (productionExecution is not null && img.IsReal && img.File?.RawData is not null && img.File.Type is not null)
+                    {
                         int outputSequence = productionExecution.NextOutputSequence();
                         productionExecution.QueueOutput($"t2i:{user_input.UserRequestId}:{batchId}:{outputSequence}", img.File.RawData, $"generated-{outputSequence}.{img.File.Type.Extension}");
+                    }
                     numImagesGenned++;
                 }
             }
@@ -255,7 +275,30 @@ namespace SwarmUI.Text2Image
                         double cleanup = user_input.Get(T2IParamTypes.RegionalObjectCleanupFactor, 0);
                         if (cleanup == 0)
                         {
-                            handleFileOutput(new() { File = multiImg, IsReal = true, GenTimeMS = -1, RefuseImage = null });
+                            if (ProductionGenerationContext.TryRead(user_input.ExtraMeta, out ProductionGenerationContext toolContext))
+                            {
+                                ProductionGenerationExecution toolExecution = null;
+                                try
+                                {
+                                    toolExecution = await BeginProductionExecutionAsync(user_input, toolContext, "pas.object-builder",
+                                        $"t2i-request:{user_input.UserRequestId}:{batchId}:object-builder", claim.InterruptToken);
+                                    handleFileOutput(new() { File = multiImg, IsReal = true, GenTimeMS = -1, RefuseImage = null });
+                                    await toolExecution.CompleteAsync(CancellationToken.None);
+                                }
+                                catch (Exception exception)
+                                {
+                                    if (toolExecution is not null)
+                                    {
+                                        try { await toolExecution.FailAsync("generation.tool_failed", exception.Message, CancellationToken.None); }
+                                        catch (Exception trackingException) { Logs.Error($"Failed to finalize production tool job {toolExecution.JobId}: {trackingException.ReadableString()}"); }
+                                    }
+                                    throw;
+                                }
+                            }
+                            else
+                            {
+                                handleFileOutput(new() { File = multiImg, IsReal = true, GenTimeMS = -1, RefuseImage = null });
+                            }
                             return;
                         }
                         user_input.Set(T2IParamTypes.InitImageCreativity, cleanup);
@@ -315,19 +358,8 @@ namespace SwarmUI.Text2Image
                     prepTime = Environment.TickCount64;
                     if (productionExecution is null && ProductionGenerationContext.TryRead(user_input.ExtraMeta, out ProductionGenerationContext productionContext))
                     {
-                        ProductionGenerationExecutionService executionService = WebServer.WebApp?.Services.GetService<ProductionGenerationExecutionService>()
-                            ?? throw new InvalidOperationException("Production generation services are not available in the active web host.");
-                        Dictionary<string, string> generationSettings = new(StringComparer.Ordinal)
-                        {
-                            ["model"] = user_input.Get(T2IParamTypes.Model)?.ToString() ?? "",
-                            ["steps"] = user_input.Get(T2IParamTypes.Steps).ToString(),
-                            ["seed"] = user_input.Get(T2IParamTypes.Seed).ToString(),
-                            ["width"] = user_input.GetImageWidth().ToString(),
-                            ["height"] = user_input.GetImageHeight().ToString()
-                        };
-                        productionExecution = await executionService.BeginAsync(productionContext, backend.Backend.HandlerTypeData.ID,
-                            user_input.Get(T2IParamTypes.Prompt) ?? "", user_input.Get(T2IParamTypes.NegativePrompt) ?? "",
-                            generationSettings, $"t2i-request:{user_input.UserRequestId}:{batchId}", claim.InterruptToken);
+                        productionExecution = await BeginProductionExecutionAsync(user_input, productionContext,
+                            backend.Backend.HandlerTypeData.ID, $"t2i-request:{user_input.UserRequestId}:{batchId}", claim.InterruptToken);
                     }
                     await backend.Backend.GenerateLive(user_input, batchId, obj =>
                     {
