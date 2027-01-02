@@ -488,7 +488,7 @@ public static class ProductionWorkspaceEndpoints
     }
 
     private static async Task<IResult> ListGenerationJobsAsync(string projectId, string? sceneId, string? shotId,
-        string? status, string? search, int? offset, int? limit, ProductionProjectService projects,
+        string? status, string? search, int? offset, int? limit, ProductionGenerationHistoryService history,
         CancellationToken cancellationToken)
     {
         if (!TryParseId(projectId, out ProjectId id))
@@ -528,29 +528,12 @@ public static class ProductionWorkspaceEndpoints
 
         try
         {
-            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
-            IEnumerable<ProductionGenerationJob> filtered = record.Project.GenerationJobs;
-            if (sceneFilter.HasValue) filtered = filtered.Where(job => job.SceneId == sceneFilter);
-            if (shotFilter.HasValue) filtered = filtered.Where(job => job.ShotId == shotFilter);
-            if (statusFilter.HasValue) filtered = filtered.Where(job => job.Status == statusFilter.Value);
-            if (query.Length > 0)
-            {
-                filtered = filtered.Where(job =>
-                    job.EngineKey.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || job.Prompt.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || job.NegativePrompt.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || (job.DispatchReference?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (job.ErrorCode?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
-                    || (job.ErrorMessage?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
-            }
-
-            ProductionGenerationJob[] ordered = filtered
-                .OrderByDescending(job => job.CreatedUtc)
-                .ThenByDescending(job => job.Id.ToString(), StringComparer.Ordinal)
-                .ToArray();
-            GenerationJobSummary[] page = ordered.Skip(start).Take(pageSize)
-                .Select(job => ToJob(job, record.Version)).ToArray();
-            return Results.Ok(new GenerationJobPage(id.ToString(), record.Version, ordered.Length, start, pageSize, page));
+            ProductionGenerationHistoryPage result = await history.ListAsync(id,
+                new ProductionGenerationHistoryQuery(sceneFilter, shotFilter, statusFilter, query, start, pageSize),
+                cancellationToken);
+            GenerationJobSummary[] page = result.Jobs.Select(job => ToJob(job, result.ProjectVersion)).ToArray();
+            return Results.Ok(new GenerationJobPage(id.ToString(), result.ProjectVersion, result.Total,
+                result.Offset, result.Limit, page));
         }
         catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
         {
