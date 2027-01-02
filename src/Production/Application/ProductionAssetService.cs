@@ -19,8 +19,11 @@ public sealed class ProductionAssetService(IProductionProjectRepository projects
         ProjectId projectId, Stream content, string fileName, SceneId? sceneId, ShotId? shotId,
         ShotAssetUsage usage, long expectedVersion, CancellationToken cancellationToken)
     {
-        ProductionProject project = await _projects.GetAsync(projectId, cancellationToken)
+        ProductionProjectRecord record = await _projects.GetVersionedAsync(projectId, cancellationToken)
             ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
+        if (record.Version != expectedVersion)
+            throw new ProductionConcurrencyException("The project changed after the asset upload form was opened.");
+        ProductionProject project = record.Project;
         if (sceneId.HasValue != shotId.HasValue)
             throw new ProductionDomainException("asset.shot.association_incomplete", "A shot association requires both scene and shot IDs; omit both for a project-level asset.");
         if (sceneId.HasValue)
@@ -81,6 +84,8 @@ public sealed class ProductionAssetService(IProductionProjectRepository projects
     {
         ProductionProjectRecord record = await _projects.GetVersionedAsync(projectId, cancellationToken)
             ?? throw new ProductionApplicationException("project.not_found", "The requested production project does not exist.");
+        if (record.Version != expectedVersion)
+            throw new ProductionConcurrencyException("The project changed before the asset could be removed.");
         ProductionAsset asset = record.Project.RemoveAsset(assetId, _timeProvider.GetUtcNow());
         await _projects.SaveAsync(record.Project, expectedVersion, cancellationToken);
         try
