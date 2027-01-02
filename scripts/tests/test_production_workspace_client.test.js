@@ -51,7 +51,7 @@ const elementIds = [
     "edit_scene_button", "create_shot_form", "new_shot_name", "create_shot_button", "shot_list", "edit_shot_form",
     "shot_editor_title", "shot_editor_status", "edit_shot_name", "edit_shot_brief", "edit_shot_prompt",
     "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button", "generate_shot_button",
-    "generation_history_list", "generation_history_count"
+    "generation_history_list", "generation_history_count", "generation_history_search", "generation_history_status"
 ];
 
 function makeProject(id, name, version = 1, status = "Draft") {
@@ -108,7 +108,7 @@ function createHarness(initialProjects = []) {
         const [id, resource, resourceId, child, childId, action] = parts;
         const project = projects.get(id);
         if (!project) return jsonResponse({ code: "project.not_found" }, 404);
-        if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []), assets: structuredClone(project.assets || []), generationJobs: [] });
+        if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []), assets: structuredClone(project.assets || []), generationJobs: structuredClone(project.generationJobs || []) });
         if (method === "PUT" && parts.length === 1) {
             if (rejectNextUpdate) {
                 rejectNextUpdate = false;
@@ -262,6 +262,36 @@ test("refreshes the selected aggregate after an optimistic concurrency conflict"
     await app.nodes.edit_project_form.dispatch("submit", { preventDefault() {} });
     assert.equal(app.nodes.detail_version.textContent, "Version 3");
     assert.match(app.nodes.workspace_status.textContent, /Reload the project/);
+});
+
+test("filters generation history by prompt text and lifecycle status", async () => {
+    const project = makeProject("project-history", "History production");
+    project.generationJobs = [
+        { id: "job-a", engineKey: "comfyui", prompt: "cinematic sunrise", negativePrompt: "blur",
+            dispatchReference: "task-1", errorCode: "", errorMessage: "", status: "Succeeded", progress: 100,
+            outputAssetIds: ["asset-1"], sceneId: "scene-a", shotId: "shot-a", createdUtc: "2027-01-02T00:00:00Z" },
+        { id: "job-b", engineKey: "comfyui", prompt: "night city", negativePrompt: "noise",
+            dispatchReference: "task-2", errorCode: "backend.timeout", errorMessage: "Backend timed out",
+            status: "Failed", progress: 35, outputAssetIds: [], sceneId: "scene-b", shotId: "shot-b",
+            createdUtc: "2027-01-01T00:00:00Z" }
+    ];
+    const app = createHarness([project]);
+    await app.ready();
+    await app.nodes.project_list.children[0].dispatch("click");
+
+    assert.equal(app.nodes.generation_history_list.children.length, 2);
+    app.nodes.generation_history_search.value = "sunrise";
+    await app.nodes.generation_history_search.dispatch("input");
+    assert.equal(app.nodes.generation_history_list.children.length, 1);
+    assert.match(app.nodes.generation_history_list.children[0].children[0].children[0].textContent, /comfyui/);
+    assert.equal(app.nodes.generation_history_count.textContent, "1 of 2 jobs");
+
+    app.nodes.generation_history_search.value = "";
+    app.nodes.generation_history_status.value = "Failed";
+    await app.nodes.generation_history_status.dispatch("change");
+    assert.equal(app.nodes.generation_history_list.children.length, 1);
+    assert.match(app.nodes.generation_history_list.children[0].children[3].textContent, /Backend timed out/);
+    assert.equal(app.nodes.generation_history_count.textContent, "1 of 2 jobs");
 });
 
 test("renders untrusted project names as text rather than HTML", async () => {
