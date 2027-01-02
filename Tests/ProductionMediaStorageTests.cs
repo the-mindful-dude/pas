@@ -13,6 +13,22 @@ namespace Studio.Tests;
 [TestFixture]
 public sealed class ProductionMediaStorageTests
 {
+    private sealed class ConflictingProjectRepository(IProductionProjectRepository inner) : IProductionProjectRepository
+    {
+        public Task<ProductionProject> GetAsync(ProjectId projectId, CancellationToken cancellationToken)
+            => inner.GetAsync(projectId, cancellationToken);
+        public Task<System.Collections.Generic.IReadOnlyList<ProductionProject>> ListAsync(CancellationToken cancellationToken)
+            => inner.ListAsync(cancellationToken);
+        public Task<ProductionProjectRecord> GetVersionedAsync(ProjectId projectId, CancellationToken cancellationToken)
+            => inner.GetVersionedAsync(projectId, cancellationToken);
+        public Task<System.Collections.Generic.IReadOnlyList<ProductionProjectRecord>> ListVersionedAsync(CancellationToken cancellationToken)
+            => inner.ListVersionedAsync(cancellationToken);
+        public Task AddAsync(ProductionProject project, CancellationToken cancellationToken)
+            => inner.AddAsync(project, cancellationToken);
+        public Task SaveAsync(ProductionProject project, long expectedVersion, CancellationToken cancellationToken)
+            => inner.SaveAsync(project, expectedVersion + 1, cancellationToken);
+    }
+
     private string _dataDirectory;
 
     [SetUp]
@@ -139,12 +155,12 @@ public sealed class ProductionMediaStorageTests
         ProductionShot shot = project.AddShot(scene.Id, "Shot", DateTimeOffset.UtcNow);
         await repository.AddAsync(project, CancellationToken.None);
         FileProductionMediaStorage storage = new(_dataDirectory);
-        ProductionAssetService assets = new(repository, storage, TimeProvider.System);
+        ProductionAssetService assets = new(new ConflictingProjectRepository(repository), storage, TimeProvider.System);
 
         ProductionConcurrencyException conflict = Assert.ThrowsAsync<ProductionConcurrencyException>(async () =>
         {
             await assets.ImportAsync(project.Id, new MemoryStream([137, 80, 78, 71, 13, 10, 26, 10]),
-                "reference.png", scene.Id, shot.Id, ShotAssetUsage.Reference, 2, CancellationToken.None);
+                "reference.png", scene.Id, shot.Id, ShotAssetUsage.Reference, 1, CancellationToken.None);
         });
 
         Assert.That(conflict, Is.Not.Null);
