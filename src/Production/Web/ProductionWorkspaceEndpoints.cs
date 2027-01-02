@@ -539,9 +539,9 @@ public static class ProductionWorkspaceEndpoints
                     job.EngineKey.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || job.Prompt.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || job.NegativePrompt.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || job.DispatchReference.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || job.ErrorCode.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || job.ErrorMessage.Contains(query, StringComparison.OrdinalIgnoreCase));
+                    || (job.DispatchReference?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (job.ErrorCode?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (job.ErrorMessage?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
             }
 
             ProductionGenerationJob[] ordered = filtered
