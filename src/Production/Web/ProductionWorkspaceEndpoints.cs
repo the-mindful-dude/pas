@@ -518,7 +518,7 @@ public static class ProductionWorkspaceEndpoints
             return Results.BadRequest(new { code = "project.version.required" });
         try
         {
-            await workspace.DetachAssetFromShotAsync(id, sid, shid, new AssetId(assetGuid), parsedUsage, version, cancellationToken);
+            await workspace.DetachAssetAsync(id, sid, shid, new AssetId(assetGuid), parsedUsage, version, cancellationToken);
             ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
             return Results.Ok(new { detached = assetId, projectVersion = record.Version });
         }
