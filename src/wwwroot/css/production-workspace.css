@@ -369,3 +369,12 @@
         scroll-behavior: auto !important;
     }
 }
+
+
+/* Generation history pagination stays visually subordinate to the activity feed. */
+.production-history-pagination {
+    display: flex;
+    justify-content: center;
+    padding: 1rem 0 0.25rem;
+}
+.production-history-pagination [hidden] { display: none !important; }
