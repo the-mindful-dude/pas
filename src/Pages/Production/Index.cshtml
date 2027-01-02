@@ -227,6 +227,23 @@
                         </div>
                         <span class="production-pill" id="generation_history_count">0 jobs</span>
                     </div>
+                    <div class="production-generation-history-toolbar">
+                        <label class="production-field production-history-search">
+                            <span class="visually-hidden">Search generation history</span>
+                            <input id="generation_history_search" type="search" placeholder="Search prompts, engines and errors…" autocomplete="off" />
+                        </label>
+                        <label class="production-field production-history-status">
+                            <span class="visually-hidden">Filter generation status</span>
+                            <select id="generation_history_status">
+                                <option value="">All statuses</option>
+                                <option value="Queued">Queued</option>
+                                <option value="Running">Running</option>
+                                <option value="Succeeded">Succeeded</option>
+                                <option value="Failed">Failed</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </label>
+                    </div>
                     <div class="production-generation-history-list" id="generation_history_list" aria-live="polite">
                         <div class="production-history-empty">Generation jobs will appear here when a backend dispatch is connected to this production.</div>
                     </div>
