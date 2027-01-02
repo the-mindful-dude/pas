@@ -331,7 +331,7 @@
 /* Generation history filtering */
 .production-generation-history-toolbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+    grid-template-columns: minmax(12rem, 1.6fr) repeat(3, minmax(8rem, 1fr));
     gap: 0.75rem;
     margin: 0 0 1rem;
 }
@@ -353,6 +353,11 @@
 .production-generation-history-toolbar input:focus-visible,
 .production-generation-history-toolbar select:focus-visible {
     outline: 2px solid var(--production-accent, currentColor);
+}
+@media (max-width: 900px) {
+    .production-generation-history-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 @media (max-width: 640px) {
     .production-generation-history-toolbar {
