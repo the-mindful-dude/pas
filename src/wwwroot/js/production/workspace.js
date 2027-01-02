@@ -2,7 +2,7 @@
     "use strict";
 
     const apiBase = "/api/production/projects";
-    const state = { projects: [], selectedId: null, selected: null, selectedSceneId: null, selectedShotId: null, historyJobs: [], busy: false };
+    const state = { projects: [], selectedId: null, selected: null, selectedSceneId: null, selectedShotId: null, historyJobs: [], historyTotal: 0, historyOffset: 0, historyLimit: 25, historyRequest: 0, historyLoading: false, busy: false };
     const byId = (id) => document.getElementById(id);
     const elements = {
         status: byId("workspace_status"),
@@ -112,37 +112,20 @@
         shotSelect.disabled = shots.length === 0;
     }
 
-    function renderGenerationHistory(jobs) {
+    function renderGenerationHistory(append = false) {
         const list = byId("generation_history_list");
-        list.replaceChildren();
-        const records = Array.isArray(jobs) ? jobs : [];
-        const query = byId("generation_history_search").value.trim().toLocaleLowerCase();
-        const statusFilter = byId("generation_history_status").value;
-        const sceneFilter = byId("generation_history_scene").value;
-        const shotFilter = byId("generation_history_shot").value;
-        const filtered = records.filter(job => {
-            if (statusFilter && job.status !== statusFilter) return false;
-            if (sceneFilter && job.sceneId !== sceneFilter) return false;
-            if (shotFilter && job.shotId !== shotFilter) return false;
-            const searchable = [job.engineKey, job.prompt, job.negativePrompt, job.dispatchReference,
-                job.errorCode, job.errorMessage, job.sceneId, job.shotId].join(" ").toLocaleLowerCase();
-            return !query || searchable.includes(query);
-        });
-        byId("generation_history_count").textContent = filtered.length === records.length
-            ? records.length + (records.length === 1 ? " job" : " jobs")
-            : filtered.length + " of " + records.length + " jobs";
-        if (!filtered.length) {
-            list.append(element("div", "production-history-empty", records.length
-                ? "No generation jobs match these filters."
-                : "No generation jobs have been recorded for this project yet."));
-            return;
+        if (!append) list.replaceChildren();
+        const records = state.historyJobs;
+        byId("generation_history_count").textContent = state.historyTotal + (state.historyTotal === 1 ? " job" : " jobs");
+        if (!records.length && !state.historyLoading) {
+            list.replaceChildren(element("div", "production-history-empty",
+                state.historyTotal ? "No generation jobs match these filters." : "No generation jobs have been recorded for this project yet."));
         }
-        for (const job of filtered) {
+        for (const job of (append ? records.slice(state.historyRendered || 0) : records)) {
             const row = element("article", "production-generation-job");
             const identity = element("div", "production-generation-job-identity");
-            const title = element("strong", "", job.engineKey || "Generation job");
-            const metadata = element("span", "", [job.sceneId ? "Scene linked" : "Project-level", job.shotId ? "Shot linked" : null, dateLabel(job.createdUtc)].filter(Boolean).join(" · "));
-            identity.append(title, metadata);
+            identity.append(element("strong", "", job.engineKey || "Generation job"),
+                element("span", "", [job.sceneId ? "Scene linked" : "Project-level", job.shotId ? "Shot linked" : null, dateLabel(job.createdUtc)].filter(Boolean).join(" · ")));
             const status = element("span", "production-job-state is-" + String(job.status || "queued").toLowerCase(), job.status || "Queued");
             const progress = element("div", "production-job-progress");
             const track = element("span", "production-job-progress-track");
@@ -165,7 +148,54 @@
             }
             list.append(row);
         }
+        state.historyRendered = records.length;
+        const more = byId("generation_history_load_more");
+        more.hidden = state.historyOffset >= state.historyTotal;
+        more.disabled = state.historyLoading;
+        more.textContent = state.historyLoading ? "Loading…" : "Load more";
     }
+
+    async function loadGenerationHistory(reset = true) {
+        if (!state.selectedId) return;
+        const requestId = ++state.historyRequest;
+        if (reset) {
+            state.historyOffset = 0;
+            state.historyTotal = 0;
+            state.historyJobs = [];
+            state.historyRendered = 0;
+            renderGenerationHistory(false);
+        }
+        state.historyLoading = true;
+        renderGenerationHistory(!reset);
+        const params = new URLSearchParams({
+            offset: String(state.historyOffset),
+            limit: String(state.historyLimit)
+        });
+        const search = byId("generation_history_search").value.trim();
+        const status = byId("generation_history_status").value;
+        const sceneId = byId("generation_history_scene").value;
+        const shotId = byId("generation_history_shot").value;
+        if (search) params.set("search", search);
+        if (status) params.set("status", status);
+        if (sceneId) params.set("sceneId", sceneId);
+        if (shotId) params.set("shotId", shotId);
+        const projectId = state.selectedId;
+        try {
+            const page = await request("/" + encodeURIComponent(projectId) + "/generation-jobs?" + params.toString());
+            if (requestId !== state.historyRequest || projectId !== state.selectedId) return;
+            state.historyTotal = page.total;
+            state.historyJobs = reset ? page.jobs : state.historyJobs.concat(page.jobs);
+            state.historyOffset = state.historyJobs.length;
+            state.historyLoading = false;
+            renderGenerationHistory(false);
+        } catch (error) {
+            if (requestId !== state.historyRequest) return;
+            state.historyLoading = false;
+            renderGenerationHistory(false);
+            setStatus("Unable to load generation history: " + error.message, "error");
+        }
+    }
+
     function renderAssetLibrary(assets, archived) {
         const list = byId("asset_library_list");
         const filter = byId("asset_filter");
@@ -290,8 +320,12 @@
         byId("edit_project_button").hidden = archived;
         renderProductionOutline(details);
         populateGenerationHistoryFilters(details.scenes);
-        state.historyJobs = Array.isArray(details.generationJobs) ? details.generationJobs : [];
-        renderGenerationHistory(state.historyJobs);
+        state.historyRequest++;
+        state.historyJobs = [];
+        state.historyOffset = 0;
+        state.historyTotal = 0;
+        state.historyRendered = 0;
+        loadGenerationHistory(true);
         renderAssetLibrary(details.assets, archived);
         elements.editForm.hidden = true;
         renderList();
@@ -777,13 +811,20 @@
         catch (error) { setStatus(error.message, "error"); }
     });
     elements.filter.addEventListener("input", renderList);
-    byId("generation_history_search").addEventListener("input", () => renderGenerationHistory(state.historyJobs));
-    byId("generation_history_status").addEventListener("change", () => renderGenerationHistory(state.historyJobs));
+    let historySearchDelay;
+    byId("generation_history_search").addEventListener("input", () => {
+        clearTimeout(historySearchDelay);
+        historySearchDelay = setTimeout(() => loadGenerationHistory(true), 250);
+    });
+    byId("generation_history_status").addEventListener("change", () => loadGenerationHistory(true));
     byId("generation_history_scene").addEventListener("change", () => {
         if (state.selected) populateGenerationHistoryFilters(state.selected.scenes);
-        renderGenerationHistory(state.historyJobs);
+        loadGenerationHistory(true);
     });
-    byId("generation_history_shot").addEventListener("change", () => renderGenerationHistory(state.historyJobs));
+    byId("generation_history_shot").addEventListener("change", () => loadGenerationHistory(true));
+    byId("generation_history_load_more").addEventListener("click", () => {
+        if (!state.historyLoading && state.historyOffset < state.historyTotal) loadGenerationHistory(false);
+    });
 
     const returnContext = new URLSearchParams(window.location.search);
     state.selectedSceneId = returnContext.get("sceneId");
