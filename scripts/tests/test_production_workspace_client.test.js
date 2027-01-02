@@ -53,12 +53,12 @@ const elementIds = [
     "shot_editor_title", "shot_editor_status", "edit_shot_name", "edit_shot_brief", "edit_shot_prompt",
     "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button", "generate_shot_button",
     "generation_history_list", "generation_history_count", "generation_history_search", "generation_history_status",
-    "generation_history_scene", "generation_history_shot"
+    "generation_history_scene", "generation_history_shot", "generation_history_load_more"
 ];
 
 function makeProject(id, name, version = 1, status = "Draft") {
     return {
-        id, name, description: "Description for " + name, status,
+        id, name, description: "Description for " + name, status, generationJobs: [],
         createdUtc: "2027-01-01T00:00:00Z", updatedUtc: "2027-01-01T00:00:00Z", version,
         sceneCount: 0, shotCount: 0, assetCount: 0, generationCount: 0, canRestore: false, assets: []
     };
@@ -106,8 +106,23 @@ function createHarness(initialProjects = []) {
             scenes.set(created.id, []);
             return jsonResponse({ ...created });
         }
-        const parts = url.replace("/api/production/projects/", "").split("/").map(decodeURIComponent);
+        const parsedUrl = new URL(url, "http://localhost");
+        const parts = parsedUrl.pathname.replace("/api/production/projects/", "").split("/").map(decodeURIComponent);
         const [id, resource, resourceId, child, childId, action] = parts;
+        if (method === "GET" && resource === "generation-jobs") {
+            const all = project?.generationJobs || [];
+            const query = parsedUrl.searchParams;
+            const search = (query.get("search") || "").toLocaleLowerCase();
+            const filtered = all.filter(job =>
+                (!query.get("status") || job.status === query.get("status")) &&
+                (!query.get("sceneId") || job.sceneId === query.get("sceneId")) &&
+                (!query.get("shotId") || job.shotId === query.get("shotId")) &&
+                (!search || [job.engineKey, job.prompt, job.negativePrompt, job.dispatchReference, job.errorCode, job.errorMessage].join(" ").toLocaleLowerCase().includes(search)));
+            const offset = Number(query.get("offset") || 0);
+            const limit = Number(query.get("limit") || 25);
+            return jsonResponse({ projectId: id, projectVersion: project.version, total: filtered.length,
+                offset, limit, jobs: filtered.slice(offset, offset + limit) });
+        }
         const project = projects.get(id);
         if (!project) return jsonResponse({ code: "project.not_found" }, 404);
         if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []), assets: structuredClone(project.assets || []), generationJobs: structuredClone(project.generationJobs || []) });
@@ -197,7 +212,7 @@ function createHarness(initialProjects = []) {
     function jsonResponse(body, status = 200) {
         return { ok: status >= 200 && status < 300, status, json: async () => body };
     }
-    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone, sessionStorage });
+    vm.runInNewContext(clientSource, { document, window, fetch, console, structuredClone, sessionStorage, URL, URLSearchParams, setTimeout, clearTimeout });
     return {
         nodes, projects, scenes, calls, createdElements, sessionValues, navigation,
         async ready() { await new Promise(resolve => setImmediate(resolve)); },
@@ -330,6 +345,30 @@ test("filters generation history by originating scene and shot", async () => {
     await app.nodes.generation_history_scene.dispatch("change");
     assert.equal(app.nodes.generation_history_shot.value, "");
     assert.equal(app.nodes.generation_history_list.children.length, 1);
+});
+
+test("loads generation history through the bounded project endpoint and requests later pages", async () => {
+    const project = makeProject("history-project", "History");
+    project.generationJobs = Array.from({ length: 31 }, (_, index) => ({
+        id: "job-" + index, engineKey: "comfy", prompt: "frame " + index, negativePrompt: "",
+        sceneId: null, shotId: null, status: index === 0 ? "Failed" : "Succeeded", progress: 100,
+        createdUtc: "2027-01-01T00:00:00Z", outputAssetIds: [], dispatchReference: "", errorCode: "", errorMessage: ""
+    }));
+    project.generationCount = project.generationJobs.length;
+    const app = createHarness([project]);
+    await app.ready();
+    await new Promise(resolve => setImmediate(resolve));
+    const historyCalls = app.calls.filter(call => call.url.includes("/generation-jobs?"));
+    assert.equal(historyCalls.length, 1);
+    assert.match(historyCalls[0].url, /limit=25/);
+    assert.equal(app.nodes.generation_history_list.children.length, 25);
+    assert.equal(app.nodes.generation_history_count.textContent, "31 jobs");
+    assert.equal(app.nodes.generation_history_load_more.hidden, false);
+    await app.nodes.generation_history_load_more.dispatch("click");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.nodes.generation_history_list.children.length, 31);
+    assert.equal(app.nodes.generation_history_load_more.hidden, true);
+    assert(app.calls.some(call => call.url.includes("offset=25")));
 });
 
 test("renders untrusted project names as text rather than HTML", async () => {
