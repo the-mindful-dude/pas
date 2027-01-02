@@ -195,16 +195,40 @@ public sealed class ProductionWorkspaceHttpTests
                     document.RootElement.GetProperty("version").GetInt64());
             }
 
-            async Task CreateJob(string projectId, long version, string prompt)
+            async Task<string> CreateJob(string projectId, long version, string prompt)
             {
                 HttpResponseMessage response = await client.PostAsJsonAsync(
                     $"/api/production/projects/{projectId}/generation-jobs",
                     new { engineKey = "comfyui", prompt, negativePrompt = "", settings = new { width = "1280" }, version });
                 Assert.That((int)response.StatusCode, Is.EqualTo(201), await response.Content.ReadAsStringAsync());
+                JsonDocument created = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                return created.RootElement.GetProperty("id").GetString();
             }
 
             (string firstId, long firstVersion) = await CreateProject("History owner");
             await CreateJob(firstId, firstVersion, "private sunrise prompt");
+            string failedJobId = await CreateJob(firstId, firstVersion + 1, "render with backend timeout");
+            long currentVersion = firstVersion + 2;
+            HttpResponseMessage dispatch = await SendVersionedAsync(client,
+                $"/api/production/projects/{firstId}/generation-jobs/{failedJobId}/dispatch",
+                HttpMethod.Post, currentVersion, new { dispatchReference = "http-task-42" });
+            Assert.That(dispatch.IsSuccessStatusCode, Is.True, await dispatch.Content.ReadAsStringAsync());
+            currentVersion++;
+            HttpResponseMessage start = await SendVersionedAsync(client,
+                $"/api/production/projects/{firstId}/generation-jobs/{failedJobId}/start",
+                HttpMethod.Post, currentVersion);
+            Assert.That(start.IsSuccessStatusCode, Is.True, await start.Content.ReadAsStringAsync());
+            currentVersion++;
+            HttpResponseMessage progress = await SendVersionedAsync(client,
+                $"/api/production/projects/{firstId}/generation-jobs/{failedJobId}/progress",
+                HttpMethod.Post, currentVersion, new { progress = 42 });
+            Assert.That(progress.IsSuccessStatusCode, Is.True, await progress.Content.ReadAsStringAsync());
+            currentVersion++;
+            HttpResponseMessage fail = await SendVersionedAsync(client,
+                $"/api/production/projects/{firstId}/generation-jobs/{failedJobId}/fail",
+                HttpMethod.Post, currentVersion, new { errorCode = "backend.timeout", errorMessage = "Backend timeout" });
+            Assert.That(fail.IsSuccessStatusCode, Is.True, await fail.Content.ReadAsStringAsync());
+
             (string secondId, long secondVersion) = await CreateProject("Other owner");
             await CreateJob(secondId, secondVersion, "independent night prompt");
 
@@ -215,6 +239,14 @@ public sealed class ProductionWorkspaceHttpTests
             Assert.That(firstPage.RootElement.GetProperty("total").GetInt32(), Is.EqualTo(1));
             Assert.That(firstPage.RootElement.GetProperty("jobs")[0].GetProperty("prompt").GetString(),
                 Is.EqualTo("private sunrise prompt"));
+
+            HttpResponseMessage failedHistory = await client.GetAsync(
+                $"/api/production/projects/{firstId}/generation-jobs?search=timeout&status=Failed");
+            Assert.That(failedHistory.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            JsonDocument failedPage = JsonDocument.Parse(await failedHistory.Content.ReadAsStringAsync());
+            Assert.That(failedPage.RootElement.GetProperty("total").GetInt32(), Is.EqualTo(1));
+            Assert.That(failedPage.RootElement.GetProperty("jobs")[0].GetProperty("progress").GetInt32(), Is.EqualTo(42));
+            Assert.That(failedPage.RootElement.GetProperty("jobs")[0].GetProperty("dispatchReference").GetString(), Is.EqualTo("http-task-42"));
 
             HttpResponseMessage crossProjectSearch = await client.GetAsync(
                 $"/api/production/projects/{firstId}/generation-jobs?search=independent");
