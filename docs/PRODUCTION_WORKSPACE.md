@@ -13,6 +13,7 @@ The `/Production` Razor page is a unified project production workspace. Its hier
 | GET | `/api/production/projects` | List projects with status, activity, scene/shot/asset/job counts and version |
 | POST | `/api/production/projects` | Create a project from a required name and optional description |
 | GET | `/api/production/projects/{id}` | Read project metadata, ordered scenes, generation history and newest-first asset summaries |
+| GET | `/api/production/projects/{projectId}/generation-jobs` | Query project-scoped generation history with scene, shot, status, text search and bounded pagination |
 | GET | `/api/production/projects/{projectId}/export` | Export the complete project aggregate and its registered media as a .pasprod archive |
 | POST | `/api/production/projects/import` | Import and validate a raw .pasprod/ZIP archive without overwriting an existing project |
 | PUT | `/api/production/projects/{id}` | Update name and/or description in one versioned save |
@@ -49,6 +50,8 @@ The API is a local application boundary, not a multi-user authorization system. 
 - **Retention:** scene/shot archive is non-destructive. No hard-delete route is exposed; generation history and asset references remain attached to their stable IDs.
 - **Concurrency:** every mutation uses the aggregate's current version. A stale write returns 409 and the client reloads the selected project before another edit.
 
+The generation history panel supports in-place text search across engine, prompts, dispatch references and failure details, plus lifecycle-status filtering. Its data remains scoped to the selected project; the query endpoint also exposes scene/shot filters and bounded pagination for large histories.
+
 The current workspace deliberately does not pretend to be a full timeline or media editor. The project asset library and generation activity history are integrated into this same project context; the existing generator remains a separate execution surface until its concrete dispatcher adapter is connected. The selected project can be exported as a portable .pasprod archive, and an archive can be imported from the project list. Import validates the manifest, archive paths, media signatures and SHA-256 values, then restores the project and its media under the same stable IDs. See [PRODUCTION_ARCHIVE.md](PRODUCTION_ARCHIVE.md) for format, limits, exclusions and failure behavior.
 
 
@@ -63,6 +66,7 @@ Production generation jobs are project-owned records and can optionally be assoc
 
 - `POST /api/production/projects/{projectId}/generation-jobs` creates a queued job with an engine key, prompt, negative prompt, settings and optional scene/shot identity.
 - `GET /api/production/projects/{projectId}/generation-jobs/{jobId}` reads its current durable state.
+- `GET /api/production/projects/{projectId}/generation-jobs` accepts optional `sceneId`, `shotId`, `status`, `search`, `offset` and `limit` query parameters. Results are ordered newest-first with a stable ID tie-breaker; the default page is 25 and the maximum page size is 100. Search is bounded to 200 characters and covers engine, prompts, dispatch reference and failure details. The response includes total matches, offset, limit and the project version used to shape the page. A supplied project ID is always resolved before filtering, so the endpoint cannot query jobs across projects.
 - `POST .../{jobId}/dispatch` records the backend dispatch reference.
 - `POST .../{jobId}/start`, `progress`, `complete`, `fail` and `cancel` advance the job lifecycle.
 - `POST /api/production/projects/{projectId}/assets` registers generated output metadata using an opaque storage key. The request must identify the running source job. The API stores that job ID on the asset metadata. Backend adapters should use `ProductionGenerationOutputService.ImportOutputAsync` to stream produced bytes into managed storage and register the output in one application operation; the adapter supplies a stable output identity from the backend task/output index.
