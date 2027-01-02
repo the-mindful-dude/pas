@@ -11,7 +11,7 @@ public sealed record ProductionAssetIntegrityItem(
     string AssetId,
     string FileName,
     string MediaKind,
-    ProductionMediaIntegrityStatus Status,
+    string Status,
     long? ActualLength,
     string ActualMediaType,
     string ActualSha256,
@@ -52,7 +52,7 @@ public sealed class ProductionAssetIntegrityService(
             ProductionMediaInspection inspection = await _reader.InspectAsync(
                 asset.StorageKey, asset.MediaType, asset.Sha256, cancellationToken);
             results.Add(new ProductionAssetIntegrityItem(
-                asset.Id.ToString(), asset.FileName, asset.MediaKind.ToString(), inspection.Status,
+                asset.Id.ToString(), asset.FileName, asset.MediaKind.ToString(), inspection.Status.ToString(),
                 inspection.ActualLength, inspection.ActualMediaType, inspection.ActualSha256, inspection.Detail));
         }
 
