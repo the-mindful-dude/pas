@@ -443,15 +443,17 @@ public static class ProductionWorkspaceEndpoints
     }
 
     private static async Task<IResult> ListAssetsAsync(string projectId, ProductionAssetService assets,
-        CancellationToken cancellationToken)
+        ProductionProjectService projects, CancellationToken cancellationToken)
     {
         if (!TryParseId(projectId, out ProjectId id)) return Results.BadRequest(new { code = "project.id.invalid" });
         try
         {
             var items = await assets.ListAsync(id, cancellationToken);
-            return Results.Ok(items.Select(asset => new AssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(),
-                asset.Origin.ToString(), asset.StorageKey, asset.FileName, asset.MediaType, asset.Sha256,
-                asset.SourceGenerationJobId?.ToString(), asset.CreatedUtc, 0)));
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            return Results.Ok(items.Select(asset => new ProjectAssetSummary(asset.Id.ToString(), asset.MediaKind.ToString(),
+                asset.Origin.ToString(), asset.FileName, asset.MediaType, asset.Sha256,
+                asset.SourceGenerationJobId?.ToString(), asset.CreatedUtc,
+                $"/api/production/projects/{id}/assets/{asset.Id}/content", record.Version)));
         }
         catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
         { return Results.NotFound(new { code = ex.Code, message = ex.Message }); }
@@ -497,8 +499,7 @@ public static class ProductionWorkspaceEndpoints
         catch (ProductionDomainException ex)
         { return Results.Conflict(new { code = ex.Code, message = ex.Message }); }
         catch (ProductionMediaStorageException ex) when (ex.Code == "media.delete.deferred")
-        { return Results.Problem(ex.Message, statusCode: StatusCodes.Status202Accepted,
-            extensions: new Dictionary<string, object?> { ["code"] = ex.Code, ["removed"] = true }); }
+        { return Results.Ok(new { removed = assetId, cleanupDeferred = true, code = ex.Code, message = ex.Message }); }
     }
 
     private static async Task<IResult> GetAssetContentAsync(string projectId, string assetId,
@@ -755,7 +756,7 @@ public static class ProductionWorkspaceEndpoints
         DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version, bool CanRestore);
     public sealed record ProjectDetails(ProjectSummary Project, SceneSummary[] Scenes, GenerationJobSummary[] GenerationJobs, ProjectAssetSummary[] Assets);
     public sealed record ProjectAssetSummary(string Id, string MediaKind, string Origin, string FileName,
-        string MediaType, string Sha256, string? SourceGenerationJobId, DateTimeOffset CreatedUtc, string ContentUrl);
+        string MediaType, string Sha256, string? SourceGenerationJobId, DateTimeOffset CreatedUtc, string ContentUrl, long ProjectVersion);
     public sealed record SceneSummary(string Id, string Name, string Description, int Order, string Status, ShotSummary[] Shots)
     { public int ShotCount => Shots.Length; }
     public sealed record ShotSummary(string Id, string Name, string CreativeBrief, string Prompt, string NegativePrompt, int? DurationMilliseconds, int Order, string Status);
