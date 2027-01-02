@@ -20,6 +20,7 @@ The `/Production` Razor page is a unified project production workspace. Its hier
 | POST | `/api/production/projects/{id}/archive` | Archive a project using its current version and capture nested lifecycle snapshots |
 | POST | `/api/production/projects/{id}/restore` | Restore a project using its current version and exact pre-archive lifecycle states |
 | POST | `/api/production/projects/{id}/media` | Import validated media and optionally attach it to a shot |
+| GET | `/api/production/projects/{id}/assets/integrity` | Inspect registered media bytes and compare signatures, SHA-256 and metadata without modifying files |
 | GET | `/api/production/projects/{id}/assets/{assetId}/content` | Stream an asset only when it belongs to the supplied project |
 | POST | `/api/production/projects/{id}/scenes` | Create an ordered scene |
 | PUT | `/api/production/projects/{id}/scenes/{sceneId}` | Update scene name and/or narrative description |
