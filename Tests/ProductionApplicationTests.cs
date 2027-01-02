@@ -249,6 +249,31 @@ public class ProductionApplicationTests
     }
 
     [Test]
+    public async Task DetachingShotReferenceAllowsLaterAssetRemoval()
+    {
+        InMemoryProjectRepository repository = new();
+        FakeMediaStorage storage = new();
+        FixedTimeProvider clock = new(Now);
+        ProductionProjectService projects = new(repository, clock);
+        ProductionProject project = await projects.CreateAsync("Detach lifecycle", "", CancellationToken.None);
+        ProductionScene scene = project.AddScene("Scene", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Shot", Now);
+        await repository.SaveAsync(project, 1, CancellationToken.None);
+        ProductionAssetService assets = new(repository, storage, clock);
+        ProductionAsset imported = await assets.ImportAsync(project.Id, new MemoryStream([1, 2, 3]),
+            "reference.png", scene.Id, shot.Id, ShotAssetUsage.Reference, 2, CancellationToken.None);
+        ProductionWorkspaceService workspace = new(repository, clock);
+
+        await workspace.DetachAssetAsync(project.Id, scene.Id, shot.Id, imported.Id,
+            ShotAssetUsage.Reference, 3, CancellationToken.None);
+        await assets.RemoveAsync(project.Id, imported.Id, 4, CancellationToken.None);
+
+        Assert.That(repository.Items[project.Id].Assets, Is.Empty);
+        Assert.That(repository.Items[project.Id].FindShot(scene.Id, shot.Id).Assets, Is.Empty);
+        Assert.That(storage.DeleteCount, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task DuplicateDetectionGroupsOnlyMatchingMediaKindAndVerifiedHash()
     {
         InMemoryProjectRepository repository = new();
