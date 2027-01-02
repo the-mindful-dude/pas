@@ -1,6 +1,8 @@
 using System;
 using System.Buffers;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +14,7 @@ namespace Studio.Production.Persistence;
 /// Local media store. It accepts only recognized media signatures, writes to a same-volume
 /// temporary file, and atomically renames only after size and SHA-256 validation complete.
 /// </summary>
-public sealed class FileProductionMediaStorage : IProductionMediaStorage
+public sealed class FileProductionMediaStorage : IProductionMediaStorage, IProductionMediaInventory
 {
     private readonly string _root;
     private readonly long _maximumFileLength;
@@ -127,6 +129,41 @@ public sealed class FileProductionMediaStorage : IProductionMediaStorage
             throw new ProductionMediaStorageException("media.file.missing", "The stored media file is missing.");
         Stream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
         return Task.FromResult(stream);
+    }
+
+    public Task<IReadOnlyList<StoredProductionMediaInfo>> ListAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        List<StoredProductionMediaInfo> files = new();
+        foreach (string path in Directory.EnumerateFiles(_root, "*", SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string name = Path.GetFileName(path);
+            if (name.StartsWith(".", StringComparison.Ordinal) || !TryGetStorageKey(name, out string storageKey))
+                continue;
+            FileInfo info = new(path);
+            if (!info.Exists || (info.Attributes & FileAttributes.Directory) != 0)
+                continue;
+            files.Add(new StoredProductionMediaInfo(storageKey, info.Length, new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero)));
+        }
+        IReadOnlyList<StoredProductionMediaInfo> result = files
+            .OrderBy(item => item.LastModifiedUtc)
+            .ToList()
+            .AsReadOnly();
+        return Task.FromResult(result);
+    }
+
+    private static bool TryGetStorageKey(string fileName, out string storageKey)
+    {
+        storageKey = null;
+        int separator = fileName.LastIndexOf('.');
+        if (separator != 32 || !Guid.TryParseExact(fileName.Substring(0, separator), "N", out _))
+            return false;
+        string extension = fileName.Substring(separator);
+        if (Array.IndexOf(Extensions, extension) < 0)
+            return false;
+        storageKey = "media/" + fileName;
+        return true;
     }
 
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken)
