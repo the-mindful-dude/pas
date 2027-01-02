@@ -45,9 +45,9 @@ public sealed class ProductionMediaStorageTests
             Directory.Delete(_dataDirectory, recursive: true);
     }
 
-    private sealed class IOExceptionWithNativeCode(int nativeCode) : IOException("Simulated storage error.")
+    private sealed class IOExceptionWithNativeCode : IOException
     {
-        public IOExceptionWithNativeCode() : this(0) { }
+        public IOExceptionWithNativeCode() : base("Simulated storage error.") { }
         public void SetNativeCode(int value) => HResult = unchecked((int)(0x80070000 | value));
     }
 
