@@ -31,6 +31,7 @@ public static class ProductionWorkspaceEndpoints
         group.MapPost("/{projectId}/media", ImportMediaAsync);
         group.MapGet("/{projectId}/assets/{assetId}/content", GetAssetContentAsync);
         group.MapPost("/{projectId}/generation-jobs", CreateGenerationJobAsync);
+        group.MapGet("/{projectId}/generation-jobs", ListGenerationJobsAsync);
         group.MapGet("/{projectId}/generation-jobs/{jobId}", GetGenerationJobAsync);
         group.MapPost("/{projectId}/generation-jobs/{jobId}/dispatch", SetDispatchReferenceAsync);
         group.MapPost("/{projectId}/generation-jobs/{jobId}/start", StartGenerationJobAsync);
@@ -486,6 +487,77 @@ public static class ProductionWorkspaceEndpoints
         catch (ProductionDomainException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["generation"] = [ex.Message] }, extensions: new Dictionary<string, object?> { ["code"] = ex.Code }); }
     }
 
+    private static async Task<IResult> ListGenerationJobsAsync(string projectId, string? sceneId, string? shotId,
+        string? status, string? search, int? offset, int? limit, ProductionProjectService projects,
+        CancellationToken cancellationToken)
+    {
+        if (!TryParseId(projectId, out ProjectId id))
+            return Results.BadRequest(new { code = "project.id.invalid" });
+
+        SceneId? sceneFilter = null;
+        ShotId? shotFilter = null;
+        if (!string.IsNullOrWhiteSpace(sceneId))
+        {
+            if (!TryParseSceneId(sceneId, out SceneId parsedScene))
+                return Results.BadRequest(new { code = "scene.id.invalid" });
+            sceneFilter = parsedScene;
+        }
+        if (!string.IsNullOrWhiteSpace(shotId))
+        {
+            if (!TryParseShotId(shotId, out ShotId parsedShot))
+                return Results.BadRequest(new { code = "shot.id.invalid" });
+            shotFilter = parsedShot;
+        }
+
+        GenerationJobStatus? statusFilter = null;
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (!Enum.TryParse(status, true, out GenerationJobStatus parsedStatus) || !Enum.IsDefined(parsedStatus))
+                return Results.BadRequest(new { code = "generation.status.invalid" });
+            statusFilter = parsedStatus;
+        }
+
+        string query = search?.Trim() ?? "";
+        if (query.Length > 200)
+            return Results.BadRequest(new { code = "generation.search.too_long" });
+
+        int start = Math.Max(0, offset ?? 0);
+        int pageSize = limit ?? 25;
+        if (start > 1_000_000 || pageSize is < 1 or > 100)
+            return Results.BadRequest(new { code = "generation.page.invalid", message = "Offset must be between 0 and 1,000,000 and limit between 1 and 100." });
+
+        try
+        {
+            ProductionProjectRecord record = await projects.GetVersionedAsync(id, cancellationToken);
+            IEnumerable<ProductionGenerationJob> filtered = record.Project.GenerationJobs;
+            if (sceneFilter.HasValue) filtered = filtered.Where(job => job.SceneId == sceneFilter);
+            if (shotFilter.HasValue) filtered = filtered.Where(job => job.ShotId == shotFilter);
+            if (statusFilter.HasValue) filtered = filtered.Where(job => job.Status == statusFilter.Value);
+            if (query.Length > 0)
+            {
+                filtered = filtered.Where(job =>
+                    job.EngineKey.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || job.Prompt.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || job.NegativePrompt.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || job.DispatchReference.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || job.ErrorCode.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || job.ErrorMessage.Contains(query, StringComparison.OrdinalIgnoreCase));
+            }
+
+            ProductionGenerationJob[] ordered = filtered
+                .OrderByDescending(job => job.CreatedUtc)
+                .ThenByDescending(job => job.Id.ToString(), StringComparer.Ordinal)
+                .ToArray();
+            GenerationJobSummary[] page = ordered.Skip(start).Take(pageSize)
+                .Select(job => ToJob(job, record.Version)).ToArray();
+            return Results.Ok(new GenerationJobPage(id.ToString(), record.Version, ordered.Length, start, pageSize, page));
+        }
+        catch (ProductionApplicationException ex) when (ex.Code == "project.not_found")
+        {
+            return Results.NotFound(new { code = ex.Code, message = ex.Message });
+        }
+    }
+
     private static async Task<IResult> GetGenerationJobAsync(string projectId, string jobId,
         ProductionProjectService projects, CancellationToken cancellationToken)
     {
@@ -631,6 +703,8 @@ public static class ProductionWorkspaceEndpoints
         string[] OutputAssetIds, string Status, int Progress, string DispatchReference, string ErrorCode,
         string ErrorMessage, DateTimeOffset CreatedUtc, DateTimeOffset? StartedUtc, DateTimeOffset UpdatedUtc,
         DateTimeOffset? FinishedUtc, long ProjectVersion);
+    public sealed record GenerationJobPage(string ProjectId, long ProjectVersion, int Total, int Offset, int Limit,
+        GenerationJobSummary[] Jobs);
     public sealed record MoveItemRequest(int Order, long? Version);
     public sealed record ProjectSummary(string Id, string Name, string Description, string Status, DateTimeOffset CreatedUtc,
         DateTimeOffset UpdatedUtc, int SceneCount, int ShotCount, int AssetCount, int GenerationCount, long Version, bool CanRestore);
