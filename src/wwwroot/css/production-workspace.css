@@ -397,3 +397,8 @@
     padding: .3rem .7rem;
     font-size: .72rem;
 }
+
+.production-pill.is-warning {
+    color: var(--state-warning, #c4aa78);
+    border-color: color-mix(in srgb, var(--state-warning, #c4aa78) 28%, var(--pw-border));
+}
