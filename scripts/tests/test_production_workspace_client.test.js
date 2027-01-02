@@ -52,7 +52,8 @@ const elementIds = [
     "edit_scene_button", "create_shot_form", "new_shot_name", "create_shot_button", "shot_list", "edit_shot_form",
     "shot_editor_title", "shot_editor_status", "edit_shot_name", "edit_shot_brief", "edit_shot_prompt",
     "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button", "generate_shot_button",
-    "generation_history_list", "generation_history_count", "generation_history_search", "generation_history_status"
+    "generation_history_list", "generation_history_count", "generation_history_search", "generation_history_status",
+    "generation_history_scene", "generation_history_shot"
 ];
 
 function makeProject(id, name, version = 1, status = "Draft") {
@@ -293,6 +294,42 @@ test("filters generation history by prompt text and lifecycle status", async () 
     assert.equal(app.nodes.generation_history_list.children.length, 1);
     assert.match(app.nodes.generation_history_list.children[0].children[3].textContent, /Backend timed out/);
     assert.equal(app.nodes.generation_history_count.textContent, "1 of 2 jobs");
+});
+
+test("filters generation history by originating scene and shot", async () => {
+    const project = makeProject("project-scoped-history", "Scene history");
+    project.generationJobs = [
+        { id: "job-scene-a", engineKey: "comfyui", prompt: "wide shot", negativePrompt: "",
+            dispatchReference: "", errorCode: "", errorMessage: "", status: "Succeeded", progress: 100,
+            outputAssetIds: ["asset-a"], sceneId: "scene-a", shotId: "shot-a", createdUtc: "2027-01-02T00:00:00Z" },
+        { id: "job-scene-b", engineKey: "comfyui", prompt: "close up", negativePrompt: "",
+            dispatchReference: "", errorCode: "", errorMessage: "", status: "Succeeded", progress: 100,
+            outputAssetIds: ["asset-b"], sceneId: "scene-b", shotId: "shot-b", createdUtc: "2027-01-01T00:00:00Z" }
+    ];
+    const app = createHarness([project]);
+    app.scenes.set(project.id, [
+        { id: "scene-a", name: "Opening", description: "", order: 0, status: "Planned",
+            shots: [{ id: "shot-a", name: "Wide shot", order: 0, status: "Planned" }] },
+        { id: "scene-b", name: "Finale", description: "", order: 1, status: "Planned",
+            shots: [{ id: "shot-b", name: "Close-up", order: 0, status: "Planned" }] }
+    ]);
+    await app.ready();
+    await app.nodes.project_list.children[0].dispatch("click");
+
+    app.nodes.generation_history_scene.value = "scene-a";
+    await app.nodes.generation_history_scene.dispatch("change");
+    assert.equal(app.nodes.generation_history_list.children.length, 1);
+    assert.equal(app.nodes.generation_history_count.textContent, "1 of 2 jobs");
+    assert.equal(app.nodes.generation_history_shot.children.length, 2);
+    assert.equal(app.nodes.generation_history_shot.children[1].textContent, "Wide shot");
+
+    app.nodes.generation_history_shot.value = "shot-a";
+    await app.nodes.generation_history_shot.dispatch("change");
+    assert.equal(app.nodes.generation_history_list.children.length, 1);
+    app.nodes.generation_history_scene.value = "scene-b";
+    await app.nodes.generation_history_scene.dispatch("change");
+    assert.equal(app.nodes.generation_history_shot.value, "");
+    assert.equal(app.nodes.generation_history_list.children.length, 1);
 });
 
 test("renders untrusted project names as text rather than HTML", async () => {
