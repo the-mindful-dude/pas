@@ -186,7 +186,7 @@ namespace SwarmUI.Text2Image
         }
 
         /// <summary>Internal handler route to create an image based on a user request.</summary>
-        public static async Task CreateImageTask(T2IParamInput user_input, string batchId, Session.GenClaim claim, Action<JObject> output, Action<string> setError, bool isWS, float backendTimeoutMin, Action<ImageOutput, string> saveImages, bool canCallTools)
+        public static async Task CreateImageTask(T2IParamInput user_input, string batchId, Session.GenClaim claim, Action<JObject> output, Action<string> setError, bool isWS, float backendTimeoutMin, Action<ImageOutput, string> saveImages, bool canCallTools, ProductionGenerationExecution productionExecution = null)
         {
             long timeStart = Environment.TickCount64;
             void sendStatus()
@@ -202,7 +202,7 @@ namespace SwarmUI.Text2Image
             }
             long prepTime = Environment.TickCount64;
             int numImagesGenned = 0;
-            ProductionGenerationExecution productionExecution = null;
+            int localOutputSequence = 0;
             long lastGenTime = Environment.TickCount64;
             string genTimeReport = "? failed!";
             void handleFileOutput(ImageOutput img)
@@ -238,7 +238,8 @@ namespace SwarmUI.Text2Image
                     img.ActualFileTask = imgTask;
                     saveImages(img, metadata);
                     if (productionExecution is not null && img.File?.RawData is not null && img.File.Type is not null)
-                        productionExecution.QueueOutput($"t2i:{user_input.UserRequestId}:{batchId}:{numImagesGenned}", img.File.RawData, $"generated-{numImagesGenned}.{img.File.Type.Extension}");
+                        int outputSequence = productionExecution.NextOutputSequence();
+                        productionExecution.QueueOutput($"t2i:{user_input.UserRequestId}:{batchId}:{outputSequence}", img.File.RawData, $"generated-{outputSequence}.{img.File.Type.Extension}");
                     numImagesGenned++;
                 }
             }
@@ -313,7 +314,7 @@ namespace SwarmUI.Text2Image
                         return;
                     }
                     prepTime = Environment.TickCount64;
-                    if (ProductionGenerationContext.TryRead(user_input.ExtraMeta, out ProductionGenerationContext productionContext))
+                    if (productionExecution is null && ProductionGenerationContext.TryRead(user_input.ExtraMeta, out ProductionGenerationContext productionContext))
                     {
                         ProductionGenerationExecutionService executionService = WebServer.WebApp?.Services.GetService<ProductionGenerationExecutionService>()
                             ?? throw new InvalidOperationException("Production generation services are not available in the active web host.");
@@ -341,7 +342,11 @@ namespace SwarmUI.Text2Image
                             output(new JObject() { ["gen_progress"] = (JToken)obj });
                         }
                     });
-                    if (productionExecution is not null) await productionExecution.CompleteAsync(CancellationToken.None);
+                    if (productionExecution is not null)
+                    {
+                        if (claim.ShouldCancel) await productionExecution.CancelAsync(CancellationToken.None);
+                        else await productionExecution.CompleteAsync(CancellationToken.None);
+                    }
                     if (numImagesGenned == 0)
                     {
                         if (claim.ShouldCancel)
@@ -368,7 +373,7 @@ namespace SwarmUI.Text2Image
             }
             catch (Exception ex)
             {
-                if (productionExecution is not null)
+                if (productionExecution is not null && ex is not AbstractBackend.PleaseRedirectException)
                 {
                     try
                     {
@@ -391,7 +396,7 @@ namespace SwarmUI.Text2Image
                 if (ex is AbstractBackend.PleaseRedirectException)
                 {
                     claim.Extend(gens: 1);
-                    await CreateImageTask(user_input, batchId, claim, output, setError, isWS, backendTimeoutMin, saveImages, false);
+                    await CreateImageTask(user_input, batchId, claim, output, setError, isWS, backendTimeoutMin, saveImages, false, productionExecution);
                 }
                 else if (ex is SwarmReadableErrorException)
                 {

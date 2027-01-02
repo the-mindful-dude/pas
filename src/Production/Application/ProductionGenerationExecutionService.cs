@@ -84,6 +84,7 @@ public sealed class ProductionGenerationExecution
     private readonly List<AssetId> _outputAssetIds = [];
     private Exception _workerFailure;
     private int _lastQueuedProgress = -5;
+    private int _nextOutputSequence;
     private int _closed;
 
     internal ProductionGenerationExecution(ProductionProjectService projects, ProductionGenerationService generation,
@@ -94,6 +95,8 @@ public sealed class ProductionGenerationExecution
     }
 
     public GenerationJobId JobId => _jobId;
+
+    public int NextOutputSequence() => Interlocked.Increment(ref _nextOutputSequence) - 1;
 
     public void QueueProgress(int progress)
     {
@@ -111,7 +114,7 @@ public sealed class ProductionGenerationExecution
     public void QueueOutput(string outputIdentity, byte[] bytes, string fileName)
     {
         if (Volatile.Read(ref _closed) != 0 || bytes is null || bytes.Length == 0) return;
-        _queue.Writer.TryWrite(new(null, outputIdentity, [.. bytes], fileName));
+        _queue.Writer.TryWrite(new(null, outputIdentity, bytes, fileName));
     }
 
     public async Task CompleteAsync(CancellationToken cancellationToken)
