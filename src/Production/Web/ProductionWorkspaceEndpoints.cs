@@ -140,10 +140,10 @@ public static class ProductionWorkspaceEndpoints
             return Results.BadRequest(new { code = "archive.content_type.invalid", message = "Upload a .pasprod or ZIP archive as the raw request body." });
 
         string temporaryPath = Path.Combine(Path.GetTempPath(), "pas-import-" + Guid.NewGuid().ToString("N") + ".pasprod");
-        await using FileStream spool = new(temporaryPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920,
-            FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.DeleteOnClose);
         try
         {
+            await using FileStream spool = new(temporaryPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920,
+                FileOptions.Asynchronous | FileOptions.SequentialScan | FileOptions.DeleteOnClose);
             byte[] buffer = new byte[81920];
             long total = 0;
             while (true)
