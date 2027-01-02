@@ -313,7 +313,7 @@ public sealed class ProductionProject
 
         bool attachedToShot = _scenes.SelectMany(scene => scene.Shots)
             .Any(shot => shot.Assets.Any(link => link.AssetId == assetId));
-        bool retainedByGeneration = _generationJobs.Any(job => job.OutputAssetIds.Contains(assetId));
+        bool retainedByGeneration = asset.SourceGenerationJobId.HasValue || _generationJobs.Any(job => job.OutputAssetIds.Contains(assetId));
         if (attachedToShot || retainedByGeneration)
             throw new ProductionDomainException("project.asset.in_use",
                 "The asset is still referenced by a shot or generation history. Detach shot references first; generation outputs are retained as immutable history.");
