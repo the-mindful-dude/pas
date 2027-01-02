@@ -15,6 +15,8 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         cls.endpoints = (ROOT / "src/Production/Web/ProductionWorkspaceEndpoints.cs").read_text(encoding="utf-8")
         cls.history_service = (ROOT / "src/Production/Application/ProductionGenerationHistoryService.cs").read_text(encoding="utf-8")
         cls.service_registration = (ROOT / "src/Production/Persistence/ProductionPersistenceServiceCollectionExtensions.cs").read_text(encoding="utf-8")
+        cls.execution_service = (ROOT / "src/Production/Application/ProductionGenerationExecutionService.cs").read_text(encoding="utf-8")
+        cls.execution_tests = (ROOT / "Tests/ProductionGenerationExecutionTests.cs").read_text(encoding="utf-8")
         cls.http_tests = (ROOT / "Tests/ProductionWorkspaceHttpTests.cs").read_text(encoding="utf-8")
 
     def test_workspace_page_preserves_host_installation_and_login_guards(self):
@@ -235,6 +237,22 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn(".production-scene-row:hover", self.styles)
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
         self.assertIn('byId("back_to_projects").addEventListener("click"', self.script)
+
+    def test_generation_output_ingestion_is_bounded_and_never_silently_drops_outputs(self):
+        for contract in (
+            "Channel.CreateBounded<WorkItem>",
+            "MaximumQueuedWorkItems = 2",
+            "BoundedChannelFullMode.Wait",
+            "WriteAsync(new(null, outputIdentity, bytes, fileName))",
+            "lock (_queueGate)",
+            "RecordWorkerFailure(exception)",
+            'generation.output.none',
+        ):
+            with self.subTest(execution_contract=contract):
+                self.assertIn(contract, self.execution_service)
+        self.assertIn("BoundedOutputQueueAppliesBackpressureWithoutDroppingFinalOutputs", self.execution_tests)
+        self.assertIn("CompletingWithoutARegisteredOutputFailsTheJobAndPropagatesAnError", self.execution_tests)
+        self.assertIn("outputCount = 12", self.execution_tests)
 
     def test_real_http_host_covers_generation_history_and_durable_restart(self):
         for contract in (
