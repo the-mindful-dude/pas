@@ -1079,6 +1079,12 @@ function isParamEnabled(param) {
 function getGenInput(input_overrides = {}, input_preoverrides = {}) {
     let input = JSON.parse(JSON.stringify(input_preoverrides));
     let extraMetadata = {};
+    const productionContext = window.PASProductionGenerationContext;
+    if (productionContext && productionContext.projectId && productionContext.sceneId && productionContext.shotId) {
+        extraMetadata.pas_production_project_id = String(productionContext.projectId);
+        extraMetadata.pas_production_scene_id = String(productionContext.sceneId);
+        extraMetadata.pas_production_shot_id = String(productionContext.shotId);
+    }
     for (let type of gen_param_types) {
         if (!isParamEnabled(type)) {
             continue;

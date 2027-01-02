@@ -249,5 +249,20 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
                 self.assertIn(contract, engine)
         self.assertIn("pas.object-builder", (ROOT / "docs/PRODUCTION_WORKSPACE.md").read_text(encoding="utf-8"))
 
+    def test_generation_handoff_is_consumed_by_the_real_parameter_payload_builder(self):
+        params = (ROOT / "src/wwwroot/js/genpage/gentab/params.js").read_text(encoding="utf-8")
+        bridge = (ROOT / "src/wwwroot/js/production/generation-bridge.js").read_text(encoding="utf-8")
+        for contract in (
+            "const productionContext = window.PASProductionGenerationContext;",
+            "extraMetadata.pas_production_project_id = String(productionContext.projectId);",
+            "extraMetadata.pas_production_scene_id = String(productionContext.sceneId);",
+            "extraMetadata.pas_production_shot_id = String(productionContext.shotId);",
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, params)
+        self.assertIn("window.PASProductionGenerationContext={projectId:", bridge)
+        self.assertIn("window.PASProductionGenerationContext=null", bridge)
+        self.assertNotIn("GenerateHandler.prototype.getGenInput", bridge)
+
 if __name__ == "__main__":
     unittest.main()
