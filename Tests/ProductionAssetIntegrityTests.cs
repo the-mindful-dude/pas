@@ -46,7 +46,7 @@ public sealed class ProductionAssetIntegrityTests
 
         ProductionAssetIntegrityReport healthy = await integrity.InspectProjectAsync(project.Id, CancellationToken.None);
         Assert.That(healthy.Healthy, Is.EqualTo(1));
-        Assert.That(healthy.Assets.Single().Status, Is.EqualTo(ProductionMediaIntegrityStatus.Healthy));
+        Assert.That(healthy.Assets.Single().Status, Is.EqualTo("Healthy"));
 
         string path = Path.Combine(_dataDirectory, "Production", "Media", stored.StorageKey.Substring(6));
         byte[] tampered = [137, 80, 78, 71, 13, 10, 26, 10, 9, 2, 3, 4];
