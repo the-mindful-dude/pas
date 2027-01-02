@@ -110,6 +110,62 @@ public sealed class ProductionGenerationExecutionTests
     }
 
     [Test]
+    public async Task BoundedOutputQueueAppliesBackpressureWithoutDroppingFinalOutputs()
+    {
+        Repository repository = new();
+        ProductionProject project = new(ProjectId.New(), "Feature", Now);
+        ProductionScene scene = project.AddScene("Opening", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Hero reveal", Now);
+        await repository.AddAsync(project, CancellationToken.None);
+        FixedTimeProvider clock = new(Now.AddMinutes(1));
+        ProductionProjectService projects = new(repository, clock);
+        ProductionGenerationService generation = new(repository, clock);
+        ProductionGenerationOutputService outputs = new(new InMemoryProductionMediaStorage(), generation);
+        ProductionGenerationExecutionService executions = new(projects, generation, outputs);
+        ProductionGenerationExecution execution = await executions.BeginAsync(new(project.Id, scene.Id, shot.Id),
+            "comfyui", "multi-frame sequence", "", new Dictionary<string, string>(), "t2i-request:45:1", CancellationToken.None);
+
+        const int outputCount = 12;
+        for (int index = 0; index < outputCount; index++)
+            execution.QueueOutput("request-45/output-" + index, Png, "frame-" + index + ".png");
+
+        await execution.CompleteAsync(CancellationToken.None);
+        Assert.Throws<InvalidOperationException>(() => execution.QueueOutput("late-output", Png, "late.png"));
+
+        ProductionProject persisted = await repository.GetAsync(project.Id, CancellationToken.None);
+        ProductionGenerationJob job = persisted.FindJob(execution.JobId);
+        Assert.That(job.Status, Is.EqualTo(GenerationJobStatus.Succeeded));
+        Assert.That(job.OutputAssetIds, Has.Count.EqualTo(outputCount));
+        Assert.That(persisted.Assets, Has.Count.EqualTo(outputCount));
+        Assert.That(persisted.FindShot(scene.Id, shot.Id).Assets, Has.Count.EqualTo(outputCount));
+    }
+
+    [Test]
+    public async Task CompletingWithoutARegisteredOutputFailsTheJobAndPropagatesAnError()
+    {
+        Repository repository = new();
+        ProductionProject project = new(ProjectId.New(), "Feature", Now);
+        ProductionScene scene = project.AddScene("Opening", Now);
+        ProductionShot shot = project.AddShot(scene.Id, "Hero reveal", Now);
+        await repository.AddAsync(project, CancellationToken.None);
+        FixedTimeProvider clock = new(Now.AddMinutes(1));
+        ProductionProjectService projects = new(repository, clock);
+        ProductionGenerationService generation = new(repository, clock);
+        ProductionGenerationExecutionService executions = new(projects, generation,
+            new ProductionGenerationOutputService(new InMemoryProductionMediaStorage(), generation));
+        ProductionGenerationExecution execution = await executions.BeginAsync(new(project.Id, scene.Id, shot.Id),
+            "comfyui", "missing output", "", new Dictionary<string, string>(), "t2i-request:46:1", CancellationToken.None);
+
+        ProductionApplicationException error = Assert.ThrowsAsync<ProductionApplicationException>(
+            () => execution.CompleteAsync(CancellationToken.None));
+        Assert.That(error.Code, Is.EqualTo("generation.output.none"));
+
+        ProductionGenerationJob persisted = (await repository.GetAsync(project.Id, CancellationToken.None)).FindJob(execution.JobId);
+        Assert.That(persisted.Status, Is.EqualTo(GenerationJobStatus.Failed));
+        Assert.That(persisted.ErrorCode, Is.EqualTo("generation.output.none"));
+    }
+
+    [Test]
     public void ContextParserRequiresAllThreeStableIdentifiers()
     {
         Assert.That(ProductionGenerationContext.TryRead(new Dictionary<string, object>(), out _), Is.False);
