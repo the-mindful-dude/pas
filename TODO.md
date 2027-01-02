@@ -278,7 +278,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Define behavior for jobs without project/shot context and for legacy generation records.
 - [x] Make output registration and completion retries idempotent: source-job/storage-key identity returns the existing asset, conflicting metadata is rejected, and duplicate completion with the same output set is a no-op.
 - [x] Add fake-backed application and domain coverage for job lifecycle, project-owned output registration, shot association and callback retries without real inference.
-- [ ] Add HTTP endpoint integration tests and execute the concrete generator callback bridge with a .NET-capable runtime; output identity and aggregate concurrency retries are implemented in the execution coordinator.
+- [x] Add real Kestrel HTTP integration coverage for project/scene/shot mutations, stale versions, cross-project ownership, generation-history filters and durable LiteDB restart with persisted job-to-shot references.
+- [ ] Execute the HTTP integration suite, full NUnit/Python/Node suites and concrete generator callback bridge with a .NET-capable runtime; output identity and aggregate concurrency retries are implemented in the execution coordinator.
 - [x] Document the generation-to-production lifecycle, callback retry semantics and backend limitations.
 
 **Exit criteria:** Generation can be initiated from or explicitly associated with a production shot; jobs have clear ownership and lifecycle state; outputs are discoverable assets linked to their source job; existing generation remains usable; CI tests require no GPU or model downloads.
