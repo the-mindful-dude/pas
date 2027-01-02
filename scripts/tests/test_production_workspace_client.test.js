@@ -53,7 +53,7 @@ const elementIds = [
     "shot_editor_title", "shot_editor_status", "edit_shot_name", "edit_shot_brief", "edit_shot_prompt",
     "edit_shot_negative_prompt", "edit_shot_duration", "save_shot_button", "generate_shot_button",
     "generation_history_list", "generation_history_count", "generation_history_search", "generation_history_status",
-    "generation_history_scene", "generation_history_shot", "generation_history_load_more", "asset_library_list", "asset_library_count", "asset_upload_input", "asset_upload_hint", "asset_filter"
+    "generation_history_scene", "generation_history_shot", "generation_history_load_more", "asset_library_list", "asset_library_count", "asset_upload_input", "asset_upload_hint", "asset_filter", "verify_asset_integrity", "asset_integrity_hint"
 ];
 
 function makeProject(id, name, version = 1, status = "Draft") {
@@ -129,6 +129,14 @@ function createHarness(initialProjects = []) {
             project.assetCount = project.assets.length;
             project.version++;
             return jsonResponse({ removed: resourceId, cleanupDeferred: false });
+        }
+        if (method === "GET" && resource === "assets" && resourceId === "integrity") {
+            return jsonResponse({
+                projectId: id, projectVersion: project.version, checkedUtc: "2027-01-02T00:00:00Z",
+                total: 1, healthy: 0, missing: 1, unreadable: 0, invalidFormat: 0, hashMismatch: 0, metadataMismatch: 0,
+                assets: [{ assetId: "asset-health", fileName: "hero.png", mediaKind: "Image", status: "Missing",
+                    actualLength: null, actualMediaType: null, actualSha256: null, detail: "The registered media file is missing." }]
+            });
         }
         if (method === "GET" && resource === "generation-jobs") {
             const all = project.generationJobs || [];
@@ -588,4 +596,20 @@ test("hands the selected shot prompts to the existing generator and preserves re
     assert.equal(context.prompt, "cinematic hero reveal at sunrise");
     assert.equal(context.negativePrompt, "blur, artifacts");
     assert.deepEqual(app.navigation, ["/Text2Image?productionShot=1"]);
+});
+
+test("verifies project media and renders per-asset integrity findings without mutating project data", async () => {
+    const project = makeProject("project-integrity", "Integrity production");
+    project.assets = [{ id: "asset-health", fileName: "hero.png", mediaKind: "Image", origin: "Imported",
+        mediaType: "image/png", sha256: "expected", createdUtc: "2027-01-01T00:00:00Z", contentUrl: "/media/hero.png" }];
+    const app = createHarness([project]);
+    await app.ready();
+    await app.nodes.project_list.children[0].dispatch("click");
+    const versionBefore = app.projects.get(project.id).version;
+    await app.nodes.verify_asset_integrity.dispatch("click");
+    assert(app.calls.some(item => item.url === "/api/production/projects/project-integrity/assets/integrity"));
+    assert.equal(app.nodes.asset_integrity_hint.textContent.includes("Missing files"), true);
+    const card = app.nodes.asset_library_list.children[0];
+    assert(card.children[1].children.some(child => child.textContent === "Missing media"));
+    assert.equal(app.projects.get(project.id).version, versionBefore);
 });
