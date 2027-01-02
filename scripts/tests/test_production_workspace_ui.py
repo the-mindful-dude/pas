@@ -15,6 +15,7 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         cls.endpoints = (ROOT / "src/Production/Web/ProductionWorkspaceEndpoints.cs").read_text(encoding="utf-8")
         cls.history_service = (ROOT / "src/Production/Application/ProductionGenerationHistoryService.cs").read_text(encoding="utf-8")
         cls.service_registration = (ROOT / "src/Production/Persistence/ProductionPersistenceServiceCollectionExtensions.cs").read_text(encoding="utf-8")
+        cls.http_tests = (ROOT / "Tests/ProductionWorkspaceHttpTests.cs").read_text(encoding="utf-8")
 
     def test_workspace_page_preserves_host_installation_and_login_guards(self):
         self.assertIn('if (!Program.ServerSettings.IsInstalled)', self.page)
@@ -234,6 +235,21 @@ class ProductionWorkspaceUiTests(unittest.TestCase):
         self.assertIn(".production-scene-row:hover", self.styles)
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
         self.assertIn('byId("back_to_projects").addEventListener("click"', self.script)
+
+    def test_real_http_host_covers_generation_history_and_durable_restart(self):
+        for contract in (
+            "GenerationHistoryRoutesFilterByStatusAndSearchAndRemainProjectScoped",
+            "ProductionHierarchySurvivesHttpHostRestartWithDurableLiteDb",
+            "AddProductionPersistence(dataDirectory)",
+            "AddSingleton<ProductionGenerationHistoryService>()",
+            "generation.status.invalid",
+            "generation.page.invalid",
+            "project.concurrency_conflict",
+            "persistedJob.GetProperty(\"shotId\")",
+            "generation-jobs?sceneId=",
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, self.http_tests)
 
     def test_generation_history_supports_project_scoped_queries_and_workspace_filters(self):
         for contract in (
