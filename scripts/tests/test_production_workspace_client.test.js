@@ -359,6 +359,7 @@ test("loads generation history through the bounded project endpoint and requests
     project.generationCount = project.generationJobs.length;
     const app = createHarness([project]);
     await app.ready();
+    await app.nodes.project_list.children[0].dispatch("click");
     await new Promise(resolve => setImmediate(resolve));
     const historyCalls = app.calls.filter(call => call.url.includes("/generation-jobs?"));
     assert.equal(historyCalls.length, 1);
