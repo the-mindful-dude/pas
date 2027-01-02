@@ -109,8 +109,10 @@ function createHarness(initialProjects = []) {
         const parsedUrl = new URL(url, "http://localhost");
         const parts = parsedUrl.pathname.replace("/api/production/projects/", "").split("/").map(decodeURIComponent);
         const [id, resource, resourceId, child, childId, action] = parts;
+        const project = projects.get(id);
+        if (!project) return jsonResponse({ code: "project.not_found" }, 404);
         if (method === "GET" && resource === "generation-jobs") {
-            const all = project?.generationJobs || [];
+            const all = project.generationJobs || [];
             const query = parsedUrl.searchParams;
             const search = (query.get("search") || "").toLocaleLowerCase();
             const filtered = all.filter(job =>
@@ -123,8 +125,6 @@ function createHarness(initialProjects = []) {
             return jsonResponse({ projectId: id, projectVersion: project.version, total: filtered.length,
                 offset, limit, jobs: filtered.slice(offset, offset + limit) });
         }
-        const project = projects.get(id);
-        if (!project) return jsonResponse({ code: "project.not_found" }, 404);
         if (method === "GET" && parts.length === 1) return jsonResponse({ project: { ...project }, scenes: structuredClone(scenes.get(id) || []), assets: structuredClone(project.assets || []), generationJobs: structuredClone(project.generationJobs || []) });
         if (method === "PUT" && parts.length === 1) {
             if (rejectNextUpdate) {
