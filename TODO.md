@@ -273,7 +273,8 @@ This roadmap is the ordered implementation plan for the repository's next stages
 - [x] Add deterministic storage identities for backend outputs so repeated callbacks reuse the same file and reject changed bytes/format.
 - [x] Support project-level generation history with scene/shot context and navigation back to the originating shot.
 - [x] Add project-scoped generation-history query API with scene/shot/status filters, bounded text search, stable newest-first ordering and capped pagination.
-- [x] Add workspace text search across engine, prompts, dispatch references and failure details, plus lifecycle-status filtering.
+- [x] Add server-backed workspace text search across engine, prompts, dispatch references and failure details, plus lifecycle-status and scene/shot filtering.
+- [x] Load generation history incrementally from the bounded query endpoint; exclude the unbounded job collection from project-detail responses while retaining the response field for compatibility.
 - [x] Preserve durable job history when users navigate away or close the workspace; lifecycle updates are persisted independently of browser state.
 - [x] Define behavior for jobs without project/shot context and for legacy generation records.
 - [x] Make output registration and completion retries idempotent: source-job/storage-key identity returns the existing asset, conflicting metadata is rejected, and duplicate completion with the same output set is a no-op.
