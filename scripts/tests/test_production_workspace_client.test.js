@@ -67,7 +67,7 @@ function makeProject(id, name, version = 1, status = "Draft") {
 function createHarness(initialProjects = []) {
     const nodes = Object.fromEntries(elementIds.map(id => [id, new FakeElement(id)]));
     const projects = new Map(initialProjects.map(project => [project.id, { ...project }]));
-    const scenes = new Map(initialProjects.map(project => [project.id, []]));
+    const scenes = new Map(initialProjects.map(project => [project.id, structuredClone(project.scenes || [])]));
     const calls = [];
     const createdElements = [];
     let nextId = 100;
@@ -111,6 +111,17 @@ function createHarness(initialProjects = []) {
         const [id, resource, resourceId, child, childId, action] = parts;
         const project = projects.get(id);
         if (!project) return jsonResponse({ code: "project.not_found" }, 404);
+        if (method === "DELETE" && resource === "scenes" && child === "shots" && action === "assets") {
+            if (options.headers?.["If-Match"] !== String(project.version))
+                return jsonResponse({ code: "project.concurrency_conflict" }, 409);
+            const scene = scenes.get(id).find(item => item.id === resourceId);
+            const shot = scene?.shots.find(item => item.id === childId);
+            const assetId = parts[6];
+            if (!shot) return jsonResponse({ code: "shot.not_found" }, 404);
+            shot.assets = (shot.assets || []).filter(link => !(link.assetId === assetId && link.usage === parsedUrl.searchParams.get("usage")));
+            project.version++;
+            return jsonResponse({ detached: assetId, projectVersion: project.version });
+        }
         if (method === "DELETE" && resource === "assets" && resourceId) {
             if (options.headers?.["If-Match"] !== String(project.version))
                 return jsonResponse({ code: "project.concurrency_conflict", message: "Project version changed." }, 409);
@@ -227,6 +238,36 @@ function createHarness(initialProjects = []) {
         rejectNextUpdate() { rejectNextUpdate = true; }
     };
 }
+
+test("asset library exposes shot references and detaches without deleting the asset", async () => {
+    const project = makeProject("referenced-project", "Referenced asset project", 6);
+    project.assets = [{
+        id: "asset-ref", fileName: "reference.png", mediaKind: "Image", origin: "Imported",
+        mediaType: "image/png", sha256: "b".repeat(64), sourceGenerationJobId: null,
+        createdUtc: "2027-01-01T00:00:00Z", contentUrl: "/asset-ref"
+    }];
+    project.scenes = [{
+        id: "scene-ref", name: "Opening", shots: [{
+            id: "shot-ref", name: "Establishing", assets: [{ assetId: "asset-ref", usage: "Reference", order: 0 }]
+        }]
+    }];
+    const app = createHarness([project]);
+    await app.ready();
+    const card = app.nodes.asset_library_list.children[0];
+    const body = card.children[1];
+    const referenceRow = body.children.find(child => child.className === "production-asset-reference");
+    assert(referenceRow);
+    const actions = body.children[body.children.length - 1];
+    assert.equal(actions.children[2].disabled, true, "referenced media cannot be removed directly");
+    await referenceRow.children[1].dispatch("click");
+    assert.equal(app.projects.get("referenced-project").version, 7);
+    assert.equal(app.projects.get("referenced-project").assets.length, 1);
+    assert.equal(app.scenes.get("referenced-project")[0].shots[0].assets.length, 0);
+    const detachCall = app.calls.find(call => call.options.method === "DELETE" && call.url.includes("/scenes/scene-ref/"));
+    assert(detachCall.url.endsWith("?usage=Reference"));
+    assert.equal(detachCall.options.headers["If-Match"], "6");
+    assert.match(app.nodes.workspace_status.textContent, /asset remains in the project library/i);
+});
 
 test("asset library marks duplicate content and removes an unreferenced asset with the project version", async () => {
     const project = makeProject("asset-project", "Asset project", 4);
